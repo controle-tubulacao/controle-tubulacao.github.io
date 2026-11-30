@@ -506,7 +506,7 @@ function panel(sy){
  var s=S()[sy];if(!s)return'';var a=sysPct(sy),e=sysExp(sy),st=status(a,e);
  var h='<div class="av"><h4 class="ptitle">Avanço da montagem · '+esc(sy)+' '+esc(s.nome)+'</h4>';
  h+='<div class="avtop"><div><b>'+a+'%</b><small>realizado</small></div><div><b>'+(e==null?'–':e+'%')+'</b><small>previsto hoje</small></div><div>'+badge(st)+'<small>'+(s.iso?'marco '+br(s.iso):'sem data no cronograma')+'</small></div></div>'+bar(a);
- h+='<p class="avn">Dê o avanço item por item: cada linha, equipamento, bomba, válvula e instrumento tem as suas etapas. O que você marcar vai para a planilha da obra e aparece para todo mundo; sem rede fica guardado no aparelho e sobe sozinho depois.</p>';
+ h+='<p class="avn">Dê o avanço item por item: cada linha, equipamento, bomba, válvula e instrumento tem as suas etapas. O que você marcar vai para a servidor da obra e aparece para todo mundo; sem rede fica guardado no aparelho e sobe sozinho depois.</p>';
  h+='<div class="avact" style="margin:4px 0 14px"><button type="button" class="avbtn pri" data-av="pdf" data-sy="'+esc(sy)+'">Exportar PDF · só o '+esc(sy)+'</button><button type="button" class="avbtn" data-av="open">Ver todos os sistemas</button></div>';
  sysSubs(sy).forEach(function(sd){var sb=sd[0],m=subMarco(sy,sd),er=subExp(sy,sd),x=D.sys[sy]&&D.sys[sy][sb]||{},ap=subPct(sy,sb);
   h+='<div class="avsub"><div class="avh"><b>'+esc(sb)+'</b> '+(m?'<small>marco '+br(m)+'</small>':'')+' <span class="avpct">'+ap+'%'+(er==null?'':' <small>(prev. '+er+'%)</small>')+'</span></div>'+bar(ap);
@@ -527,7 +527,7 @@ function board(){
  ids.forEach(function(sy){var s=S()[sy],a=sysPct(sy),e=sysExp(sy),st=status(a,e);
   h+='<tr><td><button type="button" class="avlink" data-open="'+sy+'" data-tab="av"><b>'+esc(sy)+'</b> '+esc(s.nome)+'</button></td><td>'+(s.iso?br(s.iso):'–')+'</td><td>'+a+'% <small>('+sysCount(sy)+' itens)</small></td><td>'+(e==null?'–':e+'%')+'</td><td>'+badge(st)+'</td>';
   TIPOS.forEach(function(t){h+='<td>'+(sysCount(sy,t)?sysPct(sy,t)+'%':'–')+'</td>'});h+='</tr>'});
- return h+'</tbody></table></div><p class="avn" id="avsync">O avanço é gravado na planilha da obra, então não depende de celular nem de navegador. Sem rede, o lançamento fica guardado no aparelho e sobe sozinho quando a conexão voltar.</p></div>'}
+ return h+'</tbody></table></div><p class="avn" id="avsync">O avanço é gravado na servidor da obra, então não depende de celular nem de navegador. Sem rede, o lançamento fica guardado no aparelho e sobe sozinho quando a conexão voltar.</p></div>'}
 function openBoard(){var el=document.getElementById('avlay');if(!el){el=document.createElement('div');el.id='avlay';document.body.appendChild(el)}el.innerHTML=board();el.hidden=false;document.body.style.overflow='hidden'}
 function closeBoard(){var el=document.getElementById('avlay');if(el)el.hidden=true;document.body.style.overflow=''}
 
@@ -585,11 +585,11 @@ document.addEventListener('click',function(e){if(e.target.closest('#avlay [data-
 function refresh(sy,keep){var el=document.getElementById('pav');if(el&&!el.hidden){var op={};el.querySelectorAll('details').forEach(function(d,i){op[i]=d.open});var sc=el.scrollTop,pS=el.closest('.box'),ys=pS?pS.scrollTop:0;el.innerHTML=panel(sy);el.querySelectorAll('details').forEach(function(d,i){if(op[i]!=null)d.open=op[i]});el.scrollTop=sc;var m=document.getElementById('modal');if(m&&keep){m.scrollTop=m.scrollTop}}sum()}
 function sum(){var bs=document.getElementById('avsum');if(bs)bs.textContent=overall()+'%'}
 
-/* ===== gravacao central na planilha da obra (Google Apps Script) =====
+/* ===== gravacao central na servidor da obra (Google Apps Script) =====
    O avanco continua sendo gravado na hora no proprio aparelho, para funcionar
    sem rede dentro da planta. Alem disso cada alteracao entra numa fila que sobe
    para a planilha: e la que mora o historico, nao no celular de ninguem. */
-var SYNC_URL='';   /* endereco /exec do app da planilha; vazio = so neste aparelho */
+var SYNC_URL='https://cocamar-avanco.controle-de-tubulacao.workers.dev';   /* endereco /exec do app da planilha; vazio = so neste aparelho */
 var KNOME='cocamar.nome',KSEN='cocamar.senha',KFILA='cocamar.fila',KURL='cocamar.sync';
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);return v}catch(e){return null}}
 function urlSync(){try{var q=new URLSearchParams(location.search).get('sync');if(q)ls(KURL,q)}catch(e){}
@@ -611,8 +611,8 @@ function identificar(){
 function enviar(aviso){
  var u=urlSync(),f=filaLer();
  if(!u){stat('só neste aparelho','');
-  if(aviso)toast('Este painel ainda não está ligado à planilha da obra. Por enquanto o avanço fica neste aparelho — use "Salvar backup" no quadro de Avanço.');return}
- if(!f.length){stat('em dia','ok');if(aviso)toast('Tudo já está gravado na planilha da obra.');return}
+  if(aviso)toast('Este painel ainda não está ligado à servidor da obra. Por enquanto o avanço fica neste aparelho — use "Salvar backup" no quadro de Avanço.');return}
+ if(!f.length){stat('em dia','ok');if(aviso)toast('Tudo já está gravado na servidor da obra.');return}
  if(!ls(KNOME)||!ls(KSEN)){if(!identificar()){pend();return}}
  var corte=f[f.length-1].t;
  stat('enviando…','');
@@ -620,8 +620,8 @@ function enviar(aviso){
  .then(function(r){return r.json()})
  .then(function(j){
    if(j&&j.ok){var resto=filaLer().filter(function(x){return x.t>corte});filaGrav(resto);
-    stat(resto.length?resto.length+' a enviar':'salvo na planilha','ok');
-    if(aviso)toast('Avanço gravado na planilha da obra: '+j.gravados+' lançamento(s).')}
+    stat(resto.length?resto.length+' a enviar':'salvo no servidor','ok');
+    if(aviso)toast('Avanço gravado na servidor da obra: '+j.gravados+' lançamento(s).')}
    else if(j&&j.erro==='senha'){ls(KSEN,'');stat('senha incorreta','err');
     toast('Senha da obra incorreta. Toque em Salvar e informe de novo.')}
    else{stat(f.length+' a enviar','err');if(aviso)toast('A planilha não aceitou o envio agora. Nada se perdeu: vai de novo mais tarde.')}})
@@ -629,11 +629,11 @@ function enviar(aviso){
    if(aviso)toast('Sem conexão com a planilha. O avanço está guardado neste aparelho e sobe sozinho quando houver rede.')})}
 function puxar(){
  var u=urlSync();if(!u){stat('só neste aparelho','');return}
- stat('lendo a planilha…','');
+ stat('lendo o servidor…','');
  fetch(u+(u.indexOf('?')<0?'?':'&')+'acao=ler&t='+Date.now())
  .then(function(r){return r.json()})
  .then(function(j){
-   if(!j||!j.ok){stat('não consegui ler a planilha','err');return}
+   if(!j||!j.ok){stat('servidor sem resposta','err');return}
    var novo={sys:{}};
    (j.itens||[]).forEach(function(r){var sy=r[0],sb=r[1],k=r[2];if(!sy||!sb)return;
      novo.sys[sy]=novo.sys[sy]||{};novo.sys[sy][sb]=novo.sys[sy][sb]||{i:{},o:'',d:''};
