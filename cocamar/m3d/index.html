@@ -50,6 +50,8 @@ select{max-width:46vw}
 #aviso{position:fixed;inset:0;display:grid;place-content:center;z-index:7;text-align:center;
   color:var(--fraco);font-size:14px;padding:20px;pointer-events:none}
 #aviso[hidden]{display:none}
+body.thumb .barra,body.thumb .rodape,body.thumb .dica,body.thumb #ficha,body.thumb #aviso{display:none!important}
+optgroup{font-weight:650}
 .dica{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:56px;
   color:var(--fraco);font-size:12px;background:#ffffffcc;border-radius:999px;padding:4px 12px}
 </style>
@@ -64,13 +66,14 @@ select{max-width:46vw}
   <button id="bplanta" title="Planta em volta">planta: fantasma</button>
   <label class="arq" title="Carregar um JSON de avanço do aparelho">avanço…
     <input id="farq" type="file" accept=".json,application/json" hidden></label>
-  <button id="bhome" title="Reenquadrar no sistema">centrar</button>
+  <button id="bhome" title="Reenquadrar">centrar</button>
 </div>
 
 <div id="ficha" hidden>
   <button class="fx" id="fechar" aria-label="Fechar">×</button>
   <div class="tg" id="f_tag">—</div>
   <dl>
+    <dt>Sistema</dt><dd id="f_sis">—</dd>
     <dt>Descrição</dt><dd id="f_desc">—</dd>
     <dt>Subsistema</dt><dd id="f_sub">—</dd>
     <dt>Tipo</dt><dd id="f_tipo">—</dd>
@@ -93,7 +96,10 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 
 const q = new URLSearchParams(location.search);
+const AREA = q.get('area');                   // ?area=ETA abre a area, nao o sistema
 const SIS = (q.get('s') || q.get('sistema') || 'VP').toUpperCase();
+const THUMB = q.get('thumb') === '1';         // captura de miniatura: sem interface
+if (THUMB) document.body.classList.add('thumb');
 
 const AV = {                                  // padrao de cor do avanco
   nao:      {c:0xf2c200, r:'não iniciada'},
@@ -130,7 +136,7 @@ function doNo(o){
 }
 
 const cv = document.getElementById('cv'), aviso = document.getElementById('aviso');
-const r = new THREE.WebGLRenderer({canvas:cv, antialias:true});
+const r = new THREE.WebGLRenderer({canvas:cv, antialias:true, preserveDrawingBuffer:THUMB});
 r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
 r.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -149,6 +155,7 @@ const ld = new GLTFLoader();
 const carrega = u => new Promise((ok,err)=>ld.load(u, g=>ok(g), undefined, err));
 
 let gPlanta = null, gSis = null, home = null, plano = null;
+let planos = {};                               // area: sigla -> plano do sistema
 let modo = 'fluido', estPlanta = 1;            // 0 oculta 1 fantasma 2 solida
 const pecas = [];                              // {mesh, cls, tag, ntag, base}
 const avanco = {};                             // NTAG -> 'nao'|'andamento'|'ok'
@@ -257,7 +264,20 @@ function pinta(){
 }
 function legenda(){
   const L = document.getElementById('leg');
-  if (modo === 'fluido'){
+  if (modo === 'fluido' && AREA){
+    const hx = n => '#' + n.toString(16).padStart(6,'0');
+    const NF = {agua:'água', vapor:'vapor', quim:'químicos', infl:'inflamáveis',
+                eflu:'efluentes', ar:'ar'};
+    const por = {};
+    for (const p of pecas) if (p.sis && p.cls !== 'equip')
+      (por[p.fam] = por[p.fam] || new Set()).add(p.sis);
+    L.innerHTML = Object.keys(por).map(f => '<span><i style="background:'
+        + hx(FAMCOR[f] ?? FAMCOR.quim) + '"></i>' + (NF[f] || f) + ' · '
+        + [...por[f]].sort().join(' ') + '</span>').join('')
+      + '<span><i style="background:#e29f17"></i>válvula</span>'
+      + '<span><i style="background:#287586"></i>instrumento</span>'
+      + '<span><i style="background:#b9c0c8"></i>planta em volta</span>';
+  } else if (modo === 'fluido'){
     const fam = plano ? plano.fam : 'quim';
     const hx = n => '#' + n.toString(16).padStart(6,'0');
     L.innerHTML = '<span><i style="background:'+hx(FAMCOR[fam] ?? FAMCOR.quim)
@@ -328,6 +348,7 @@ function adotaEquipamentos(tags, fam){
 // ---------------------------------------------------------------- subsistema
 function montaFiltro(){
   const f = document.getElementById('fsub');
+  if (AREA) return montaFiltroArea(f);
   if (!plano) return;
   for (const s of plano.subs){
     const o = document.createElement('option');
@@ -339,6 +360,38 @@ function montaFiltro(){
     const set = id ? new Set(plano.subs.find(s => s.id === id).itens.map(i => i.n)) : null;
     for (const p of pecas) p.mesh.visible = !set || p.cls === 'equip' || set.has(p.ntag);
     const vis = pecas.filter(p => p.mesh.visible && p.cls !== 'equip').map(p => p.mesh);
+    enquadra(vis.length ? vis : [gSis]);
+    fecha();
+  };
+}
+// area: o seletor escolhe sistema inteiro ("AB") ou um subsistema ("AB|T-AB-03")
+function montaFiltroArea(f){
+  f.title = 'Sistema / subsistema da área';
+  f.options[0].textContent = 'todos os sistemas da área';
+  const cont = {};
+  for (const p of pecas) if (p.sis && p.cls !== 'equip'){
+    const c = cont[p.sis] = cont[p.sis] || {n:0, subs:{}};
+    c.n++; c.subs[p.sub] = (c.subs[p.sub] || 0) + 1;
+  }
+  for (const sg of Object.keys(cont).sort((a, b) => cont[b].n - cont[a].n)){
+    const g = document.createElement('optgroup');
+    g.label = sg + (planos[sg] ? ' · ' + planos[sg].nome : '');
+    const o = document.createElement('option');
+    o.value = sg; o.textContent = sg + ' — sistema inteiro (' + cont[sg].n + ')';
+    g.appendChild(o);
+    for (const sb of Object.keys(cont[sg].subs).sort()){
+      const u = document.createElement('option');
+      u.value = sg + '|' + sb; u.textContent = sb + ' (' + cont[sg].subs[sb] + ')';
+      g.appendChild(u);
+    }
+    f.appendChild(g);
+  }
+  f.onchange = () => {
+    const [sg, sb] = f.value ? f.value.split('|') : [null, null];
+    for (const p of pecas)
+      p.mesh.visible = !sg || p.cls === 'equip' || (p.sis === sg && (!sb || p.sub === sb));
+    const vis = pecas.filter(p => p.mesh.visible && (sg ? p.cls !== 'equip' : true))
+                     .map(p => p.mesh);
     enquadra(vis.length ? vis : [gSis]);
     fecha();
   };
@@ -355,7 +408,9 @@ const F = id => document.getElementById(id);
 function fecha(){ F('ficha').hidden = true; }
 F('fechar').onclick = fecha;
 function mostra(p){
-  const r = item(p.ntag);
+  const r = p.it ? {i:p.it, sub:p.sub} : item(p.ntag);
+  const sg = p.sis || SIS, pl = p.sis ? planos[p.sis] : plano;
+  F('f_sis').textContent = sg + (pl ? ' · ' + pl.nome : '');
   F('f_tag').textContent = p.tag;
   F('f_desc').textContent = r ? (r.i.d || '—') : '—';
   F('f_sub').textContent = r ? r.sub : '—';
@@ -429,8 +484,103 @@ document.getElementById('bhome').onclick = () => {
 setTimeout(() => { const d = document.getElementById('dica'); if (d) d.remove(); }, 6000);
 
 // ---------------------------------------------------------------- carga
+// ---------------------------------------------------------------- carga por area
+async function carregaArea(){
+  const lerJ = async u => (await fetch(u)).json();
+  let areas = {}, todos = {};
+  try { areas = await lerJ('areas.json'); } catch (e) {}
+  try { todos = await lerJ('sistemas.json'); } catch (e) {}
+  planos = todos;
+  const chave = Object.keys(areas).find(k => norm(k) === norm(AREA)) || AREA;
+  const linhas = areas[chave] || [];
+  document.getElementById('sg').textContent = chave;
+  document.title = chave + ' — 3D por área Cocamar';
+
+  // TAG do plano -> nome no modelo: o item do sistemas.json traz em "n" o nome
+  // que a peca tem na maquete (as vezes mais de um, separados por virgula)
+  const porSis = {}, eqs = new Map();
+  for (const [sg, sb, tipo, tag] of linhas){
+    const pl = todos[sg];
+    let it = null;
+    if (pl){
+      const sub = pl.subs.find(x => x.id === sb);
+      const busca = l => l.find(i => norm(i.t) === norm(tag));
+      it = (sub && busca(sub.itens)) || pl.subs.map(x => busca(x.itens)).find(Boolean) || null;
+    }
+    const nomes = new Set([norm(tag)]);
+    if (it && it.n) for (const n of String(it.n).split(',')) if (n.trim()) nomes.add(norm(n));
+    const info = {tag, sis:sg, sub:sb, tipo, it, fam: pl ? pl.fam : 'quim'};
+    const m = porSis[sg] = porSis[sg] || new Map();
+    for (const n of nomes) if (!m.has(n)) m.set(n, info);
+    if (tipo === 'Equipamento') for (const n of nomes) if (!eqs.has(n)) eqs.set(n, info);
+  }
+
+  aviso.textContent = 'carregando a planta…';
+  try {
+    const g = await carrega('planta.wasm');
+    gPlanta = g.scene; sc.add(gPlanta); aplicaPlanta();
+  } catch (e) {}
+
+  gSis = new THREE.Group(); sc.add(gSis);
+  const lista = Object.keys(porSis).filter(sg => todos[sg])        // CON nao tem 3D
+                      .sort((a, b) => porSis[b].size - porSis[a].size);
+  let k = 0;
+  await Promise.all(lista.map(async sg => {
+    let g;
+    try { g = await carrega(sg + '.wasm'); } catch (e) { return; }
+    aviso.textContent = 'carregando os sistemas da área… ' + (++k) + '/' + lista.length;
+    const m = porSis[sg];
+    gSis.add(g.scene);
+    g.scene.traverse(o => {
+      if (!o.isMesh) return;
+      const d = doNo(o), info = m.get(d.ntag);
+      if (!info){ o.visible = false; return; }              // fora da area: some
+      o.material = o.material.clone();
+      o.material.side = THREE.DoubleSide;
+      pecas.push({mesh:o, cls:d.cls || 'linha', tag:info.tag, ntag:d.ntag,
+                  base:o.material.color.clone(), sis:sg, sub:info.sub, it:info.it,
+                  fam:info.fam});
+    });
+  }));
+
+  // equipamento da area mora na planta: adota e repinta na cor do fluido
+  if (gPlanta && eqs.size) gPlanta.traverse(o => {
+    if (!o.isMesh) return;
+    const d = doNo(o);
+    if (d.cls !== 'eqp' || !eqs.has(d.ntag)) return;
+    const info = eqs.get(d.ntag), cor = corEquip(info.fam);
+    o.material = o.material.clone();
+    o.material.color.copy(cor);
+    o.material.transparent = false; o.material.opacity = 1;
+    o.material.depthWrite = true; o.material.needsUpdate = true;
+    o.renderOrder = 0; o.userData.meu = true;
+    pecas.push({mesh:o, cls:'equip', tag:info.tag, ntag:d.ntag, base:cor.clone(),
+                naPlanta:true, sis:info.sis, sub:info.sub, it:info.it, fam:info.fam});
+  });
+
+  const nsis = new Set(pecas.map(p => p.sis)).size;
+  document.getElementById('nm').textContent = nsis + ' sistema' + (nsis === 1 ? '' : 's')
+    + ' · ' + pecas.length + ' peças';
+  montaFiltro();
+  aplicaPlanta();
+  enquadra(pecas.map(p => p.mesh));
+  pinta();
+  if (!pecas.length){ aviso.textContent = 'nenhuma peça da área "' + chave + '" na maquete'; }
+  else aviso.hidden = true;
+  return {area:chave, itens:linhas.length, sistemas:lista};
+}
+
 (async () => {
   laco();
+  if (AREA){
+    let info = null;
+    try { info = await carregaArea(); }
+    catch (e) { aviso.hidden = false; aviso.textContent = 'não foi possível carregar a área'; }
+    expoe(info);
+    try { const a = await (await fetch('avanco.json')).json(); aplicaAvanco(a); } catch (e) {}
+    window.m3dPronto = true;
+    return;
+  }
   try { plano = (await (await fetch('sistemas.json')).json())[SIS] || null; } catch (e) {}
   document.getElementById('sg').textContent = SIS;
   document.getElementById('nm').textContent = plano ? plano.nome : '';
@@ -468,16 +618,22 @@ setTimeout(() => { const d = document.getElementById('dica'); if (d) d.remove();
     aviso.textContent = 'não foi possível carregar ' + SIS + '.wasm';
   }
 
-  // gancho para a conferencia automatica e para quem for integrar no site
-  window.m3d = {pecas, avanco, aplicaAvanco, pinta, enquadra,
-                THREE, cam: () => cam, alvo: () => ctl.target,
-                planta: () => gPlanta, sistema: () => gSis,
-                nomes: () => { const v = []; if (gPlanta) gPlanta.traverse(o =>
-                  { if (o.isMesh) v.push(doNo(o).nome); }); return v; }};
+  expoe(null);
 
   // avanco.json ao lado do visualizador e carregado sozinho, se existir
   try { const a = await (await fetch('avanco.json')).json(); aplicaAvanco(a); } catch (e) {}
+  window.m3dPronto = true;
 })();
+
+// gancho para a conferencia automatica e para quem for integrar no site
+function expoe(area){
+  window.m3d = {pecas, avanco, aplicaAvanco, pinta, enquadra, area,
+                THREE, cam: () => cam, alvo: () => ctl.target, controle: ctl,
+                render: () => { ctl.update(); r.render(sc, cam); },
+                planta: () => gPlanta, sistema: () => gSis,
+                nomes: () => { const v = []; if (gPlanta) gPlanta.traverse(o =>
+                  { if (o.isMesh) v.push(doNo(o).nome); }); return v; }};
+}
 </script>
 </body>
 </html>

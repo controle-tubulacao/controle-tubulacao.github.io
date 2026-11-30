@@ -192,6 +192,7 @@ function aplicaFl(){
 
 function painelPq(){
   const el = $('#pq'); const S = DATA.sis;
+  el.style.display = (embed && !st.sy && !st.area) ? 'none' : '';
   const lista = st.sy ? [st.sy] : Object.keys(S);
   let h = '<h3>' + (st.sy ? 'Subsistemas de ' + esc(st.sy) + ' — por que esta divisão' : 'Subsistemas — por que cada divisão') + '</h3>';
   h += '<p class="sub">Critério combinado: o subsistema é o trecho que se isola, testa e comissiona junto. O pipe rack vai até a primeira válvula de bloqueio na entrada da unidade; onde não há válvula, o limite é a flange de limite de fornecimento, e isso fica registrado.</p>';
@@ -199,6 +200,7 @@ function painelPq(){
     const s = S[sy]; if (!s) return;
     Object.entries(s.subs).forEach(([sb, v]) => {
       if (st.sb && sb !== st.sb) return;
+      if (st.area && !v.ar[st.area]) return;
       const ars = Object.keys(v.ar).sort((a, b) => (a === 'Pipe rack') - (b === 'Pipe rack'));
       h += '<div class="sb"><b>' + esc(sb) + '</b><small>' + esc(s.nome) + ' · ' + v.n + ' itens</small><div>' +
         ars.map(a => '<span class="ar' + (a === 'Pipe rack' ? ' rk' : '') + '">' + esc(a) + '</span>').join('') +
