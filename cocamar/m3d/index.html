@@ -556,7 +556,7 @@ async function carregaArea(){
     const info = {tag, sis:sg, sub:sb, tipo, it, fam: pl ? pl.fam : 'quim'};
     const m = porSis[sg] = porSis[sg] || new Map();
     for (const n of nomes) if (!m.has(n)) m.set(n, info);
-    if (tipo === 'Equipamento') for (const n of nomes) if (!eqs.has(n)) eqs.set(n, info);
+    if (tipo === 'Equipamento' || tipo === 'Bomba') for (const n of nomes) if (!eqs.has(n)) eqs.set(n, info);
   }
 
   aviso.textContent = 'carregando a planta…';
@@ -580,7 +580,7 @@ async function carregaArea(){
       if (!o.isMesh) return;
       const d = doNo(o), info = m.get(d.ntag);
       if (!info){ o.visible = false; return; }              // fora da area: some
-      if (tuboDefeituoso(o)){ o.visible = false; ruins.push(info.tag); return; }
+      // (filtro de tubo defeituoso dos OBJ antigos nao vale para a maquete extraida do Navisworks)
       o.material = o.material.clone();
       o.material.side = THREE.DoubleSide;
       pecas.push({mesh:o, cls:d.cls || 'linha', tag:info.tag, ntag:d.ntag,
