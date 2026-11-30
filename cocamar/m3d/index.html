@@ -52,12 +52,26 @@ select{max-width:46vw}
 #aviso[hidden]{display:none}
 body.thumb .barra,body.thumb .rodape,body.thumb .dica,body.thumb #ficha,body.thumb #aviso{display:none!important}
 optgroup{font-weight:650}
+#rots{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+#rots div{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:600 12px/1.2 system-ui,sans-serif;
+  padding:3px 6px;background:#1d2b38e6;color:#fff;border-radius:2px}
+#rots div.sai{background:#fff;color:#d0121b;border:1px solid #f1c1c3}
+#rots div.ar{background:var(--ca,#1565c0);color:#fff;font-size:13px}
+#chips{position:fixed;left:8px;top:58px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 16px)}
+#chips:empty{display:none}
+#chips button{min-height:30px;padding:4px 10px;font-size:12.5px;display:flex;align-items:center;gap:6px}
+#chips button i{width:11px;height:11px;border-radius:2px;display:inline-block}
+#chips button[aria-pressed=false]{opacity:.45}
+#chips .lb{font-size:12.5px;color:var(--fraco);align-self:center;font-weight:600}
+body.thumb #rots,body.thumb #chips{display:none!important}
 .dica{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:56px;
   color:var(--fraco);font-size:12px;background:#ffffffcc;border-radius:999px;padding:4px 12px}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
+<div id="rots"></div>
+<div id="chips"></div>
 
 <div class="barra">
   <div class="tit"><b id="sg">—</b><span id="nm"></span></div>
@@ -67,6 +81,7 @@ optgroup{font-weight:650}
   <label class="arq" title="Carregar um JSON de avanço do aparelho">avanço…
     <input id="farq" type="file" accept=".json,application/json" hidden></label>
   <button id="bhome" title="Reenquadrar">centrar</button>
+  <button id="btoda" title="Ver a planta toda" hidden>planta toda</button>
 </div>
 
 <div id="ficha" hidden>
@@ -94,6 +109,7 @@ optgroup{font-weight:650}
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
 const q = new URLSearchParams(location.search);
 const AREA = q.get('area');                   // ?area=ETA abre a area, nao o sistema
@@ -152,11 +168,12 @@ ctl.enableDamping = true; ctl.dampingFactor = 0.09;
 ctl.screenSpacePanning = false; ctl.maxPolarAngle = Math.PI*0.495;
 
 const ld = new GLTFLoader();
+ld.setMeshoptDecoder(MeshoptDecoder);
 const carrega = u => new Promise((ok,err)=>ld.load(u, g=>ok(g), undefined, err));
 
 let gPlanta = null, gSis = null, home = null, plano = null;
 let planos = {};                               // area: sigla -> plano do sistema
-let modo = 'fluido', estPlanta = 1;            // 0 oculta 1 fantasma 2 solida
+let modo = 'fluido', estPlanta = 2;            // 0 oculta 1 fantasma 2 solida (padrao: solida, igual a maquete)
 if (/^[012]$/.test(q.get('planta') || '')) estPlanta = +q.get('planta');
 // ?corte=0.1 aperta o enquadramento (fração das peças deixadas de fora em cada ponta)
 const NUC = parseFloat(q.get('nucleo'));          // ver caixaDoCorpo
@@ -174,7 +191,7 @@ function tamanho(){
   const w = cv.clientWidth, h = cv.clientHeight;
   if (w && h){ r.setSize(w,h,false); cam.aspect = w/h; cam.updateProjectionMatrix(); }
 }
-function laco(){ requestAnimationFrame(laco); tamanho(); ctl.update(); r.render(sc,cam); }
+function laco(){ requestAnimationFrame(laco); tamanho(); ctl.update(); r.render(sc,cam); rotulos(); }
 
 // enquadra o SISTEMA, nao a planta inteira.
 // A caixa do sistema costuma ser bem comprida (uma linha atravessa o pipe rack
@@ -228,16 +245,18 @@ function caixaDoCorpo(objs){
 }
 
 function enquadra(alvos){
+  enquadraCaixa(caixaDoCorpo(Array.isArray(alvos) ? alvos : [alvos]));
+}
+function enquadraCaixa(b, el0, af0){
   tamanho();
-  const b = caixaDoCorpo(Array.isArray(alvos) ? alvos : [alvos]);
-  if (b.isEmpty()) return;
+  if (!b || b.isEmpty()) return;
   const c = b.getCenter(new THREE.Vector3());
   const s = b.getSize(new THREE.Vector3());
   const raio = Math.max(0.5 * s.length(), 3);
   // olha de frente para o lado mais comprido, para a linha cruzar a tela
   // na horizontal em vez de sair pelo canto
   // ?elev= muda a altura do olhar (padrão 0.46); ?giro= gira a vista em graus
-  const el = parseFloat(q.get('elev')) || 0.46, gi = parseFloat(q.get('giro')) || 0;
+  const el = parseFloat(q.get('elev')) || el0 || 0.46, gi = parseFloat(q.get('giro')) || 0;
   const dir = (s.x >= s.z ? new THREE.Vector3(0.30, el, 1.0)
                           : new THREE.Vector3(1.0, el, 0.30))
     .applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(gi)).normalize();
@@ -264,7 +283,7 @@ function enquadra(alvos){
     const mid = (lo + hi) / 2;
     if (cabe(mid)) hi = mid; else lo = mid;
   }
-  cabe(hi * (parseFloat(q.get('afasta')) || 1));     // ?afasta=1.4 abre, 0.7 fecha
+  cabe(hi * (parseFloat(q.get('afasta')) || af0 || 1));     // ?afasta=1.4 abre, 0.7 fecha
   ctl.target.copy(c);
   home = {p:cam.position.clone(), t:c.clone()};
 }
@@ -287,6 +306,13 @@ function legenda(){
   const L = document.getElementById('leg');
   if (modo === 'fluido' && AREA){
     const hx = n => '#' + n.toString(16).padStart(6,'0');
+    const ca = getComputedStyle(document.documentElement).getPropertyValue('--ca') || '#1565c0';
+    const tl = new Set(pecas.filter(p => p.cls === 'linha').map(p => norm(p.tag)));
+    const nl = (window.__linhasArea || 0);
+    const extra = '<span><i style="background:#c4cacf"></i>restante da planta</span>'
+      + (UFP.uOn.value ? '<span><i style="background:' + ca + '"></i>área selecionada</span><span><i style="border:2px dashed ' + ca + ';background:transparent"></i>limite da área</span>'
+      + '<span><i style="background:#e2232a;border-radius:50%"></i>saída da linha pelo limite</span>' : '')
+      + '<span>' + tl.size + ' de ' + nl + ' linhas do plano localizadas na maquete · toque numa linha</span>';
     const NF = {agua:'água', vapor:'vapor', quim:'químicos', infl:'inflamáveis',
                 eflu:'efluentes', ar:'ar'};
     const por = {};
@@ -297,7 +323,7 @@ function legenda(){
         + [...por[f]].sort().join(' ') + '</span>').join('')
       + '<span><i style="background:#e29f17"></i>válvula</span>'
       + '<span><i style="background:#287586"></i>instrumento</span>'
-      + '<span><i style="background:#b9c0c8"></i>planta em volta</span>';
+      + extra;
   } else if (modo === 'fluido'){
     const fam = plano ? plano.fam : 'quim';
     const hx = n => '#' + n.toString(16).padStart(6,'0');
@@ -318,6 +344,20 @@ function legenda(){
 }
 
 // ---------------------------------------------------------------- planta
+// Planta em cinza com sombreado plano (igual a Be8). O trecho dentro do limite
+// da area recebe um veu na cor da area direto no shader, sem duplicar geometria.
+const UFP = {uFp:{value:new THREE.Vector4(0,0,0,0)}, uOn:{value:0},
+             uCor:{value:new THREE.Color(0x1565c0)}};
+const MAT_PLANTA = new THREE.MeshPhongMaterial({color:0xc4cacf, flatShading:true,
+  shininess:0, specular:0x000000, side:THREE.DoubleSide});
+MAT_PLANTA.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, UFP);
+  sh.vertexShader = 'varying vec3 vMundo;\n' + sh.vertexShader.replace('#include <worldpos_vertex>',
+    '#include <worldpos_vertex>\nvMundo = (modelMatrix * vec4(transformed,1.0)).xyz;');
+  sh.fragmentShader = 'varying vec3 vMundo;\nuniform vec4 uFp;uniform float uOn;uniform vec3 uCor;\n'
+    + sh.fragmentShader.replace('#include <color_fragment>',
+    '#include <color_fragment>\nif(uOn>0.5&&vMundo.x>uFp.x&&vMundo.x<uFp.z&&vMundo.z>uFp.y&&vMundo.z<uFp.w)diffuseColor.rgb=mix(diffuseColor.rgb,uCor,0.30);');
+};
 function aplicaPlanta(){
   const b = document.getElementById('bplanta');
   b.textContent = 'planta: ' + ['oculta','fantasma','sólida'][estPlanta];
@@ -325,6 +365,7 @@ function aplicaPlanta(){
   gPlanta.visible = estPlanta > 0;
   gPlanta.traverse(o => {
     if (!o.isMesh || (o.userData && o.userData.meu)) return;   // meu equipamento fica opaco
+    if (!o.userData.cinza){ o.material = MAT_PLANTA; o.userData.cinza = true; }
     const m = o.material;
     // fantasma: translucido MAS escrevendo profundidade. Sem isso cada camada
     // da planta soma opacidade e a area densa vira neblina branca; com isso
@@ -526,6 +567,132 @@ function tuboDefeituoso(o, lim = 20){
   return false;
 }
 
+// ---------------------------------------------------------------- rotulos (HTML sobre o 3D)
+const ROT = [];
+function rotulo(txt, pos, cls){
+  const d = document.createElement('div'); d.textContent = txt; if (cls) d.className = cls;
+  document.getElementById('rots').appendChild(d); ROT.push({d, p:pos.clone()}); return d;
+}
+const _v = new THREE.Vector3();
+function rotulos(){
+  if (!ROT.length) return;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  for (const x of ROT){
+    _v.copy(x.p).project(cam);
+    const fora = _v.z > 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1;
+    x.d.style.display = fora ? 'none' : '';
+    if (!fora){ x.d.style.left = ((_v.x + 1) / 2 * w) + 'px'; x.d.style.top = ((1 - _v.y) / 2 * h - 4) + 'px'; }
+  }
+}
+
+// ---------------------------------------------------------------- area no padrao Be8
+// limite da area = miolo dos equipamentos da area (+8 m); pipe rack usa o miolo das linhas.
+// Dentro do limite a planta ganha o veu da cor da area; o contorno vai tracejado no chao;
+// onde a linha da area atravessa o limite entra um ponto vermelho com o destino.
+let FP = null, AREA_INFO = null;
+function montaArea(chave, linhas, areas){
+  const cor = new THREE.Color(q.get('cor') || '#1565c0'), num = q.get('num') || '';
+  document.documentElement.style.setProperty('--ca', '#' + cor.getHexString());
+  const eq = pecas.filter(p => p.cls === 'equip').map(p => p.mesh);
+  const ln = pecas.filter(p => p.cls !== 'equip');
+  const rack = norm(chave) === norm('Pipe rack');
+  // equipamentos em grupos (vizinhos a menos de 30 m); o limite e o grupo de maior volume,
+  // para uma bomba solta do outro lado da planta nao esticar a area
+  let b = new THREE.Box3();
+  if (eq.length){
+    const cx = eq.map(m => new THREE.Box3().setFromObject(m)).filter(x => !x.isEmpty());
+    const gr = [];
+    for (const x of cx){
+      const perto = gr.filter(g => g.b.distanceToPoint(x.getCenter(new THREE.Vector3())) < 30);
+      const novo = {b:x.clone(), v:0};
+      for (const g of perto){ novo.b.union(g.b); novo.v += g.v; gr.splice(gr.indexOf(g), 1); }
+      const sz = x.getSize(new THREE.Vector3()); novo.v += sz.x * sz.y * sz.z; gr.push(novo);
+    }
+    gr.sort((u, v) => v.v - u.v); if (gr.length) b = gr[0].b;
+  }
+  if (b.isEmpty()) b = caixaDoCorpo(ln.map(p => p.mesh));
+  if (b.isEmpty()) return;
+  b = b.clone(); if (!rack){ b.min.x -= 8; b.min.z -= 8; b.max.x += 8; b.max.z += 8; }
+  FP = b;
+  if (!rack){
+    UFP.uFp.value.set(b.min.x, b.min.z, b.max.x, b.max.z); UFP.uOn.value = 1; UFP.uCor.value.copy(cor);
+    // chao: menor altura da planta dentro do limite
+    let y0 = b.min.y;
+    if (gPlanta){ const bb = new THREE.Box3(); gPlanta.traverse(o => { if (!o.isMesh) return;
+      const x = new THREE.Box3().setFromObject(o); if (x.intersectsBox(b)) bb.union(x); });
+      if (!bb.isEmpty()) y0 = Math.max(bb.min.y, b.min.y - 6); }
+    const P = [[b.min.x,b.min.z],[b.max.x,b.min.z],[b.max.x,b.max.z],[b.min.x,b.max.z],[b.min.x,b.min.z]]
+      .map(([x, z]) => new THREE.Vector3(x, y0 + 0.15, z));
+    const lim = new THREE.Line(new THREE.BufferGeometry().setFromPoints(P),
+      new THREE.LineDashedMaterial({color:cor, dashSize:2.2, gapSize:1.4, linewidth:2}));
+    lim.computeLineDistances(); sc.add(lim);
+    // saidas: vertices de cada linha logo fora do limite
+    const ondeMais = {};
+    for (const [k, l] of Object.entries(areas)) if (norm(k) !== norm(chave))
+      for (const it of l) if (it[2] === 'Linha') (ondeMais[norm(it[3])] = ondeMais[norm(it[3])] || []).push(k);
+    const dist = (x, z) => { const dx = Math.max(b.min.x - x, 0, x - b.max.x), dz = Math.max(b.min.z - z, 0, z - b.max.z); return Math.hypot(dx, dz); };
+    const saidas = [];
+    const vv = new THREE.Vector3();
+    for (const p of ln){
+      if (p.cls !== 'linha') continue;
+      const g = p.mesh.geometry, A = g.attributes.position; if (!A) continue;
+      p.mesh.updateMatrixWorld(true);
+      const passo = Math.max(1, Math.floor(A.count / 3000)), pts = [];
+      let dentro = 0;
+      for (let i = 0; i < A.count; i += passo){
+        vv.fromBufferAttribute(A, i).applyMatrix4(p.mesh.matrixWorld);
+        const d = dist(vv.x, vv.z);
+        if (d === 0) dentro++; else if (d < 2.5) pts.push(vv.clone());
+      }
+      if (!dentro || !pts.length) continue;
+      const grupos = [];
+      for (const v of pts){ const g2 = grupos.find(x => x.c.distanceTo(v) < 5);
+        if (g2){ g2.n++; g2.s.add(v); g2.c.copy(g2.s).divideScalar(g2.n); } else grupos.push({c:v.clone(), s:v.clone(), n:1}); }
+      for (const g2 of grupos){
+        const o = saidas.find(x => x.c.distanceTo(g2.c) < 6);
+        const dest = (ondeMais[norm(p.tag)] || []).includes('Pipe rack') ? 'Pipe rack' : ((ondeMais[norm(p.tag)] || [])[0] || '');
+        if (o){ o.tags.add(p.tag); if (dest) o.dest.add(dest); } else saidas.push({c:g2.c, tags:new Set([p.tag]), dest:new Set(dest ? [dest] : [])});
+      }
+    }
+    // ponto vermelho do mesmo tamanho na tela, perto ou longe
+    const matS = new THREE.PointsMaterial({color:0xe2232a, size:13, sizeAttenuation:false, depthTest:false});
+    for (const x of saidas){
+      const m = new THREE.Points(new THREE.BufferGeometry().setFromPoints([x.c]), matS); m.renderOrder = 9; sc.add(m);
+      const t = [...x.tags]; const txt = t.slice(0, 2).join(', ') + (t.length > 2 ? ' +' + (t.length - 2) : '')
+        + (x.dest.size ? ' → ' + [...x.dest].join(', ') : '');
+      rotulo(txt, x.c.clone().add(new THREE.Vector3(0, 1.2, 0)), 'sai');
+    }
+    AREA_INFO = {saidas:saidas.length};
+    const c = b.getCenter(new THREE.Vector3()); c.y = b.max.y + 1;
+    rotulo((num ? num + ' ' : '') + chave, c, 'ar');
+  }
+  // TAG dos equipamentos e bombas (A/B juntos)
+  const porTag = new Map();
+  for (const p of pecas) if (p.cls === 'equip'){
+    const base = p.tag.replace(/([0-9])[A-D]$/, '$1'), suf = (p.tag.match(/[0-9]([A-D])$/) || [])[1];
+    const e = porTag.get(base) || {b:new THREE.Box3(), s:new Set()};
+    e.b.union(new THREE.Box3().setFromObject(p.mesh)); if (suf) e.s.add(suf); porTag.set(base, e);
+  }
+  for (const [t, e] of porTag){
+    const c = e.b.getCenter(new THREE.Vector3()); c.y = e.b.max.y + 0.4;
+    rotulo(t + (e.s.size ? [...e.s].sort().join('/') : ''), c);
+  }
+  // botoes de subsistema (como na Be8): liga e desliga cada sistema da area
+  const ch = document.getElementById('chips');
+  const sis = [...new Set(pecas.filter(p => p.sis && p.cls !== 'equip').map(p => p.sis))].sort();
+  const hx = f => '#' + (FAMCOR[f] ?? FAMCOR.quim).toString(16).padStart(6, '0');
+  ch.innerHTML = '<span class="lb">Sistemas</span>' + sis.map(sg => '<button aria-pressed="true" data-sg="' + sg + '"><i style="background:'
+    + hx((planos[sg] || {}).fam) + '"></i>' + sg + (planos[sg] ? ' · ' + planos[sg].nome : '') + '</button>').join('');
+  ch.onclick = e => { const bt = e.target.closest('[data-sg]'); if (!bt) return;
+    const on = bt.getAttribute('aria-pressed') !== 'true'; bt.setAttribute('aria-pressed', on);
+    for (const p of pecas) if (p.sis === bt.dataset.sg && p.cls !== 'equip') p.mesh.visible = on; };
+  document.getElementById('fsub').hidden = true;
+  const bh = document.getElementById('bhome'); bh.textContent = 'área';
+  const bt = document.getElementById('btoda'); bt.hidden = false;
+  bt.onclick = () => { if (gPlanta) enquadra([gPlanta]); };
+  bh.onclick = () => { if (FP) enquadraCaixa(FP, 0.62, 1.25); };
+}
+
 // ---------------------------------------------------------------- carga por area
 async function carregaArea(){
   const lerJ = async u => (await fetch(u)).json();
@@ -537,6 +704,7 @@ async function carregaArea(){
   planos = todos;
   const chave = Object.keys(areas).find(k => norm(k) === norm(AREA)) || AREA;
   const linhas = areas[chave] || [];
+  window.__linhasArea = new Set(linhas.filter(l => l[2] === 'Linha').map(l => norm(l[3]))).size;
   document.getElementById('sg').textContent = chave;
   document.title = chave + ' — 3D por área Cocamar';
 
@@ -610,8 +778,10 @@ async function carregaArea(){
     + ' · ' + pecas.length + ' peças';
   montaFiltro();
   aplicaPlanta();
+  try { montaArea(chave, linhas, areas); } catch (e) { console.error(e); }
   // area sem nenhuma peca com geometria: mostra a planta inteira e avisa
-  enquadra(pecas.length ? pecas.map(p => p.mesh) : (gPlanta ? [gPlanta] : []));
+  if (FP) enquadraCaixa(FP, 0.62, 1.25);
+  else enquadra(pecas.length ? pecas.map(p => p.mesh) : (gPlanta ? [gPlanta] : []));
   pinta();
   if (!pecas.length){
     aviso.textContent = (linhas.length === 1 ? 'a peça' : 'as ' + linhas.length + ' peças')
