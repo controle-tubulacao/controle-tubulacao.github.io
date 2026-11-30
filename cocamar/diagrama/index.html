@@ -89,10 +89,11 @@ const FLUIDOS = {
   DR:{n:'Dreno',c:'#6b5b4b'}, VENT:{n:'Vent de hexano',c:'#9aa7b6'}, AC:{n:'Ar comprimido',c:'#5b6b7c'},
   ACI:{n:'Água de incêndio',c:'#d32f2f'}, GER:{n:'Itens gerais',c:'#64778a'}
 };
+const NUMA = {"Pipe rack": "00", "Preparação": "06", "Extração e Solvent Trap": "07", "Tanques de Hexano": "08", "Casa de Bombas / Tanque de RTI": "15", "Tancagem de Óleo Degomado": "17", "ETA / Osmose Reversa": "20", "Tanques Água Tratada Caldeira": "21", "Tanque Água Bruta": "22", "Distribuidor de Vapor": "28", "Químicos Torres de Resfriamento": "30"};
 const ORD_AREA = ["Pipe rack", "Preparação", "Extração e Solvent Trap", "Tanques de Hexano", "Casa de Bombas / Tanque de RTI", "Tancagem de Óleo Degomado", "ETA / Osmose Reversa", "Tanques Água Tratada Caldeira", "Tanque Água Bruta", "Distribuidor de Vapor", "Químicos Torres de Resfriamento", "Área a confirmar"];
 
 const Q = new URLSearchParams(location.search);
-const st = { sy: Q.get('sy') || '', sb: Q.get('sb') || '', modo: Q.get('modo') || 'fx', fl: '', area: Q.get('area') || '' };
+const st = { sy: Q.get('sy') || '', sb: Q.get('sb') || '', modo: Q.get('modo') || 'area', fl: '', area: Q.get('area') || '' };
 const embed = Q.get('embed') === '1';
 let DATA = null;
 const $ = s => document.querySelector(s);
@@ -126,6 +127,19 @@ function filtraFolhas(){
     if (st.area && !st.sy) { g.equipamentos = (g.equipamentos || []).filter(e => eqLigado(e, g.linhas) || (e.ar || []).includes(st.area)); if (!g.linhas.length && !g.equipamentos.length) return; }
     g.limites = []; out.push(g);
   });
+  // linhas do plano que nao estao em nenhum fluxograma: entram no pe, como na Be8
+  const ja = new Set(); DATA.folhas.forEach(f => (f.linhas || []).forEach(l => ja.add(l.k)));
+  const extra = [];
+  Object.entries(DATA.sis).forEach(([sy, S]) => {
+    if (st.sy && sy !== st.sy) return;
+    S.itens.forEach(i => {
+      if (i.tp !== 'Linha' || ja.has(i.k)) return;
+      if (st.sb && i.sb !== st.sb) return;
+      if (st.area && !(i.ar || []).includes(st.area)) return;
+      extra.push({ tag: i.t, k: i.k, sy, sb: i.sb, ar: i.ar, servico: i.d, de: '', para: '', notas: 'linha do plano sem traçado no fluxograma' });
+    });
+  });
+  if (extra.length) out.push({ folha: 'Plano', titulo: 'Linhas do plano fora dos fluxogramas', linhas: extra, equipamentos: [], limites: [], ilegivel: [], notas: [] });
   return out;
 }
 /* modo área: uma faixa para o pipe rack e uma para cada unidade (árvore da maquete) */
@@ -160,7 +174,7 @@ function porArea(fs){
   });
   const nomes = Object.keys(A).sort((a, b) => (ORD_AREA.indexOf(a) + 99 * (ORD_AREA.indexOf(a) < 0)) - (ORD_AREA.indexOf(b) + 99 * (ORD_AREA.indexOf(b) < 0)));
   return { folhas: nomes.map(n => A[n]),
-           faixas: nomes.map(n => ({ id: 'a' + keyOf(n), titulo: n === 'Pipe rack' ? 'Pipe rack · todas as linhas que correm no rack (limite: 1ª válvula de bloqueio na entrada da unidade)' : n, folhas: [n] })) };
+           faixas: nomes.map(n => ({ id: 'a' + keyOf(n), titulo: (NUMA[n] ? 'Área ' + NUMA[n] + ' · ' : '') + (n === 'Pipe rack' ? 'Pipe rack · todas as linhas que correm no rack (limite: 1ª válvula de bloqueio na entrada da unidade)' : n), folhas: [n] })) };
 }
 
 function chips(host, label, list, cur, on){
@@ -178,7 +192,7 @@ function desenha(){
     box.innerHTML = '<div class="vazio">Este ' + (st.sb ? 'subsistema' : 'sistema') + ' não tem linha nem equipamento nos fluxogramas lidos. Os itens do plano estão listados abaixo.</div>';
     $('#fxleg').innerHTML = ''; return [];
   }
-  FLUXO.draw({ box:'#fxc', wrap:'#fxw', leg:'#fxleg', folhas, faixas, fluidos: FLUIDOS, zona: 'sb',
+  FLUXO.draw({ box:'#fxc', wrap:'#fxw', leg:'#fxleg', folhas, faixas, fluidos: FLUIDOS, zona: 'sb', completo: true,
                eqimg: DATA.eqimg, eqimgBase: 'eqimg/' });
   aplicaFl();
   const pres = new Set(); box.querySelectorAll('[data-fl]').forEach(n => pres.add(n.getAttribute('data-fl')));
@@ -236,7 +250,7 @@ function tudo(){
     $('#bsub').innerHTML = '';
   }
   if (!st.sy) chips($('#barea'), 'Área', [['', 'Todas']].concat(DATA.areas.map(a => [a, a])), st.area, v => { st.area = v; tudo(); }); else $('#barea').innerHTML = '';
-  chips($('#bmodo'), 'Arranjo', [['fx', 'Por fluxograma'], ['area', 'Pipe rack + áreas']], st.modo, v => { st.modo = v; tudo(); });
+  chips($('#bmodo'), 'Arranjo', [['area', 'Pipe rack + áreas'], ['fx', 'Por fluxograma']], st.modo, v => { st.modo = v; tudo(); });
   const pres = desenha();
   const fls = pres.filter(f => FLUIDOS[f]);
   if (fls.length > 1) {
@@ -248,7 +262,7 @@ function tudo(){
     });
   } else $('#bfl').innerHTML = '';
   painelPq(); painelFora();
-  const u = new URLSearchParams(); if (st.sy) u.set('sy', st.sy); if (st.sb) u.set('sb', st.sb); if (st.modo !== 'fx') u.set('modo', st.modo); if (st.area) u.set('area', st.area); if (embed) u.set('embed', '1');
+  const u = new URLSearchParams(); if (st.sy) u.set('sy', st.sy); if (st.sb) u.set('sb', st.sb); if (st.modo !== 'area') u.set('modo', st.modo); if (st.area) u.set('area', st.area); if (embed) u.set('embed', '1');
   history.replaceState(null, '', '?' + u.toString());
 }
 

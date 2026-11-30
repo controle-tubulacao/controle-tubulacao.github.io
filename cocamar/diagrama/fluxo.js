@@ -281,7 +281,14 @@
         if (EQ[k]) return EQ[k];
         if (EQN[k]) return EQN[k];
       }
-      return null;
+      // texto do desenho que traz o nome/TAG do equipamento no meio de uma frase
+      // ("Bacia da torre ... — descarga livre", "... até a PLATAFORMA ANALÍTICA"): vale o maior nome contido
+      var kt = key(t), best = null, bl = 0;
+      if (kt.length > 5) {
+        for (var q in EQ) if (q.length >= 5 && q.length > bl && kt.indexOf(q) >= 0) { best = EQ[q]; bl = q.length; }
+        for (var q2 in EQN) if (q2.length >= 6 && q2.length > bl && kt.indexOf(q2) >= 0) { best = EQN[q2]; bl = q2.length; }
+      }
+      return best;
     }
     function achaLinha(t, excl) {
       var ps = pedacos(t);
@@ -349,7 +356,7 @@
       var a = resolve(l.de, 'src', l, 0), b = resolve(l.para, 'dst', l, 0);
       if (!a || !b || a === b) { l._rest = 1; rest.push(l); return; }
       // nenhum dos dois lados é equipamento: não há o que desenhar
-      if (a.t === 'term' && b.t === 'term') { l._rest = 1; rest.push(l); return; }
+      if (a.t === 'term' && b.t === 'term' && (!opt.completo || (!norm(l.de) && !norm(l.para)))) { l._rest = 1; rest.push(l); return; }
       // purga, dreno, respiro e amostragem de pequeno diâmetro vão ao rodapé
       if ((b.t === 'term' && SUMIDOURO[b.rot] || a.t === 'term' && SUMIDOURO[a.rot]) && pol(l.dn) <= 2.01) {
         l._rest = 1; rest.push(l); return;
