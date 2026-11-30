@@ -57,7 +57,7 @@
     <div class="fxzb">
       <button class="fxbt" data-fxz="0" aria-pressed="true">Ajustar à tela</button>
       <button class="fxbt" data-fxz="1" aria-pressed="false">Tamanho real</button>
-      <button class="fxbt" data-fxzone="1" aria-pressed="false">Ver zonas</button>
+      <button class="fxbt" data-fxzone="1" aria-pressed="false">Ver subsistemas</button>
     </div>
     <div class="fxw" id="fxw"><div class="fxc" id="fxc"></div></div>
     <div class="fxleg" id="fxleg"></div>
@@ -178,7 +178,7 @@ function desenha(){
     box.innerHTML = '<div class="vazio">Este ' + (st.sb ? 'subsistema' : 'sistema') + ' não tem linha nem equipamento nos fluxogramas lidos. Os itens do plano estão listados abaixo.</div>';
     $('#fxleg').innerHTML = ''; return [];
   }
-  FLUXO.draw({ box:'#fxc', wrap:'#fxw', leg:'#fxleg', folhas, faixas, fluidos: FLUIDOS,
+  FLUXO.draw({ box:'#fxc', wrap:'#fxw', leg:'#fxleg', folhas, faixas, fluidos: FLUIDOS, zona: 'sb',
                eqimg: DATA.eqimg, eqimgBase: 'eqimg/' });
   aplicaFl();
   const pres = new Set(); box.querySelectorAll('[data-fl]').forEach(n => pres.add(n.getAttribute('data-fl')));

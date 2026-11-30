@@ -225,7 +225,7 @@
         var n = addNode({
           id: id, t: 'eq', kind: tipoEq(e), tag: tag || nome, rot: tag || nome,
           nome: nome, servico: norm(e.servico), unidade: norm(e.unidade),
-          notas: norm(e.notas), folha: d.folha, band: bandOf[d.folha],
+          notas: norm(e.notas), folha: d.folha, band: bandOf[d.folha], sb: e.sb || null, sy: e.sy || null,
           inL: [], outL: []
         });
         if (tag) { EQ[key(tag)] = n; EQ[key(sinParen(tag))] = n; }
@@ -241,7 +241,7 @@
           tag: norm(l.tag), dn: norm(l.dn), servico: norm(l.servico),
           de: norm(l.de), para: norm(l.para), notas: norm(l.notas),
           valvulas: l.valvulas || [], instrumentos: l.instrumentos || [],
-          fluido: fluidoDa(l, fluidos)
+          fluido: fluidoDa(l, fluidos), sb: l.sb || null, sy: l.sy || null
         };
         o.rot = o.tag || (o.dn ? o.dn + ' (sem TAG)' : '(linha sem TAG)');
         linhas.push(o);
@@ -959,6 +959,15 @@
 
       // zonas por folha (botão "Ver subsistemas")
       var porFolha = {};
+      if (opt.zona === 'sb') {
+        t.nos.forEach(function (n) {
+          if (n.t !== 'eq' || /PIPE ?RACK/i.test(n.tag || '')) return;
+          var z = n.sb;
+          if (!z) { var c = {}; (n.inL || []).concat(n.outL || []).forEach(function (l) { if (l.sb) c[l.sb] = (c[l.sb] || 0) + 1; });
+            var best = 0; for (var k in c) if (c[k] > best) { best = c[k]; z = k; } }
+          if (z) (porFolha[z] = porFolha[z] || []).push(n);
+        });
+      } else
       t.nos.forEach(function (n) { if (n.folha) (porFolha[n.folha] = porFolha[n.folha] || []).push(n); });
       Object.keys(porFolha).sort().forEach(function (fo) {
         var ns = porFolha[fo], a = 1e9, c = -1e9, d = 1e9, g = -1e9;

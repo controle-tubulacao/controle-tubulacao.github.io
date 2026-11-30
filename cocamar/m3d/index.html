@@ -159,6 +159,7 @@ let planos = {};                               // area: sigla -> plano do sistem
 let modo = 'fluido', estPlanta = 1;            // 0 oculta 1 fantasma 2 solida
 if (/^[012]$/.test(q.get('planta') || '')) estPlanta = +q.get('planta');
 // ?corte=0.1 aperta o enquadramento (fração das peças deixadas de fora em cada ponta)
+const NUC = parseFloat(q.get('nucleo'));          // ver caixaDoCorpo
 const CORTE = Math.min(0.3, Math.max(0, parseFloat(q.get('corte')) || (AREA ? 0.08 : 0.06)));
 const pecas = [];                              // {mesh, cls, tag, ntag, base}
 const avanco = {};                             // NTAG -> 'nao'|'andamento'|'ok'
@@ -194,6 +195,18 @@ function caixaDoCorpo(objs){
   if (cx.length < 6){
     const t = new THREE.Box3(); for (const x of cx) t.union(x.b); return t;
   }
+  // ?nucleo=0.6 (miniatura): fica so a fracao de pecas mais perto da mediana,
+  // para a area espalhada pela planta mostrar o miolo onde ela se concentra
+  if (NUC > 0 && NUC < 1){
+    const md = k => { const s = cx.map(x => x.c[k]).sort((u, v) => u - v);
+                      return s[s.length >> 1]; };
+    const mx = md('x'), mz = md('z');
+    const ord = [...cx].sort((u, v) => Math.hypot(u.c.x - mx, u.c.z - mz)
+                                     - Math.hypot(v.c.x - mx, v.c.z - mz));
+    const t = new THREE.Box3();
+    for (const x of ord.slice(0, Math.max(3, Math.ceil(cx.length * NUC)))) t.union(x.b);
+    return t;
+  }
   // corte por eixo: um ramal perdido a 300 m so estica um eixo, e e nesse
   // eixo que ele precisa ser deixado de fora. Distancia ao centro nao serve,
   // porque num sistema comprido a ponta legitima fica tao longe quanto a solta.
@@ -205,7 +218,9 @@ function caixaDoCorpo(objs){
   });
   const dentro = cx.filter(x => ['x', 'y', 'z']
     .every((k, i) => x.c[k] >= eixos[i][0] && x.c[k] <= eixos[i][1]));
-  const usar = dentro.length >= Math.max(3, cx.length * 0.4) ? dentro : cx;
+  // com corte maior sobra naturalmente menos gente dentro dos tres eixos
+  const minimo = cx.length * 0.4 * Math.pow((1 - 2 * CORTE) / 0.88, 3);
+  const usar = dentro.length >= Math.max(3, minimo) ? dentro : cx;
   const t = new THREE.Box3();
   for (const x of usar) t.union(x.b);
   return t.isEmpty() ? (() => { const u = new THREE.Box3();
