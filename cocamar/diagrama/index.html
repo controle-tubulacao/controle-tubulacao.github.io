@@ -89,7 +89,7 @@ const FLUIDOS = {
   DR:{n:'Dreno',c:'#6b5b4b'}, VENT:{n:'Vent de hexano',c:'#9aa7b6'}, AC:{n:'Ar comprimido',c:'#5b6b7c'},
   ACI:{n:'Água de incêndio',c:'#d32f2f'}, GER:{n:'Itens gerais',c:'#64778a'}
 };
-const ORD_AREA = ['Pipe rack','Caldeira / vapor','ETA','Preparação','Extração','Parque de tanques','Hexano','Poços','Cisterna','Químicos','Efluentes','Desmet','Área a confirmar'];
+const ORD_AREA = ["Pipe rack", "Preparação", "Extração e Solvent Trap", "Tanques de Hexano", "Casa de Bombas / Tanque de RTI", "Tancagem de Óleo Degomado", "ETA / Osmose Reversa", "Tanques Água Tratada Caldeira", "Tanque Água Bruta", "Distribuidor de Vapor", "Químicos Torres de Resfriamento", "Área a confirmar"];
 
 const Q = new URLSearchParams(location.search);
 const st = { sy: Q.get('sy') || '', sb: Q.get('sb') || '', modo: Q.get('modo') || 'fx', fl: '', area: Q.get('area') || '' };
