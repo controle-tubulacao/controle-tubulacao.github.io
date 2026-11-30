@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagrama de comissionamento — Cocamar</title>
+<link rel="stylesheet" href="fluxo.css">
+<style>
+  :root{--hd:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--bd:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--rule:#d5dde6;--steel:#56687a;--or:#e07b00}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f2f5f8;font:400 14px/1.5 var(--bd);color:#22364a}
+  .wrap{max-width:1680px;margin:0 auto;padding:14px 16px 50px}
+  h1{font:800 26px/1.1 var(--hd);color:#10263f;margin:0 0 2px}
+  h1 span{color:var(--or)}
+  .sub{color:var(--steel);font-size:13px;margin:0;max-width:1100px}
+  .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+  .bar .lb{font:700 11px var(--bd);color:#8a98a6;text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
+  .ch{border:1px solid var(--rule);background:#fff;color:#22364a;border-radius:999px;padding:5px 11px;font:600 12.5px var(--bd);cursor:pointer}
+  .ch[aria-pressed="true"]{background:#10263f;color:#fff;border-color:#10263f}
+  .ch.fl{display:inline-flex;align-items:center;gap:6px}
+  .ch.fl i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .card{background:#fff;border:1px solid var(--rule);border-radius:12px;padding:12px 14px 14px;margin-top:12px}
+  .pq h3{font:800 15px var(--hd);margin:0 0 6px;color:#10263f;letter-spacing:.02em}
+  .pq .sb{border-left:3px solid var(--or);padding:4px 0 4px 10px;margin:8px 0}
+  .pq .sb b{font:800 13.5px var(--hd);color:#10263f}
+  .pq .sb small{color:#8a98a6;margin-left:6px}
+  .pq ul{margin:3px 0 0 16px;padding:0}
+  .pq li{font-size:12.8px;color:#34495e}
+  .ar{display:inline-block;font:700 10.5px var(--bd);padding:1px 7px;border-radius:999px;background:#eef3f8;color:#3a5470;margin:2px 3px 0 0}
+  .ar.rk{background:#fff1e0;color:#a35500}
+  .fora{font-size:12.5px}
+  .fora td{padding:3px 8px;border-bottom:1px solid #eef2f6;vertical-align:top}
+  .fora th{font:700 11px var(--bd);color:#8a98a6;text-align:left;padding:3px 8px;text-transform:uppercase}
+  .tg{font-weight:700;color:#10263f;white-space:nowrap}
+  .mk{display:inline-block;font:700 10px var(--bd);padding:1px 6px;border-radius:4px;background:#fdecea;color:#b3261e}
+  .mk.y{background:#fff6dc;color:#8a6300}
+  .vazio{padding:30px;text-align:center;color:#8a98a6}
+  .fxc{font-family:var(--bd)}
+  .fx{--fx-hd:"Barlow Condensed","Arial Narrow",system-ui}
+  #fxc.dim path[data-fl],#fxc.dim text[data-fl]{opacity:.07}
+  @media print{.bar,.fxzb{display:none}.card{border:0;padding:0}}
+</style>
+<style id="dimsel"></style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="tit">Diagrama de comissionamento — <span>Cocamar</span></h1>
+  <p class="sub" id="lead">Fluxogramas lidos, juntados ao plano de comissionamento e às áreas da maquete. Passe o mouse (ou toque) num TAG de linha ou num equipamento para ver válvulas e instrumentos.</p>
+
+  <div class="bar" id="bsys"></div>
+  <div class="bar" id="bsub"></div>
+  <div class="bar" id="barea"></div>
+  <div class="bar" id="bmodo"></div>
+  <div class="bar" id="bfl"></div>
+
+  <div class="card fx" id="host">
+    <div class="fxzb">
+      <button class="fxbt" data-fxz="0" aria-pressed="true">Ajustar à tela</button>
+      <button class="fxbt" data-fxz="1" aria-pressed="false">Tamanho real</button>
+      <button class="fxbt" data-fxzone="1" aria-pressed="false">Ver zonas</button>
+    </div>
+    <div class="fxw" id="fxw"><div class="fxc" id="fxc"></div></div>
+    <div class="fxleg" id="fxleg"></div>
+  </div>
+
+  <div class="card pq" id="pq"></div>
+  <div class="card" id="forabox"></div>
+</div>
+
+<script src="fluxo.js"></script>
+<script>
+const FAIXAS_FX = [
+  { id:'bruta', titulo:'Água bruta · poços · pressurização · reserva de incêndio', folhas:['UT.00.703','UT.00.708'] },
+  { id:'trat',  titulo:'Tratamento de água · filtração · abrandamento · osmose · reuso', folhas:['UT.00.704','UT.00.705','UT.00.706'] },
+  { id:'vapor', titulo:'Vapor · condensado · caldeiras e desaeradores', folhas:['UT.00.701'] },
+  { id:'oleo',  titulo:'Tancagem de óleo degomado · hexano', folhas:['UT.00.702','UT.00.707'] },
+  { id:'quim',  titulo:'Produtos químicos · torre de resfriamento', folhas:['UT.06.701','UT.30.701','UT.39.701','UT.40.701'] }
+];
+const FLUIDOS = {
+  AB:{n:'Água bruta',c:'#1f6fd1'}, AF:{n:'Água filtrada',c:'#19a7e0'}, AA:{n:'Água abrandada / permeado',c:'#13a89e'},
+  AD:{n:'Água desmineralizada',c:'#0b8f86'}, CIP:{n:'CIP (limpeza)',c:'#c86fd0'}, CTW:{n:'Água de resfriamento',c:'#2e86c1'},
+  AI:{n:'Água industrial',c:'#00b3a4'}, AP:{n:'Água potável',c:'#5cc0e6'}, REU:{n:'Reúso',c:'#7b4fd6'},
+  CON:{n:'Concentrado',c:'#b18cf2'}, VP:{n:'Vapor',c:'#c62828'}, VPS:{n:'Vapor superaquecido',c:'#ef5a24'},
+  CD:{n:'Condensado',c:'#9c27b0'}, ODG:{n:'Óleo degomado',c:'#8a5a2b'}, HEX:{n:'Hexano',c:'#2e7d32'},
+  ACL:{n:'Ácido clorídrico',c:'#e0a800'}, SD:{n:'Soda cáustica',c:'#f59e42'}, ACC:{n:'Ácido cítrico',c:'#d4a017'},
+  HIP:{n:'Hipoclorito',c:'#9bbf1f'}, DCL:{n:'DCL30',c:'#6b8e23'}, MSI:{n:'MSI410',c:'#4f8f3a'},
+  KLL:{n:'KLLEN 405',c:'#3f7d5a'}, ADJ:{n:'ADJ5050',c:'#2f6b6b'}, COA:{n:'Coagulante',c:'#8a6d3b'},
+  PQ:{n:'Produto químico da torre',c:'#b8860b'}, EFI:{n:'Efluente industrial',c:'#8a5a2b'}, EF:{n:'Efluente',c:'#7a4b24'},
+  DR:{n:'Dreno',c:'#6b5b4b'}, VENT:{n:'Vent de hexano',c:'#9aa7b6'}, AC:{n:'Ar comprimido',c:'#5b6b7c'},
+  ACI:{n:'Água de incêndio',c:'#d32f2f'}, GER:{n:'Itens gerais',c:'#64778a'}
+};
+const ORD_AREA = ['Pipe rack','Caldeira / vapor','ETA','Preparação','Extração','Parque de tanques','Hexano','Poços','Cisterna','Químicos','Efluentes','Desmet','Área a confirmar'];
+
+const Q = new URLSearchParams(location.search);
+const st = { sy: Q.get('sy') || '', sb: Q.get('sb') || '', modo: Q.get('modo') || 'fx', fl: '', area: Q.get('area') || '' };
+const embed = Q.get('embed') === '1';
+let DATA = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const keyOf = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+/* linhas que entram no desenho, conforme sistema / subsistema escolhidos */
+function passa(l){
+  if (st.area && !(l.ar || []).includes(st.area)) return false;
+  if (!st.sy) return true;
+  if (l.sy !== st.sy) return false;
+  return !st.sb || l.sb === st.sb;
+}
+function eqLigado(e, linhas){
+  const k = keyOf(e.tag); if (!k) return false;
+  return linhas.some(l => keyOf(l.de).includes(k) || keyOf(l.para).includes(k));
+}
+function filtraFolhas(){
+  const out = [];
+  DATA.folhas.forEach(f => {
+    const g = clone(f);
+    g.linhas = (g.linhas || []).filter(passa);
+    if (st.sy && !g.linhas.length) {
+      g.equipamentos = (g.equipamentos || []).filter(e => e.sy === st.sy && (!st.sb || e.sb === st.sb));
+      if (!g.equipamentos.length) return;
+    } else if (st.sy) {
+      g.equipamentos = (g.equipamentos || []).filter(e => eqLigado(e, g.linhas) || (e.sy === st.sy && (!st.sb || e.sb === st.sb)));
+    }
+    if (st.area && !st.sy) { g.equipamentos = (g.equipamentos || []).filter(e => eqLigado(e, g.linhas) || (e.ar || []).includes(st.area)); if (!g.linhas.length && !g.equipamentos.length) return; }
+    g.limites = []; out.push(g);
+  });
+  return out;
+}
+/* modo área: uma faixa para o pipe rack e uma para cada unidade (árvore da maquete) */
+function areaDe(ar){
+  if (!ar || !ar.length) return 'Área a confirmar';
+  return ar.includes('Pipe rack') ? 'Pipe rack' : ar[0];
+}
+function porArea(fs){
+  const A = {};
+  const pega = a => A[a] || (A[a] = { folha:a, titulo:a, linhas:[], equipamentos:[], limites:[], ilegivel:[], notas:[] });
+  fs.forEach(f => {
+    f.linhas.forEach(l => {
+      const a = areaDe(l.ar);
+      if (a === 'Pipe rack') {
+        const un = (l.ar || []).filter(x => x !== 'Pipe rack').map(x => x.replace('/', '·'));
+        const nm = t => String(t || '').replace(/-/g, '\u2011');
+        const R = pega('Pipe rack');
+        if (!R.equipamentos.some(e => e.tag === 'PIPE RACK'))
+          R.equipamentos.push({ tag:'PIPE RACK', nome:'pipe rack', servico:'trecho comum de todas as linhas que correm no rack' });
+        const r1 = clone(l), r2 = clone(l);
+        r1.para = 'PIPE RACK';
+        r2.de = 'PIPE RACK';
+        R.linhas.push(r1, r2);
+      } else pega(a).linhas.push(l);
+    });
+    f.equipamentos.forEach(e => {
+      let a = e.ar && e.ar.length ? e.ar.filter(x => x !== 'Pipe rack')[0] || e.ar[0] : null;
+      if (!a) { const l = f.linhas.find(l => keyOf(l.de).includes(keyOf(e.tag)) || keyOf(l.para).includes(keyOf(e.tag))); a = l ? areaDe(l.ar) : 'Área a confirmar'; if (a === 'Pipe rack' && l && l.ar) a = l.ar.find(x => x !== 'Pipe rack') || a; }
+      const alvo = pega(a);
+      if (!alvo.equipamentos.some(x => x.tag === e.tag)) alvo.equipamentos.push(e);
+    });
+  });
+  const nomes = Object.keys(A).sort((a, b) => (ORD_AREA.indexOf(a) + 99 * (ORD_AREA.indexOf(a) < 0)) - (ORD_AREA.indexOf(b) + 99 * (ORD_AREA.indexOf(b) < 0)));
+  return { folhas: nomes.map(n => A[n]),
+           faixas: nomes.map(n => ({ id: 'a' + keyOf(n), titulo: n === 'Pipe rack' ? 'Pipe rack · todas as linhas que correm no rack (limite: 1ª válvula de bloqueio na entrada da unidade)' : n, folhas: [n] })) };
+}
+
+function chips(host, label, list, cur, on){
+  host.innerHTML = '<span class="lb">' + label + '</span>' + list.map(([v, t]) =>
+    '<button class="ch" data-v="' + esc(v) + '" aria-pressed="' + (v === cur) + '">' + t + '</button>').join('');
+  host.querySelectorAll('.ch').forEach(b => b.onclick = () => on(b.dataset.v));
+}
+
+function desenha(){
+  const fs = filtraFolhas();
+  let folhas = fs, faixas = FAIXAS_FX;
+  if (st.modo === 'area') { const r = porArea(fs); folhas = r.folhas; faixas = r.faixas; }
+  const box = $('#fxc');
+  if (!folhas.some(f => f.linhas.length || f.equipamentos.length)) {
+    box.innerHTML = '<div class="vazio">Este ' + (st.sb ? 'subsistema' : 'sistema') + ' não tem linha nem equipamento nos fluxogramas lidos. Os itens do plano estão listados abaixo.</div>';
+    $('#fxleg').innerHTML = ''; return [];
+  }
+  FLUXO.draw({ box:'#fxc', wrap:'#fxw', leg:'#fxleg', folhas, faixas, fluidos: FLUIDOS,
+               eqimg: DATA.eqimg, eqimgBase: 'eqimg/' });
+  aplicaFl();
+  const pres = new Set(); box.querySelectorAll('[data-fl]').forEach(n => pres.add(n.getAttribute('data-fl')));
+  return [...pres];
+}
+function aplicaFl(){
+  const box = $('#fxc');
+  box.classList.toggle('dim', !!st.fl);
+  $('#dimsel').textContent = st.fl ? '#fxc.dim [data-fl="' + st.fl + '"]{opacity:1!important}' : '';
+}
+
+function painelPq(){
+  const el = $('#pq'); const S = DATA.sis;
+  const lista = st.sy ? [st.sy] : Object.keys(S);
+  let h = '<h3>' + (st.sy ? 'Subsistemas de ' + esc(st.sy) + ' — por que esta divisão' : 'Subsistemas — por que cada divisão') + '</h3>';
+  h += '<p class="sub">Critério combinado: o subsistema é o trecho que se isola, testa e comissiona junto. O pipe rack vai até a primeira válvula de bloqueio na entrada da unidade; onde não há válvula, o limite é a flange de limite de fornecimento, e isso fica registrado.</p>';
+  lista.forEach(sy => {
+    const s = S[sy]; if (!s) return;
+    Object.entries(s.subs).forEach(([sb, v]) => {
+      if (st.sb && sb !== st.sb) return;
+      const ars = Object.keys(v.ar).sort((a, b) => (a === 'Pipe rack') - (b === 'Pipe rack'));
+      h += '<div class="sb"><b>' + esc(sb) + '</b><small>' + esc(s.nome) + ' · ' + v.n + ' itens</small><div>' +
+        ars.map(a => '<span class="ar' + (a === 'Pipe rack' ? ' rk' : '') + '">' + esc(a) + '</span>').join('') +
+        '</div><ul>' + v.pq.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>';
+    });
+  });
+  el.innerHTML = h;
+}
+
+function painelFora(){
+  const el = $('#forabox');
+  if (!st.sy) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  const its = DATA.sis[st.sy].itens.filter(i => (!st.sb || i.sb === st.sb) && (!i.mq || i.af === 'a confirmar' || (!i.fx && (i.tp === 'Linha' || i.tp === 'Equipamento'))));
+  if (!its.length) { el.innerHTML = '<p class="sub">Todos os itens deste ' + (st.sb ? 'subsistema' : 'sistema') + ' estão no fluxograma, na maquete e com área definida.</p>'; return; }
+  el.innerHTML = '<h3 style="font:800 15px var(--hd);margin:0 0 6px">Itens marcados</h3><table class="fora"><tr><th>TAG</th><th>Tipo</th><th>Sub</th><th>Marcação</th><th>Área (maquete)</th></tr>' +
+    its.map(i => '<tr><td class="tg">' + esc(i.t) + '</td><td>' + esc(i.tp) + '</td><td>' + esc(i.sb) + '</td><td>' +
+      (!i.fx && i.tp !== 'Válvula' && i.tp !== 'Instrumento' ? '<span class="mk">fora do fluxograma</span> ' : '') +
+      (!i.mq ? '<span class="mk">sem geometria na maquete</span> ' : '') +
+      '</td><td>' + (i.ar.length ? i.ar.map(a => '<span class="ar' + (a === 'Pipe rack' ? ' rk' : '') + '">' + esc(a) + '</span>').join('') : '<span class="mk y">área a confirmar</span>') +
+      '</td></tr>').join('') + '</table>';
+}
+
+function tudo(){
+  const S = DATA.sis;
+  if (!embed) chips($('#bsys'), 'Sistema', [['', 'Geral (completo)']].concat(Object.keys(S).map(k => [k, k])), st.sy, v => { st.sy = v; st.sb = ''; st.fl = ''; tudo(); });
+  else $('#bsys').innerHTML = '';
+  if (st.sy && S[st.sy]) {
+    $('#tit').innerHTML = esc(st.sy) + ' — <span>' + esc(S[st.sy].nome) + '</span>';
+    chips($('#bsub'), 'Subsistema', [['', 'Sistema completo']].concat(Object.keys(S[st.sy].subs).map(k => [k, k])), st.sb, v => { st.sb = v; tudo(); });
+  } else {
+    $('#tit').innerHTML = (st.area ? esc(st.area) : 'Diagrama geral') + ' — <span>Cocamar · utilidades</span>';
+    $('#bsub').innerHTML = '';
+  }
+  if (!st.sy) chips($('#barea'), 'Área', [['', 'Todas']].concat(DATA.areas.map(a => [a, a])), st.area, v => { st.area = v; tudo(); }); else $('#barea').innerHTML = '';
+  chips($('#bmodo'), 'Arranjo', [['fx', 'Por fluxograma'], ['area', 'Pipe rack + áreas']], st.modo, v => { st.modo = v; tudo(); });
+  const pres = desenha();
+  const fls = pres.filter(f => FLUIDOS[f]);
+  if (fls.length > 1) {
+    $('#bfl').innerHTML = '<span class="lb">Destacar fluido</span><button class="ch" data-v="" aria-pressed="' + (!st.fl) + '">Todos</button>' +
+      fls.map(f => '<button class="ch fl" data-v="' + f + '" aria-pressed="' + (st.fl === f) + '"><i style="background:' + FLUIDOS[f].c + '"></i>' + f + '</button>').join('');
+    $('#bfl').querySelectorAll('.ch').forEach(b => b.onclick = () => {
+      st.fl = b.dataset.v; aplicaFl();
+      $('#bfl').querySelectorAll('.ch').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === st.fl));
+    });
+  } else $('#bfl').innerHTML = '';
+  painelPq(); painelFora();
+  const u = new URLSearchParams(); if (st.sy) u.set('sy', st.sy); if (st.sb) u.set('sb', st.sb); if (st.modo !== 'fx') u.set('modo', st.modo); if (st.area) u.set('area', st.area); if (embed) u.set('embed', '1');
+  history.replaceState(null, '', '?' + u.toString());
+}
+
+fetch('diag.json').then(r => r.json()).then(d => { DATA = d; if (embed) { $('#lead').style.display = 'none'; } tudo(); })
+  .catch(e => { $('#fxc').innerHTML = '<div class="vazio">Não consegui carregar diag.json (' + esc(e.message) + ').</div>'; });
+</script>
+</body>
+</html>

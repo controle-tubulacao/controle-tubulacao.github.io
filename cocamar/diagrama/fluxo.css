@@ -1,0 +1,108 @@
+/* ============================================================================
+   fluxo.css — motor de desenho do fluxograma de processo interativo
+   Cocamar / MSE · MTPIPING
+   Convenções de cor, medida e tipografia herdadas de utilidades-be8 (drawUFlow)
+   e do motor do diagrama de blocos (motor.css).
+   ========================================================================== */
+
+.fx{
+  --fx-hd: "Barlow Condensed", "Oswald", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --fx-bd: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  --fx-ink:#10263f;      /* azul tinta dos títulos            */
+  --fx-ink2:#0d202e;
+  --fx-steel:#56687a;    /* cinza-aço dos textos secundários  */
+  --fx-rule:#d5dde6;     /* fio das bordas                    */
+  --fx-accent:#e07b00;   /* laranja dos rótulos de faixa      */
+  --fx-pump:#0b4f9c;     /* azul do TAG de bomba              */
+  --fx-ex:#1c4f86;       /* azul dos TAGs de sucção/recalque  */
+  font-family:var(--fx-bd);
+}
+
+/* ---------- barra de botões ---------- */
+.fxzb{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.fxbt{font:600 12.5px var(--fx-bd);background:#fff;border:1px solid var(--fx-rule);
+  border-radius:999px;padding:5px 12px;color:#22364a;cursor:pointer;line-height:1.1}
+.fxbt:hover{border-color:#9db8d6}
+.fxbt[aria-pressed="true"]{background:var(--fx-accent);border-color:var(--fx-accent);color:#fff}
+
+/* ---------- janela e tela ---------- */
+.fxw{overflow-x:hidden;overflow-y:visible;border:1px solid var(--fx-rule);background:#fff;margin-top:8px}
+.fxw.fxscroll{overflow-x:auto}
+.fxc{position:relative;display:block;padding:0;border:0;background:none}
+.fxc>svg{position:absolute;left:0;top:0}
+
+/* ---------- nós ---------- */
+.fxn{position:absolute;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-start;text-align:center;box-sizing:border-box;padding:3px 4px;
+  background:rgba(255,255,255,.94);border:1px solid var(--fx-rule);border-radius:8px;overflow:hidden}
+.fxn img,.fxn>svg.fxart{max-width:100%;min-height:0;flex:1 1 0;object-fit:contain;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.16))}
+.fxn b{font:800 13px/1.14 var(--fx-hd);color:var(--fx-ink2);margin-top:2px;letter-spacing:.01em}
+.fxn small{font-size:10px;color:#4e5f6e;line-height:1.16}
+.fxn .fxx{font-size:10.5px;font-weight:700;color:var(--fx-ex);line-height:1.3;white-space:nowrap;
+  max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+/* equipamento SEM caixa: a imagem é o equipamento, o texto fica solto embaixo */
+.fxn.fxtank,.fxn.fxeq,.fxn.fxbig,.fxn.fxvas,.fxn.fxwell,.fxn.fxskid,.fxn.fxfilt{
+  border-color:transparent;background:transparent}
+.fxn.fxpump{border-color:#9db8d6}
+.fxn.fxpump b{color:var(--fx-pump);font-size:13.5px}
+
+/* terminal / limite de bateria: caixa tracejada */
+.fxn.fxterm{border:2px dashed #9aa7b6;background:#eef3f8;justify-content:center}
+.fxn.fxterm b{font:800 12px/1.15 var(--fx-hd)}
+.fxn.fxterm .fxx{color:#33475b}
+
+.fxn[data-eq]{cursor:help}
+.fxn[data-eq]:hover{box-shadow:0 0 0 2px var(--fx-accent)}
+
+/* ---------- coluna de destinos (caixas tracejadas) ---------- */
+.fxdst{position:absolute;box-sizing:border-box;border:2px dashed var(--c,#9aa7b6);
+  border-radius:9px;background:#fff;padding:5px 8px 6px;overflow:hidden}
+.fxdst h6{margin:0 0 3px;font:800 11.5px/1.22 var(--fx-hd);color:var(--c,#33475b);
+  text-transform:uppercase;letter-spacing:.02em}
+.fxdst ul{margin:0;padding:0;list-style:none}
+.fxdst li{font-size:10.5px;line-height:1.3;color:#22364a;padding:1.5px 0;
+  border-top:1px dotted #e1e7ee;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fxdst li:first-child{border-top:0}
+.fxdst li b{font-weight:800;color:var(--fx-ink)}
+.fxdst li i{font-style:normal;color:#8a98a6;font-size:9.5px}
+
+/* ---------- rodapé: demais linhas do plano ---------- */
+.fxbox{position:absolute;box-sizing:border-box;border:1.5px solid var(--c);
+  border-left-width:6px;border-radius:8px;background:#fff;padding:6px 8px}
+.fxbox h5{margin:0 0 5px;font:800 12px var(--fx-hd);color:var(--c)}
+.fxbox .fxc2{display:flex;flex-wrap:wrap;gap:3px}
+.fxbox .fxc2 i{font-style:normal;font-size:10.5px;font-weight:700;border:1px solid var(--fx-rule);
+  border-radius:4px;padding:1px 4px;color:#22364a;background:#f6f8fb}
+
+/* ---------- alvos de mouse ---------- */
+.fxlk{cursor:help}
+tspan.fxlk:hover{text-decoration:underline}
+span.fxlk:hover,i.fxlk:hover{text-decoration:underline;color:var(--fx-accent)}
+
+/* ---------- zonas por folha (botão "Ver subsistemas") ---------- */
+.fxzs{display:none}
+.fx.fxzon .fxzs{display:block}
+
+/* ---------- legenda ---------- */
+.fxleg{font-size:11.5px;color:var(--fx-steel);display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 4px}
+.fxleg i{display:inline-block;width:9px;height:9px;margin-right:3px;vertical-align:-1px;border-radius:2px}
+.fxleg span{white-space:nowrap}
+.fxleg span.fxlegn{white-space:normal;color:#8a98a6}
+
+/* ---------- tooltip ---------- */
+#fxtip{position:fixed;z-index:100000;display:none;max-width:400px;background:#fff;
+  border:1px solid #b9c6d3;border-radius:10px;box-shadow:0 10px 28px rgba(16,38,63,.22);
+  padding:9px 11px;font:400 12px/1.4 var(--fx-bd);color:#22364a;pointer-events:none}
+#fxtip h6{margin:0 0 2px;font:800 13.5px var(--fx-hd);color:var(--fx-pump)}
+#fxtip .fxts{color:var(--fx-steel);font-size:11.5px;line-height:1.3}
+#fxtip .fxtd{margin-top:5px;font-size:11.5px;line-height:1.35}
+#fxtip .fxth{margin-top:7px;font-weight:800;font-size:11.5px;color:var(--fx-accent);
+  text-transform:uppercase;letter-spacing:.02em}
+#fxtip ul{margin:3px 0 0;padding:0;list-style:none}
+#fxtip li{padding:2px 0;border-top:1px dotted #e1e7ee;line-height:1.3}
+#fxtip li b{color:var(--fx-ink)}
+#fxtip li i{display:block;font-style:normal;font-size:10px;color:#8a98a6}
+#fxtip .fxtn{margin-top:6px;font-style:italic;color:#8a98a6;font-size:11px}
+#fxtip .fxtw{margin-top:6px;color:#b23c00;font-size:11px}

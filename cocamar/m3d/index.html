@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>3D por sistema — Comissionamento Cocamar</title>
+<style>
+:root{
+  --bg:#eef1f4; --papel:#fff; --tinta:#1d2429; --fraco:#5d6b76; --linha:#d3dae0;
+  --nao:#f2c200; --and:#2b7fd4; --ok:#2e9e5b; --sem:#9aa3ab;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tinta);
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+.barra{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;gap:6px;align-items:center;
+  padding:8px max(8px,env(safe-area-inset-left)) 8px max(8px,env(safe-area-inset-right));
+  background:linear-gradient(#eef1f4f2,#eef1f4cc 70%,#eef1f400);flex-wrap:wrap}
+.tit{font-weight:650;font-size:15px;margin-right:auto;display:flex;align-items:baseline;gap:7px}
+.tit b{font-size:17px}
+.tit span{color:var(--fraco);font-weight:400;font-size:13px;max-width:34vw;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+select,button,label.arq{font:inherit;font-size:13px;border:1px solid var(--linha);
+  background:var(--papel);color:var(--tinta);border-radius:9px;padding:7px 11px;
+  cursor:pointer;min-height:38px}
+button.on{background:#1d2429;border-color:#1d2429;color:#fff}
+button:active{transform:translateY(1px)}
+select{max-width:46vw}
+
+.rodape{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:6px;align-items:flex-end;
+  padding:8px max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-right))}
+.leg{background:#ffffffee;border:1px solid var(--linha);border-radius:11px;padding:8px 10px;
+  display:flex;gap:11px;flex-wrap:wrap;font-size:12px;color:var(--fraco)}
+.leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;
+  vertical-align:-1px}
+
+#ficha{position:fixed;z-index:6;left:8px;right:8px;bottom:60px;max-width:430px;margin:0 auto;
+  background:var(--papel);border:1px solid var(--linha);border-radius:14px;padding:12px 13px;
+  box-shadow:0 10px 30px #0e1b2a24}
+#ficha[hidden]{display:none}
+#ficha .tg{font-weight:700;font-size:16px;letter-spacing:.2px}
+#ficha dl{margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px}
+#ficha dt{color:var(--fraco)}#ficha dd{margin:0}
+#ficha .fx{position:absolute;top:6px;right:8px;border:0;background:none;font-size:20px;
+  color:var(--fraco);padding:2px 7px;min-height:0}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;color:#fff}
+
+#aviso{position:fixed;inset:0;display:grid;place-content:center;z-index:7;text-align:center;
+  color:var(--fraco);font-size:14px;padding:20px;pointer-events:none}
+#aviso[hidden]{display:none}
+.dica{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:56px;
+  color:var(--fraco);font-size:12px;background:#ffffffcc;border-radius:999px;padding:4px 12px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div class="barra">
+  <div class="tit"><b id="sg">—</b><span id="nm"></span></div>
+  <select id="fsub" title="Subsistema"><option value="">todos os subsistemas</option></select>
+  <button id="bmodo" title="Alternar a cor da tubulação">cor do fluido</button>
+  <button id="bplanta" title="Planta em volta">planta: fantasma</button>
+  <label class="arq" title="Carregar um JSON de avanço do aparelho">avanço…
+    <input id="farq" type="file" accept=".json,application/json" hidden></label>
+  <button id="bhome" title="Reenquadrar no sistema">centrar</button>
+</div>
+
+<div id="ficha" hidden>
+  <button class="fx" id="fechar" aria-label="Fechar">×</button>
+  <div class="tg" id="f_tag">—</div>
+  <dl>
+    <dt>Descrição</dt><dd id="f_desc">—</dd>
+    <dt>Subsistema</dt><dd id="f_sub">—</dd>
+    <dt>Tipo</dt><dd id="f_tipo">—</dd>
+    <dt>Concluir até</dt><dd id="f_prazo">—</dd>
+    <dt>Situação</dt><dd><span class="pill" id="f_sit">—</span></dd>
+  </dl>
+</div>
+
+<div class="rodape"><div class="leg" id="leg"></div></div>
+<div class="dica" id="dica">um dedo gira · dois dedos aproximam · toque numa linha</div>
+<div id="aviso">carregando…</div>
+
+<script type="importmap">
+{"imports":{"three":"../vendor/three/build/three.module.js",
+            "three/addons/":"../vendor/three/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const q = new URLSearchParams(location.search);
+const SIS = (q.get('s') || q.get('sistema') || 'VP').toUpperCase();
+
+const AV = {                                  // padrao de cor do avanco
+  nao:      {c:0xf2c200, r:'não iniciada'},
+  andamento:{c:0x2b7fd4, r:'em andamento'},
+  ok:       {c:0x2e9e5b, r:'concluída'},
+  sem:      {c:0x9aa3ab, r:'sem dado'}
+};
+const SIN = {                                 // sinonimos aceitos no JSON de avanco
+  'nao':'nao','não':'nao','nao_iniciada':'nao','não iniciada':'nao','naoiniciada':'nao',
+  'n':'nao','0':'nao','pendente':'nao',
+  'andamento':'andamento','em_andamento':'andamento','em andamento':'andamento',
+  'a':'andamento','1':'andamento','parcial':'andamento','montado':'andamento',
+  'ok':'ok','concluida':'ok','concluída':'ok','concluido':'ok','2':'ok','c':'ok',
+  'liberado':'ok','testado':'ok','100':'ok'
+};
+const norm = t => (t||'').normalize('NFD').replace(/[̀-ͯ]/g,'')
+                        .replace(/\s+/g,'').toUpperCase();
+
+// O gltfpack -kn guarda o nome e os extras num no PAI e pendura a malha num
+// filho sem nome. Entao o nome de uma peca vem dela ou do pai dela.
+// Atencao: o GLTFLoader batiza de "mesh_0", "mesh_1"... toda malha sem nome,
+// entao nao basta pegar o.name — e preciso procurar o nome de verdade, o que
+// tem a barra, subindo pelos pais.
+function doNo(o){
+  let nome = '', ud = {};
+  for (let x = o, i = 0; x && i < 3; x = x.parent, i++){
+    if (!nome && x.name && x.name.indexOf('|') > 0) nome = x.name;
+    if (!ud.n && x.userData && x.userData.n) ud = x.userData;
+  }
+  if (!nome) nome = o.name || '';
+  const [cls, ...resto] = nome.split('|');
+  const tag = resto.join('|') || nome;
+  return {nome, cls, tag, ntag: ud.n || norm(tag)};
+}
+
+const cv = document.getElementById('cv'), aviso = document.getElementById('aviso');
+const r = new THREE.WebGLRenderer({canvas:cv, antialias:true});
+r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+r.outputColorSpace = THREE.SRGBColorSpace;
+
+const sc = new THREE.Scene();
+sc.background = new THREE.Color(0xeef1f4);
+sc.add(new THREE.HemisphereLight(0xffffff, 0x9aa8b4, 2.1));
+const dl = new THREE.DirectionalLight(0xffffff, 1.45); dl.position.set(0.7,1.6,0.9); sc.add(dl);
+const dl2 = new THREE.DirectionalLight(0xffffff, 0.45); dl2.position.set(-1,0.4,-0.8); sc.add(dl2);
+
+const cam = new THREE.PerspectiveCamera(42, 1, 0.2, 6000);
+const ctl = new OrbitControls(cam, cv);
+ctl.enableDamping = true; ctl.dampingFactor = 0.09;
+ctl.screenSpacePanning = false; ctl.maxPolarAngle = Math.PI*0.495;
+
+const ld = new GLTFLoader();
+const carrega = u => new Promise((ok,err)=>ld.load(u, g=>ok(g), undefined, err));
+
+let gPlanta = null, gSis = null, home = null, plano = null;
+let modo = 'fluido', estPlanta = 1;            // 0 oculta 1 fantasma 2 solida
+const pecas = [];                              // {mesh, cls, tag, ntag, base}
+const avanco = {};                             // NTAG -> 'nao'|'andamento'|'ok'
+
+// cor do fluido por familia, igual a do construtor (tools/constroi.py)
+const FAMCOR = {agua:0x1e7ac4, vapor:0xe0552e, quim:0x8e44ad,
+                infl:0xc9a227, eflu:0x3f8f5e, ar:0x2bb3c0};
+const corEquip = fam => new THREE.Color(0x7a8a9b)
+  .lerp(new THREE.Color(FAMCOR[fam] ?? FAMCOR.quim), 0.55);
+
+function tamanho(){
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (w && h){ r.setSize(w,h,false); cam.aspect = w/h; cam.updateProjectionMatrix(); }
+}
+function laco(){ requestAnimationFrame(laco); tamanho(); ctl.update(); r.render(sc,cam); }
+
+// enquadra o SISTEMA, nao a planta inteira.
+// A caixa do sistema costuma ser bem comprida (uma linha atravessa o pipe rack
+// inteiro), entao nao basta a esfera envolvente: procura a menor distancia em
+// que os oito cantos ainda caem dentro da tela.
+// Um sistema costuma ter uma ponta solta do outro lado da planta — um dreno,
+// um ramal isolado. Se a caixa incluir essa ponta, o enquadramento abre tanto
+// que o sistema some. Entao a caixa cobre o corpo do sistema (90% das pecas
+// mais proximas do centro) e nao os extremos.
+function caixaDoCorpo(objs){
+  const cx = [];
+  for (const o of objs){
+    if (!o || o.visible === false) continue;
+    const b = new THREE.Box3().setFromObject(o);
+    if (!b.isEmpty()) cx.push({b, c: b.getCenter(new THREE.Vector3())});
+  }
+  if (!cx.length) return new THREE.Box3();
+  if (cx.length < 6){
+    const t = new THREE.Box3(); for (const x of cx) t.union(x.b); return t;
+  }
+  // corte por eixo: um ramal perdido a 300 m so estica um eixo, e e nesse
+  // eixo que ele precisa ser deixado de fora. Distancia ao centro nao serve,
+  // porque num sistema comprido a ponta legitima fica tao longe quanto a solta.
+  const q = (a, p) => { const s = [...a].sort((u, v) => u - v);
+                        return s[Math.min(s.length - 1, Math.floor(s.length * p))]; };
+  const eixos = ['x', 'y', 'z'].map(k => {
+    const v = cx.map(x => x.c[k]);
+    return [q(v, 0.06), q(v, 0.94)];
+  });
+  const dentro = cx.filter(x => ['x', 'y', 'z']
+    .every((k, i) => x.c[k] >= eixos[i][0] && x.c[k] <= eixos[i][1]));
+  const usar = dentro.length >= Math.max(3, cx.length * 0.4) ? dentro : cx;
+  const t = new THREE.Box3();
+  for (const x of usar) t.union(x.b);
+  return t.isEmpty() ? (() => { const u = new THREE.Box3();
+                                for (const x of cx) u.union(x.b); return u; })() : t;
+}
+
+function enquadra(alvos){
+  tamanho();
+  const b = caixaDoCorpo(Array.isArray(alvos) ? alvos : [alvos]);
+  if (b.isEmpty()) return;
+  const c = b.getCenter(new THREE.Vector3());
+  const s = b.getSize(new THREE.Vector3());
+  const raio = Math.max(0.5 * s.length(), 3);
+  // olha de frente para o lado mais comprido, para a linha cruzar a tela
+  // na horizontal em vez de sair pelo canto
+  const dir = (s.x >= s.z ? new THREE.Vector3(0.30, 0.46, 1.0)
+                          : new THREE.Vector3(1.0, 0.46, 0.30)).normalize();
+  const cantos = [];
+  for (let i = 0; i < 8; i++)
+    cantos.push(new THREE.Vector3(i & 1 ? b.max.x : b.min.x,
+                                  i & 2 ? b.max.y : b.min.y,
+                                  i & 4 ? b.max.z : b.min.z));
+  cam.near = Math.max(0.05, raio / 400); cam.far = raio * 60 + 500;
+  const cabe = d => {
+    cam.position.copy(c).addScaledVector(dir, d);
+    cam.lookAt(c); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
+    let m = 0;
+    for (const p of cantos){
+      const v = p.clone().project(cam);
+      if (v.z > 1) return false;                      // caiu atras da camera
+      m = Math.max(m, Math.abs(v.x), Math.abs(v.y));
+    }
+    return m <= 0.94;                                 // folga na borda
+  };
+  let hi = raio / Math.sin(THREE.MathUtils.degToRad(cam.fov) / 2) * 1.2, lo = hi / 60;
+  if (!cabe(hi)) hi *= 3;
+  for (let i = 0; i < 26; i++){                       // busca binaria da folga
+    const mid = (lo + hi) / 2;
+    if (cabe(mid)) hi = mid; else lo = mid;
+  }
+  cabe(hi);
+  ctl.target.copy(c);
+  home = {p:cam.position.clone(), t:c.clone()};
+}
+
+// ---------------------------------------------------------------- cores
+function pinta(){
+  for (const p of pecas){
+    const m = p.mesh.material;
+    if (modo === 'fluido'){ m.color.copy(p.base); }
+    else {
+      const e = (p.cls === 'linha' || p.cls === 'valvula' || p.cls === 'instr')
+                ? (avanco[p.ntag] || 'sem') : null;
+      if (e) m.color.setHex(AV[e].c);
+      else { m.color.copy(p.base); m.color.lerp(new THREE.Color(0xa6aeb6), 0.55); }
+    }
+  }
+  legenda();
+}
+function legenda(){
+  const L = document.getElementById('leg');
+  if (modo === 'fluido'){
+    const fam = plano ? plano.fam : 'quim';
+    const hx = n => '#' + n.toString(16).padStart(6,'0');
+    L.innerHTML = '<span><i style="background:'+hx(FAMCOR[fam] ?? FAMCOR.quim)
+        +'"></i>tubulação do sistema</span>'
+      + '<span><i style="background:#e29f17"></i>válvula</span>'
+      + '<span><i style="background:#287586"></i>instrumento</span>'
+      + '<span><i style="background:#'+corEquip(fam).getHexString()
+        +'"></i>equipamento do sistema</span>'
+      + '<span><i style="background:#b9c0c8"></i>planta em volta</span>';
+  } else {
+    const n = {nao:0, andamento:0, ok:0, sem:0};
+    for (const p of pecas) if (p.cls !== 'equip') n[avanco[p.ntag] || 'sem']++;
+    L.innerHTML = ['nao','andamento','ok','sem'].map(k =>
+      '<span><i style="background:#'+AV[k].c.toString(16).padStart(6,'0')+'"></i>'
+      + AV[k].r + ' · ' + n[k] + '</span>').join('');
+  }
+}
+
+// ---------------------------------------------------------------- planta
+function aplicaPlanta(){
+  const b = document.getElementById('bplanta');
+  b.textContent = 'planta: ' + ['oculta','fantasma','sólida'][estPlanta];
+  if (!gPlanta) return;
+  gPlanta.visible = estPlanta > 0;
+  gPlanta.traverse(o => {
+    if (!o.isMesh || (o.userData && o.userData.meu)) return;   // meu equipamento fica opaco
+    const m = o.material;
+    // fantasma: translucido MAS escrevendo profundidade. Sem isso cada camada
+    // da planta soma opacidade e a area densa vira neblina branca; com isso
+    // so a superficie da frente mistura, e o sistema (opaco, desenhado antes)
+    // continua lendo em cor por tras dela.
+    m.transparent = estPlanta === 1;
+    m.opacity = estPlanta === 1 ? 0.50 : 1;
+    m.depthWrite = true;
+    o.renderOrder = 0;
+    m.needsUpdate = true;
+  });
+}
+
+// O equipamento mora uma vez so, dentro de planta.glb, em cinza. Em vez de
+// repetir a mesma torre de resfriamento dentro de AA, AF e CIP, o sistema
+// aberto apenas ADOTA os nos dos seus TAGs: repinta na cor do fluido, deixa
+// opaco e passa a aceitar toque. Nada e baixado duas vezes.
+function adotaEquipamentos(tags, fam){
+  if (!gPlanta) return [];
+  const quero = new Map();
+  for (const t of tags) quero.set(norm(t), t);
+  const cor = corEquip(fam), meus = [];
+  gPlanta.traverse(o => {
+    if (!o.isMesh) return;
+    const d = doNo(o);
+    if (d.cls !== 'eqp' || !quero.has(d.ntag)) return;
+    o.material = o.material.clone();
+    o.material.color.copy(cor);
+    o.material.transparent = false;            // o meu equipamento nunca e fantasma
+    o.material.opacity = 1;
+    o.material.depthWrite = true;
+    o.material.needsUpdate = true;
+    o.renderOrder = 0;
+    o.userData.meu = true;
+    pecas.push({mesh:o, cls:'equip', tag:quero.get(d.ntag), ntag:d.ntag,
+                base:cor.clone(), naPlanta:true});
+    meus.push(o);
+  });
+  return meus;
+}
+
+// ---------------------------------------------------------------- subsistema
+function montaFiltro(){
+  const f = document.getElementById('fsub');
+  if (!plano) return;
+  for (const s of plano.subs){
+    const o = document.createElement('option');
+    o.value = s.id; o.textContent = s.id + ' (' + s.itens.length + ')';
+    f.appendChild(o);
+  }
+  f.onchange = () => {
+    const id = f.value;
+    const set = id ? new Set(plano.subs.find(s => s.id === id).itens.map(i => i.n)) : null;
+    for (const p of pecas) p.mesh.visible = !set || p.cls === 'equip' || set.has(p.ntag);
+    const vis = pecas.filter(p => p.mesh.visible && p.cls !== 'equip').map(p => p.mesh);
+    enquadra(vis.length ? vis : [gSis]);
+    fecha();
+  };
+}
+function item(ntag){
+  if (!plano) return null;
+  for (const s of plano.subs)
+    for (const i of s.itens) if (i.n === ntag) return {i, sub:s.id};
+  return null;
+}
+
+// ---------------------------------------------------------------- ficha
+const F = id => document.getElementById(id);
+function fecha(){ F('ficha').hidden = true; }
+F('fechar').onclick = fecha;
+function mostra(p){
+  const r = item(p.ntag);
+  F('f_tag').textContent = p.tag;
+  F('f_desc').textContent = r ? (r.i.d || '—') : '—';
+  F('f_sub').textContent = r ? r.sub : '—';
+  F('f_tipo').textContent = r ? (r.i.k || '—') : ({linha:'Linha', valvula:'Válvula',
+                                 instr:'Instrumento', equip:'Equipamento'}[p.cls] || '—');
+  F('f_prazo').textContent = r ? (r.i.p || '—') : '—';
+  const e = avanco[p.ntag] || 'sem';
+  const s = F('f_sit');
+  s.textContent = AV[e].r;
+  s.style.background = '#' + AV[e].c.toString(16).padStart(6,'0');
+  s.style.color = e === 'nao' ? '#3a2f00' : '#fff';
+  F('ficha').hidden = false;
+}
+
+const rc = new THREE.Raycaster();
+let p0 = null;
+cv.addEventListener('pointerdown', e => { p0 = {x:e.clientX, y:e.clientY, t:Date.now()}; });
+cv.addEventListener('pointerup', e => {
+  if (!p0) return;
+  const mv = Math.hypot(e.clientX - p0.x, e.clientY - p0.y);
+  const dt = Date.now() - p0.t; p0 = null;
+  if (mv > 9 || dt > 600 || !gSis) return;     // foi giro, nao toque
+  const b = cv.getBoundingClientRect();
+  rc.setFromCamera(new THREE.Vector2(((e.clientX-b.left)/b.width)*2-1,
+                                     -((e.clientY-b.top)/b.height)*2+1), cam);
+  const alvos = pecas.filter(p => p.mesh.visible).map(p => p.mesh);
+  const h = rc.intersectObjects(alvos, false);
+  if (h.length){ const p = pecas.find(x => x.mesh === h[0].object); if (p) mostra(p); }
+  else fecha();
+});
+
+// ---------------------------------------------------------------- avanco
+function aplicaAvanco(obj){
+  for (const k in avanco) delete avanco[k];
+  let n = 0;
+  const por = (tag, v) => {
+    let s = v;
+    if (s && typeof s === 'object') s = s.s ?? s.situacao ?? s.estado ?? s.status;
+    const e = SIN[String(s ?? '').toLowerCase().trim()];
+    if (e){ avanco[norm(tag)] = e; n++; }
+  };
+  if (Array.isArray(obj)) for (const o of obj) por(o.tag ?? o.t ?? o.TAG, o.s ?? o.situacao ?? o);
+  else for (const k in obj) por(k, obj[k]);
+  if (n && modo === 'fluido') troca();
+  else pinta();
+  return n;
+}
+document.getElementById('farq').onchange = ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => { try {
+      const n = aplicaAvanco(JSON.parse(fr.result));
+      aviso.hidden = false; aviso.textContent = n + ' TAGs de avanço carregadas';
+      setTimeout(() => aviso.hidden = true, 1600);
+    } catch (e) { aviso.hidden = false; aviso.textContent = 'JSON de avanço inválido';
+      setTimeout(() => aviso.hidden = true, 2200); } };
+  fr.readAsText(f);
+};
+
+function troca(){
+  modo = modo === 'fluido' ? 'avanco' : 'fluido';
+  const b = document.getElementById('bmodo');
+  b.textContent = modo === 'fluido' ? 'cor do fluido' : 'cor do avanço';
+  b.classList.toggle('on', modo === 'avanco');
+  pinta();
+}
+document.getElementById('bmodo').onclick = troca;
+document.getElementById('bplanta').onclick = () => { estPlanta = (estPlanta+2) % 3; aplicaPlanta(); };
+document.getElementById('bhome').onclick = () => {
+  if (home){ cam.position.copy(home.p); ctl.target.copy(home.t); } };
+setTimeout(() => { const d = document.getElementById('dica'); if (d) d.remove(); }, 6000);
+
+// ---------------------------------------------------------------- carga
+(async () => {
+  laco();
+  try { plano = (await (await fetch('sistemas.json')).json())[SIS] || null; } catch (e) {}
+  document.getElementById('sg').textContent = SIS;
+  document.getElementById('nm').textContent = plano ? plano.nome : '';
+  document.title = SIS + (plano ? ' · ' + plano.nome : '') + ' — 3D Cocamar';
+
+  aviso.textContent = 'carregando a planta…';
+  try {
+    const g = await carrega('planta.wasm');
+    gPlanta = g.scene; sc.add(gPlanta); aplicaPlanta();
+  } catch (e) { /* sem planta ainda da para ver o sistema */ }
+
+  aviso.textContent = 'carregando o sistema ' + SIS + '…';
+  try {
+    const g = await carrega(SIS + '.wasm');
+    gSis = g.scene; sc.add(gSis);
+    gSis.traverse(o => {
+      if (!o.isMesh) return;
+      o.material = o.material.clone();         // cor por peca, sem contaminar vizinho
+      o.material.side = THREE.DoubleSide;
+      const d = doNo(o);
+      pecas.push({mesh:o, cls:d.cls || 'linha', tag:d.tag, ntag:d.ntag,
+                  base:o.material.color.clone()});
+    });
+    let eqs = [];
+    try {
+      const mp = (await (await fetch('equipamentos.json')).json())[SIS];
+      if (mp) eqs = adotaEquipamentos(mp.planta || [], plano ? plano.fam : 'quim');
+    } catch (e) {}
+    montaFiltro();
+    aplicaPlanta();
+    enquadra(pecas.map(p => p.mesh));
+    pinta();
+    aviso.hidden = true;
+  } catch (e) {
+    aviso.textContent = 'não foi possível carregar ' + SIS + '.wasm';
+  }
+
+  // gancho para a conferencia automatica e para quem for integrar no site
+  window.m3d = {pecas, avanco, aplicaAvanco, pinta, enquadra,
+                THREE, cam: () => cam, alvo: () => ctl.target,
+                planta: () => gPlanta, sistema: () => gSis,
+                nomes: () => { const v = []; if (gPlanta) gPlanta.traverse(o =>
+                  { if (o.isMesh) v.push(doNo(o).nome); }); return v; }};
+
+  // avanco.json ao lado do visualizador e carregado sozinho, se existir
+  try { const a = await (await fetch('avanco.json')).json(); aplicaAvanco(a); } catch (e) {}
+})();
+</script>
+</body>
+</html>
