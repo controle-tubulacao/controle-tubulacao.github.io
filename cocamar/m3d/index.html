@@ -487,8 +487,10 @@ setTimeout(() => { const d = document.getElementById('dica'); if (d) d.remove();
 // ---------------------------------------------------------------- carga por area
 async function carregaArea(){
   const lerJ = async u => (await fetch(u)).json();
-  let areas = {}, todos = {};
+  let areas = {}, todos = {}, com3d = null;
   try { areas = await lerJ('areas.json'); } catch (e) {}
+  // equipamentos.json tem uma chave por sistema que tem .wasm (CON nao tem)
+  try { com3d = new Set(Object.keys(await lerJ('equipamentos.json'))); } catch (e) {}
   try { todos = await lerJ('sistemas.json'); } catch (e) {}
   planos = todos;
   const chave = Object.keys(areas).find(k => norm(k) === norm(AREA)) || AREA;
@@ -522,7 +524,7 @@ async function carregaArea(){
   } catch (e) {}
 
   gSis = new THREE.Group(); sc.add(gSis);
-  const lista = Object.keys(porSis).filter(sg => todos[sg])        // CON nao tem 3D
+  const lista = Object.keys(porSis).filter(sg => todos[sg] && (!com3d || com3d.has(sg)))  // CON nao tem 3D
                       .sort((a, b) => porSis[b].size - porSis[a].size);
   let k = 0;
   await Promise.all(lista.map(async sg => {
@@ -563,10 +565,14 @@ async function carregaArea(){
     + ' · ' + pecas.length + ' peças';
   montaFiltro();
   aplicaPlanta();
-  enquadra(pecas.map(p => p.mesh));
+  // area sem nenhuma peca com geometria: mostra a planta inteira e avisa
+  enquadra(pecas.length ? pecas.map(p => p.mesh) : (gPlanta ? [gPlanta] : []));
   pinta();
-  if (!pecas.length){ aviso.textContent = 'nenhuma peça da área "' + chave + '" na maquete'; }
-  else aviso.hidden = true;
+  if (!pecas.length){
+    aviso.textContent = 'as ' + linhas.length + ' peças da área "' + chave
+      + '" ainda não têm geometria na maquete 3D';
+    setTimeout(() => aviso.hidden = true, 4000);
+  } else aviso.hidden = true;
   return {area:chave, itens:linhas.length, sistemas:lista};
 }
 
