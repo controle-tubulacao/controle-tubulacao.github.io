@@ -614,8 +614,9 @@ async function carregaArea(){
   enquadra(pecas.length ? pecas.map(p => p.mesh) : (gPlanta ? [gPlanta] : []));
   pinta();
   if (!pecas.length){
-    aviso.textContent = 'as ' + linhas.length + ' peças da área "' + chave
-      + '" ainda não têm geometria na maquete 3D';
+    aviso.textContent = (linhas.length === 1 ? 'a peça' : 'as ' + linhas.length + ' peças')
+      + ' da área "' + chave + '" ainda não ' + (linhas.length === 1 ? 'tem' : 'têm')
+      + ' geometria na maquete 3D';
     setTimeout(() => aviso.hidden = true, 4000);
   } else aviso.hidden = true;
   return {area:chave, itens:linhas.length, sistemas:lista, tuboDefeituoso:ruins};
