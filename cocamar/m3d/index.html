@@ -249,7 +249,7 @@ function enquadra(alvos){
     const mid = (lo + hi) / 2;
     if (cabe(mid)) hi = mid; else lo = mid;
   }
-  cabe(hi);
+  cabe(hi * (parseFloat(q.get('afasta')) || 1));     // ?afasta=1.4 abre, 0.7 fecha
   ctl.target.copy(c);
   home = {p:cam.position.clone(), t:c.clone()};
 }
@@ -491,31 +491,24 @@ setTimeout(() => { const d = document.getElementById('dica'); if (d) d.remove();
 
 // ---------------------------------------------------------------- carga
 // Algumas linhas sairam do construtor com triangulos de ~190 m2 (AI-303, DCL-005,
-// DCL-006: tubo remontado com raio errado) e viram uma cupula de 100 m que cobre
-// a area inteira. Tubo de verdade nao tem triangulo maior que uns poucos m2:
-// na vista por area esses triangulos sao tirados e fica o resto da linha.
-function aparaTubo(o, lim = 20){
+// DCL-006: tubo remontado com raio errado) e viram cupulas e aneis de 40 a 150 m
+// que cobrem a area inteira. Tubo de verdade nao tem triangulo maior que uns
+// poucos m2. Na vista por area essa peca fica de fora (sem geometria confiavel).
+function tuboDefeituoso(o, lim = 20){
   const g = o.geometry, P = g.attributes.position;
   if (!P) return false;
   o.updateMatrixWorld(true);
-  const I = g.index, n = I ? I.count : P.count, fica = [];
+  const I = g.index, n = I ? I.count : P.count;
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   const t = new THREE.Triangle();
-  let tirou = 0;
   for (let i = 0; i < n; i += 3){
     const ia = I ? I.getX(i) : i, ib = I ? I.getX(i+1) : i+1, ic = I ? I.getX(i+2) : i+2;
     t.set(a.fromBufferAttribute(P, ia).applyMatrix4(o.matrixWorld),
           b.fromBufferAttribute(P, ib).applyMatrix4(o.matrixWorld),
           c.fromBufferAttribute(P, ic).applyMatrix4(o.matrixWorld));
-    if (t.getArea() > lim){ tirou++; continue; }
-    fica.push(ia, ib, ic);
+    if (t.getArea() > lim) return true;
   }
-  if (!tirou) return false;
-  if (!fica.length){ o.visible = false; return true; }
-  o.geometry = g.clone();
-  o.geometry.setIndex(fica);
-  o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere();
-  return true;
+  return false;
 }
 
 // ---------------------------------------------------------------- carga por area
@@ -572,8 +565,7 @@ async function carregaArea(){
       if (!o.isMesh) return;
       const d = doNo(o), info = m.get(d.ntag);
       if (!info){ o.visible = false; return; }              // fora da area: some
-      if (aparaTubo(o)) ruins.push(info.tag);
-      if (!o.visible) return;
+      if (tuboDefeituoso(o)){ o.visible = false; ruins.push(info.tag); return; }
       o.material = o.material.clone();
       o.material.side = THREE.DoubleSide;
       pecas.push({mesh:o, cls:d.cls || 'linha', tag:info.tag, ntag:d.ntag,
@@ -583,17 +575,11 @@ async function carregaArea(){
   }));
 
   // equipamento da area mora na planta: adota e repinta na cor do fluido
-  // Alguns nos de equipamento da maquete trazem junto um galpao inteiro
-  // (DV-1005, TNQ-5021... com 80 a 220 m). Na area isso cobre tudo de uma cor
-  // so; equipamento com mais de GIG m na horizontal fica cinza, como planta.
-  const GIG = 60, gig = [];
   if (gPlanta) gPlanta.updateMatrixWorld(true);
   if (gPlanta && eqs.size) gPlanta.traverse(o => {
     if (!o.isMesh) return;
     const d = doNo(o);
     if (d.cls !== 'eqp' || !eqs.has(d.ntag)) return;
-    const tb = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
-    if (Math.max(tb.x, tb.z) > GIG){ gig.push(d.tag); return; }
     const info = eqs.get(d.ntag), cor = corEquip(info.fam);
     o.material = o.material.clone();
     o.material.color.copy(cor);
@@ -617,7 +603,7 @@ async function carregaArea(){
       + '" ainda não têm geometria na maquete 3D';
     setTimeout(() => aviso.hidden = true, 4000);
   } else aviso.hidden = true;
-  return {area:chave, itens:linhas.length, sistemas:lista, equipGigante:gig, tuboAparado:ruins};
+  return {area:chave, itens:linhas.length, sistemas:lista, tuboDefeituoso:ruins};
 }
 
 (async () => {
