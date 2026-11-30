@@ -157,6 +157,9 @@ const carrega = u => new Promise((ok,err)=>ld.load(u, g=>ok(g), undefined, err))
 let gPlanta = null, gSis = null, home = null, plano = null;
 let planos = {};                               // area: sigla -> plano do sistema
 let modo = 'fluido', estPlanta = 1;            // 0 oculta 1 fantasma 2 solida
+if (/^[012]$/.test(q.get('planta') || '')) estPlanta = +q.get('planta');
+// ?corte=0.1 aperta o enquadramento (fração das peças deixadas de fora em cada ponta)
+const CORTE = Math.min(0.3, Math.max(0, parseFloat(q.get('corte')) || (AREA ? 0.08 : 0.06)));
 const pecas = [];                              // {mesh, cls, tag, ntag, base}
 const avanco = {};                             // NTAG -> 'nao'|'andamento'|'ok'
 
@@ -198,7 +201,7 @@ function caixaDoCorpo(objs){
                         return s[Math.min(s.length - 1, Math.floor(s.length * p))]; };
   const eixos = ['x', 'y', 'z'].map(k => {
     const v = cx.map(x => x.c[k]);
-    return [q(v, 0.06), q(v, 0.94)];
+    return [q(v, CORTE), q(v, 1 - CORTE)];
   });
   const dentro = cx.filter(x => ['x', 'y', 'z']
     .every((k, i) => x.c[k] >= eixos[i][0] && x.c[k] <= eixos[i][1]));
@@ -218,8 +221,11 @@ function enquadra(alvos){
   const raio = Math.max(0.5 * s.length(), 3);
   // olha de frente para o lado mais comprido, para a linha cruzar a tela
   // na horizontal em vez de sair pelo canto
-  const dir = (s.x >= s.z ? new THREE.Vector3(0.30, 0.46, 1.0)
-                          : new THREE.Vector3(1.0, 0.46, 0.30)).normalize();
+  // ?elev= muda a altura do olhar (padrão 0.46); ?giro= gira a vista em graus
+  const el = parseFloat(q.get('elev')) || 0.46, gi = parseFloat(q.get('giro')) || 0;
+  const dir = (s.x >= s.z ? new THREE.Vector3(0.30, el, 1.0)
+                          : new THREE.Vector3(1.0, el, 0.30))
+    .applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(gi)).normalize();
   const cantos = [];
   for (let i = 0; i < 8; i++)
     cantos.push(new THREE.Vector3(i & 1 ? b.max.x : b.min.x,
@@ -484,6 +490,34 @@ document.getElementById('bhome').onclick = () => {
 setTimeout(() => { const d = document.getElementById('dica'); if (d) d.remove(); }, 6000);
 
 // ---------------------------------------------------------------- carga
+// Algumas linhas sairam do construtor com triangulos de ~190 m2 (AI-303, DCL-005,
+// DCL-006: tubo remontado com raio errado) e viram uma cupula de 100 m que cobre
+// a area inteira. Tubo de verdade nao tem triangulo maior que uns poucos m2:
+// na vista por area esses triangulos sao tirados e fica o resto da linha.
+function aparaTubo(o, lim = 20){
+  const g = o.geometry, P = g.attributes.position;
+  if (!P) return false;
+  o.updateMatrixWorld(true);
+  const I = g.index, n = I ? I.count : P.count, fica = [];
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const t = new THREE.Triangle();
+  let tirou = 0;
+  for (let i = 0; i < n; i += 3){
+    const ia = I ? I.getX(i) : i, ib = I ? I.getX(i+1) : i+1, ic = I ? I.getX(i+2) : i+2;
+    t.set(a.fromBufferAttribute(P, ia).applyMatrix4(o.matrixWorld),
+          b.fromBufferAttribute(P, ib).applyMatrix4(o.matrixWorld),
+          c.fromBufferAttribute(P, ic).applyMatrix4(o.matrixWorld));
+    if (t.getArea() > lim){ tirou++; continue; }
+    fica.push(ia, ib, ic);
+  }
+  if (!tirou) return false;
+  if (!fica.length){ o.visible = false; return true; }
+  o.geometry = g.clone();
+  o.geometry.setIndex(fica);
+  o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere();
+  return true;
+}
+
 // ---------------------------------------------------------------- carga por area
 async function carregaArea(){
   const lerJ = async u => (await fetch(u)).json();
@@ -527,6 +561,7 @@ async function carregaArea(){
   const lista = Object.keys(porSis).filter(sg => todos[sg] && (!com3d || com3d.has(sg)))  // CON nao tem 3D
                       .sort((a, b) => porSis[b].size - porSis[a].size);
   let k = 0;
+  const ruins = [];
   await Promise.all(lista.map(async sg => {
     let g;
     try { g = await carrega(sg + '.wasm'); } catch (e) { return; }
@@ -537,6 +572,8 @@ async function carregaArea(){
       if (!o.isMesh) return;
       const d = doNo(o), info = m.get(d.ntag);
       if (!info){ o.visible = false; return; }              // fora da area: some
+      if (aparaTubo(o)) ruins.push(info.tag);
+      if (!o.visible) return;
       o.material = o.material.clone();
       o.material.side = THREE.DoubleSide;
       pecas.push({mesh:o, cls:d.cls || 'linha', tag:info.tag, ntag:d.ntag,
@@ -546,10 +583,17 @@ async function carregaArea(){
   }));
 
   // equipamento da area mora na planta: adota e repinta na cor do fluido
+  // Alguns nos de equipamento da maquete trazem junto um galpao inteiro
+  // (DV-1005, TNQ-5021... com 80 a 220 m). Na area isso cobre tudo de uma cor
+  // so; equipamento com mais de GIG m na horizontal fica cinza, como planta.
+  const GIG = 60, gig = [];
+  if (gPlanta) gPlanta.updateMatrixWorld(true);
   if (gPlanta && eqs.size) gPlanta.traverse(o => {
     if (!o.isMesh) return;
     const d = doNo(o);
     if (d.cls !== 'eqp' || !eqs.has(d.ntag)) return;
+    const tb = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+    if (Math.max(tb.x, tb.z) > GIG){ gig.push(d.tag); return; }
     const info = eqs.get(d.ntag), cor = corEquip(info.fam);
     o.material = o.material.clone();
     o.material.color.copy(cor);
@@ -573,7 +617,7 @@ async function carregaArea(){
       + '" ainda não têm geometria na maquete 3D';
     setTimeout(() => aviso.hidden = true, 4000);
   } else aviso.hidden = true;
-  return {area:chave, itens:linhas.length, sistemas:lista};
+  return {area:chave, itens:linhas.length, sistemas:lista, equipGigante:gig, tuboAparado:ruins};
 }
 
 (async () => {
