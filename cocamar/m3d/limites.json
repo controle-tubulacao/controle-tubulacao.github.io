@@ -1,0 +1,354 @@
+{
+ "meta": {
+  "PREP": {
+   "nome": "Preparação (DESMET)",
+   "doc": "100428572 rev.000 — Battery Limits for Piping (Preparation)",
+   "onde": "Rack de interligação na fachada do prédio, eixo E3 / N0, TOS +9,250",
+   "dir": [
+    -7,
+    4,
+    -4
+   ],
+   "alvo": [
+    -450.8,
+    -14,
+    -191.8
+   ]
+  },
+  "EXTR": {
+   "nome": "Extração (DESMET)",
+   "doc": "100421793 rev.000 — Battery Limits for Piping (Extraction Plant)",
+   "onde": "Rack de interligação no eixo E4 / N0, TOS +12,825, posições 1 a 14",
+   "dir": [
+    -6,
+    3,
+    -5
+   ],
+   "alvo": [
+    -422.7,
+    -9.7,
+    -109.9
+   ]
+  }
+ },
+ "pontos": [
+  {
+   "area": "PREP",
+   "pos": "01",
+   "tie": "—",
+   "desmet": "SAC-10\"-C2AARSN-L70845-EH0",
+   "desc": "Vapor 9,5 barg saturado seco",
+   "pid": "100409181",
+   "nossa": "10\"-VP-014-ET.04",
+   "flux": "VP-14-ET.04 (DV-1005 → Preparação) · UT.00.701/411",
+   "status": "confere",
+   "obs": "",
+   "ponto": [
+    -450.56,
+    191.97,
+    -12.98
+   ],
+   "tipo": "curva"
+  },
+  {
+   "area": "PREP",
+   "pos": "02",
+   "tie": "—",
+   "desmet": "WDS-1 1/2\"-C2AAEWN-L70958-C00",
+   "desc": "Água de alimentação de caldeira",
+   "pid": "100409181",
+   "nossa": "3\"-AA-028-ET.10",
+   "flux": "AA-028-ET.04 · UT.00.411",
+   "status": "verificar",
+   "obs": "Diâmetro diferente (nosso 3\" × DESMET 1 1/2\") e ET diferente (maquete ET.10 × fluxograma ET.04)",
+   "ponto": [
+    -450.74,
+    191.91,
+    -12.93
+   ],
+   "tipo": "ponta de tubo (sem flange)"
+  },
+  {
+   "area": "PREP",
+   "pos": "03",
+   "tie": "—",
+   "desmet": "ACI-3\"-S1AANGN-L70856-C00",
+   "desc": "Ar comprimido 6 barg",
+   "pid": "100409181",
+   "nossa": "3\"-AC-032-ET.86",
+   "flux": "AC-032-ET.05 · UT.00.440/411",
+   "status": "confere",
+   "obs": "",
+   "ponto": [
+    -451.4,
+    192.95,
+    -15.45
+   ],
+   "tipo": "ponta de tubo (sem flange)"
+  },
+  {
+   "area": "PREP",
+   "pos": "04",
+   "tie": "—",
+   "desmet": "ACS-2\"-S1AANGN-L70857-C00",
+   "desc": "Ar comprimido 6 barg",
+   "pid": "100409181",
+   "nossa": "",
+   "flux": "—",
+   "status": "sem linha nossa",
+   "obs": "Nenhuma linha nossa chega neste ponto na maquete nem no fluxograma",
+   "ponto": null,
+   "tipo": ""
+  },
+  {
+   "area": "PREP",
+   "pos": "05",
+   "tie": "—",
+   "desmet": "WDS-3\"-C2AAEWN-L70829-DH0",
+   "desc": "Retorno de condensado à casa de caldeiras",
+   "pid": "100409181",
+   "nossa": "4\"-CD-181-ET.04",
+   "flux": "CD-181-ET.04 (Fábrica 5 Preparação) · UT.00.701/411",
+   "status": "confere",
+   "obs": "Nosso trecho termina em 4\"; a DESMET entrega 3\"",
+   "ponto": [
+    -451.59,
+    191.96,
+    -12.92
+   ],
+   "tipo": "flange"
+  },
+  {
+   "area": "EXTR",
+   "pos": "1",
+   "tie": "T512",
+   "desmet": "SAC-12\"-C2AARSX-L50868-EH0",
+   "desc": "Vapor saturado seco para 46H",
+   "pid": "100408966",
+   "nossa": "12\"-VP-015-ET.04",
+   "flux": "VP-15-ET.04 (DV-1005 → Extração) · UT.00.701/411",
+   "status": "confere",
+   "obs": "",
+   "ponto": [
+    -423.11,
+    108.78,
+    -9.59
+   ],
+   "tipo": "flange"
+  },
+  {
+   "area": "EXTR",
+   "pos": "2",
+   "tie": "T508",
+   "desmet": "OOX-6\"-C2AAEPX-L50387-DH0",
+   "desc": "Óleo do 581B para armazenagem",
+   "pid": "100408956",
+   "nossa": "6\"-ODG-240-ET.05",
+   "flux": "ODG-103-ET.05 (Extração tie-in DESMET) · UT.00.702",
+   "status": "confere",
+   "obs": "Na maquete o trecho que chega no tie-in é a ODG-240, que segue como ODG-103",
+   "ponto": [
+    -422.5,
+    109.01,
+    -9.54
+   ],
+   "tipo": "flange"
+  },
+  {
+   "area": "EXTR",
+   "pos": "3",
+   "tie": "T503",
+   "desmet": "CDB-2\"-C2AANCX-L50169-DH0",
+   "desc": "CIP para tratamento de efluente",
+   "pid": "100408971",
+   "nossa": "",
+   "flux": "—",
+   "status": "sem linha nossa",
+   "obs": "Não há linha nossa neste ponto",
+   "ponto": null,
+   "tipo": ""
+  },
+  {
+   "area": "EXTR",
+   "pos": "4",
+   "tie": "T502",
+   "desmet": "CDB-1\"-C2AANCX-L50166-C00",
+   "desc": "Solução CIP para 78CIP",
+   "pid": "100408971",
+   "nossa": "",
+   "flux": "—",
+   "status": "sem linha nossa",
+   "obs": "Não há linha nossa neste ponto",
+   "ponto": null,
+   "tipo": ""
+  },
+  {
+   "area": "EXTR",
+   "pos": "5",
+   "tie": "T509",
+   "desmet": "CBN-1\"-C2AANCX-L50762-C00",
+   "desc": "Soda cáustica para 534NA",
+   "pid": "100408963",
+   "nossa": "1 1/2\"-SD-004-ET.17",
+   "flux": "SD-004-ET.05 (→ 534-NA) · UT.06.701/411",
+   "status": "verificar",
+   "obs": "Destino bate (534NA); diâmetro nosso 1 1/2\" × DESMET 1\"",
+   "ponto": [
+    -423.2,
+    109.81,
+    -9.72
+   ],
+   "tipo": "ponta de tubo (sem flange)"
+  },
+  {
+   "area": "EXTR",
+   "pos": "6",
+   "tie": "T510",
+   "desmet": "CAC-1\"-S1AANCX-L50851-C00",
+   "desc": "Ácido cítrico para 534AC",
+   "pid": "100408963",
+   "nossa": "",
+   "flux": "—",
+   "status": "sem linha nossa",
+   "obs": "Não há linha nossa neste ponto",
+   "ponto": null,
+   "tipo": ""
+  },
+  {
+   "area": "EXTR",
+   "pos": "7",
+   "tie": "T511",
+   "desmet": "CBN-1/2\"-C2AANCX-L50854-C00",
+   "desc": "Soda cáustica para 578X-V",
+   "pid": "100408965",
+   "nossa": "1\"-SD-005-ET.05",
+   "flux": "SD-005-ET.05 · UT.06.701",
+   "status": "verificar",
+   "obs": "Diâmetro nosso 1\" × DESMET 1/2\"",
+   "ponto": [
+    -423.06,
+    110.1,
+    -9.74
+   ],
+   "tipo": "ponta de tubo (sem flange)"
+  },
+  {
+   "area": "EXTR",
+   "pos": "8",
+   "tie": "T513",
+   "desmet": "ACI-1 1/2\"-S1AANGX-L50886-C00",
+   "desc": "Ar comprimido 6 barg",
+   "pid": "100408966",
+   "nossa": "1 1/2\"-ACI-004-ET.16",
+   "flux": "ACC-004-ET.16 · UT.06.701",
+   "status": "verificar",
+   "obs": "A 3\"-AC-032-ET.86 também termina neste rack com flange; a DESMET prevê só uma linha de ar",
+   "ponto": [
+    -422.88,
+    109.86,
+    -9.72
+   ],
+   "tipo": "ponta de tubo (sem flange)"
+  },
+  {
+   "area": "EXTR",
+   "pos": "9",
+   "tie": "T507",
+   "desmet": "WDS-2\"-C2AANWX-L50382-DH0",
+   "desc": "Água de alimentação de caldeira",
+   "pid": "100408956",
+   "nossa": "3\"-AA-079-ET.04",
+   "flux": "—",
+   "status": "verificar",
+   "obs": "AA-079 não está no fluxograma; diâmetro nosso 3\" × DESMET 2\"",
+   "ponto": [
+    -422.6,
+    110.29,
+    -9.6
+   ],
+   "tipo": "flange"
+  },
+  {
+   "area": "EXTR",
+   "pos": "10",
+   "tie": "T515",
+   "desmet": "WXY-1/2\"-C2AANWX-L50894-C00",
+   "desc": "Água da rede para chuveiro de emergência",
+   "pid": "100408966",
+   "nossa": "1\"-AP-165-ET.10",
+   "flux": "—",
+   "status": "verificar",
+   "obs": "AP-165 não está no fluxograma; diâmetro nosso 1\" × DESMET 1/2\"",
+   "ponto": [
+    -422.79,
+    110.48,
+    -9.74
+   ],
+   "tipo": "ponta de tubo (sem flange)"
+  },
+  {
+   "area": "EXTR",
+   "pos": "11",
+   "tie": "T517",
+   "desmet": "WDS-2\"-C2AANWX-L50989-C00",
+   "desc": "Água de alimentação de caldeira para header",
+   "pid": "100408966",
+   "nossa": "",
+   "flux": "—",
+   "status": "sem linha nossa",
+   "obs": "Só uma linha AA chega no rack (AA-079, ligada à posição 9)",
+   "ponto": null,
+   "tipo": ""
+  },
+  {
+   "area": "EXTR",
+   "pos": "12",
+   "tie": "T506",
+   "desmet": "WSX-2\"-S1AANWX-L50901-C00",
+   "desc": "Água de processo para header",
+   "pid": "100408966",
+   "nossa": "3\"-AI-153-ET.05",
+   "flux": "AI-ET.05 (→ Fábrica 5) · UT.00.703",
+   "status": "verificar",
+   "obs": "Diâmetro nosso 3\" × DESMET 2\"",
+   "ponto": [
+    -421.99,
+    110.55,
+    -9.72
+   ],
+   "tipo": "flange"
+  },
+  {
+   "area": "EXTR",
+   "pos": "13",
+   "tie": "T514",
+   "desmet": "WDS-4\"-C2AAEWX-L50965-EH0",
+   "desc": "Do P46ATM, retorno de condensado à casa de caldeiras",
+   "pid": "100408967",
+   "nossa": "4\"-CD-182-ET.04",
+   "flux": "CD-182-ET.04 (Fábrica 5 Extração → TNQ-1002) · UT.00.701/411",
+   "status": "confere",
+   "obs": "",
+   "ponto": [
+    -422.41,
+    110.9,
+    -9.56
+   ],
+   "tipo": "flange"
+  },
+  {
+   "area": "EXTR",
+   "pos": "14",
+   "tie": "T521",
+   "desmet": "GIN-1/2\"-S1AANGX-L51039-C00",
+   "desc": "Nitrogênio para 36/70VX",
+   "pid": "100408953",
+   "nossa": "",
+   "flux": "—",
+   "status": "sem linha nossa",
+   "obs": "Não há sistema de nitrogênio no nosso escopo",
+   "ponto": null,
+   "tipo": ""
+  }
+ ]
+}

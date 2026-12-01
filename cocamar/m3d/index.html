@@ -694,6 +694,24 @@ function montaArea(chave, linhas, areas){
   bh.onclick = () => { if (FP) enquadraCaixa(FP, 0.62, 1.25); };
 }
 
+// ---------------------------------------------------------------- limite de bateria
+async function mostraLimites(k){
+  const L = await (await fetch('limites.json', {cache:'no-store'})).json(), M = L.meta[k]; if (!M) return;
+  document.getElementById('rots').innerHTML = ''; ROT.length = 0;
+  const mat = new THREE.PointsMaterial({color:0xe2232a, size:14, sizeAttenuation:false, depthTest:false});
+  let i = 0;
+  for (const p of L.pontos) if (p.area === k && p.ponto){
+    const v = new THREE.Vector3(p.ponto[0], p.ponto[2], -p.ponto[1]);
+    const m = new THREE.Points(new THREE.BufferGeometry().setFromPoints([v]), mat); m.renderOrder = 9; sc.add(m);
+    rotulo(p.pos + ' · ' + p.nossa + (p.tipo ? ' · ' + p.tipo : ''), v.clone().add(new THREE.Vector3(0, 0.35 + (i++ % 6) * 0.32, 0)), 'sai');
+  }
+  tamanho();
+  const t = new THREE.Vector3(...M.alvo), d = new THREE.Vector3(...M.dir);
+  cam.near = 0.05; cam.position.copy(t).add(d); ctl.target.copy(t); cam.updateProjectionMatrix(); ctl.update();
+  document.getElementById('sg').textContent = 'Limite de bateria';
+  document.getElementById('nm').textContent = M.nome;
+}
+
 // ---------------------------------------------------------------- carga por area
 async function carregaArea(){
   const lerJ = async u => (await fetch(u)).json();
@@ -790,8 +808,12 @@ async function carregaArea(){
       const u = new URLSearchParams(location.search); u.set('area', a.t); u.set('cor', a.cor); u.set('num', a.n);
       location.search = u.toString(); };
   } catch (e) {}
+  // limite de bateria com a DESMET: marca cada ponto de interligacao e enquadra o rack
+  let lbOk = false;
+  if (q.get('lb')) { try { await mostraLimites(q.get('lb')); lbOk = true; } catch (e) { console.error(e); } }
   // area sem nenhuma peca com geometria: mostra a planta inteira e avisa
-  if (FP) enquadraCaixa(FP, 0.62, 1.25);
+  if (lbOk) {}
+  else if (FP) enquadraCaixa(FP, 0.62, 1.25);
   else enquadra(pecas.length ? pecas.map(p => p.mesh) : (gPlanta ? [gPlanta] : []));
   pinta();
   if (!pecas.length){

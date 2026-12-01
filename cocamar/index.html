@@ -259,6 +259,46 @@ body{padding-bottom:72px}
 <section class="blk" id="areas"><div class="wrap"><h2>Áreas</h2><p class="sub">Separação pela árvore da maquete: o pipe rack leva todas as linhas e fluidos; ao sair do rack o desenho muda de arquivo e começa a área. Limite = primeira válvula de bloqueio na entrada da unidade (sem válvula, a flange de limite de fornecimento). Toque numa área para abrir o modelo 3D, o diagrama e os sistemas dela.</p>
 <div class="atools"><button class="f" data-af="" aria-pressed="true">Todas</button><button class="f" data-af="agua" aria-pressed="false"><i style="background:#1f6fd1"></i>Água</button><button class="f" data-af="vapor" aria-pressed="false"><i style="background:#c62828"></i>Vapor e condensado</button><button class="f" data-af="ar" aria-pressed="false"><i style="background:#5b6b7c"></i>Ar comprimido</button><button class="f" data-af="quim" aria-pressed="false"><i style="background:#d4a017"></i>Químicos e CIP</button><button class="f" data-af="oleo" aria-pressed="false"><i style="background:#8a5a2b"></i>Óleo e hexano</button><button class="f" data-af="eflu" aria-pressed="false"><i style="background:#7a4b24"></i>Efluentes e drenos</button><input type="search" id="asearch" placeholder="Buscar área, fluido, TAG ou linha" aria-label="Buscar área"></div>
 <div class="agrid" id="agrid"></div></div></section>
+<!--LIMITE-BATERIA-->
+<section class="blk" id="limites"><div class="wrap"><h2>Limite de bateria com a DESMET</h2><p class="sub">Onde termina o nosso escopo e começa o da DESMET (Fábrica 5). Cada ponto foi tirado do documento de limite de bateria da DESMET e conferido com o nosso fluxograma e com a maquete 3D, no ponto exato onde a nossa linha termina.</p>
+<div class="avsec"><button type="button" class="avbtn pri" data-lb="EXTR">Limite de bateria · Extração</button><button type="button" class="avbtn pri" data-lb="PREP">Limite de bateria · Preparação</button></div>
+<p class="sub" id="lbres" style="margin-top:10px"></p></div></section>
+<div id="lbmodal" hidden><div class="abox" role="dialog" aria-modal="true"><div class="ahead"><span class="code">LB</span><b id="lbtit"></b><button id="lbclose">Fechar</button></div>
+<div class="atabs" id="lbtabs"><button data-lt="tab" aria-selected="true">Pontos de interligação</button><button data-lt="m3d" aria-selected="false">Ver no 3D</button></div>
+<div id="lbbody" style="padding:14px 16px;overflow:auto;max-height:calc(100vh - 190px)"></div></div></div>
+<style>#lbmodal{position:fixed;inset:0;z-index:2500;background:rgba(10,20,32,.6);display:flex;align-items:center;justify-content:center;padding:12px}
+#lbmodal[hidden]{display:none}#lbmodal .abox{background:#fff;width:100%;max-width:1700px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+#lbmodal .ahead{display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid #dde3ea}#lbmodal .ahead button{margin-left:auto}
+#lbmodal .atabs{display:flex;gap:6px;padding:8px 16px;border-bottom:1px solid #dde3ea}#lbmodal .atabs button{padding:7px 12px;border:1px solid #cdd8e3;background:#fff;cursor:pointer}
+#lbmodal .atabs button[aria-selected=true]{background:#10263f;color:#fff}
+.lbt{width:100%;border-collapse:collapse;font-size:13px}.lbt th,.lbt td{border-bottom:1px solid #e3e8ee;padding:6px 8px;text-align:left;vertical-align:top}
+.lbt th{background:#f3f6f9;position:sticky;top:0}.lbs{display:inline-block;padding:2px 7px;font-size:12px;font-weight:600;white-space:nowrap}
+.lbs.ok{background:#e3f4e8;color:#1d6b35}.lbs.ver{background:#fff2d6;color:#8a5a00}.lbs.sem{background:#eceff3;color:#4a5866}
+.lbt code{font-size:12px}</style>
+<script>
+(function(){
+ let LB=null;const $=q=>document.querySelector(q);
+ const AREA={EXTR:'Extração e Solvent Trap',PREP:'Preparação'};
+ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ async function dados(){if(!LB)LB=await (await fetch('m3d/limites.json',{cache:'no-store'})).json();return LB}
+ dados().then(d=>{const n=s=>d.pontos.filter(p=>p.status===s).length;
+  $('#lbres').innerHTML='<b>'+d.pontos.length+'</b> pontos de interligação: <b>'+n('confere')+'</b> conferem, <b>'+n('verificar')+'</b> a verificar, <b>'+n('sem linha nossa')+'</b> sem linha nossa.'}).catch(()=>{});
+ let cur='EXTR',tab='tab';
+ function tabela(d){const M=d.meta[cur];const P=d.pontos.filter(p=>p.area===cur);
+  const cls={'confere':'ok','verificar':'ver','sem linha nossa':'sem'};
+  return '<p class="sub" style="margin:0 0 4px"><b>Documento DESMET:</b> '+esc(M.doc)+'</p><p class="sub" style="margin:0 0 12px"><b>Onde:</b> '+esc(M.onde)+'</p>'
+  +'<table class="lbt"><thead><tr><th>Pos.</th><th>Tie-in</th><th>Linha DESMET</th><th>Serviço</th><th>P&amp;ID DESMET</th><th>Nossa linha na maquete</th><th>Ponto exato no 3D</th><th>Nosso fluxograma</th><th>Situação</th><th>Observação</th></tr></thead><tbody>'
+  +P.map(p=>'<tr><td>'+esc(p.pos)+'</td><td>'+esc(p.tie)+'</td><td><code>'+esc(p.desmet)+'</code></td><td>'+esc(p.desc)+'</td><td>'+esc(p.pid)+'</td><td><code>'+esc(p.nossa||'—')+'</code></td><td>'+esc(p.tipo||'—')+'</td><td>'+esc(p.flux)+'</td><td><span class="lbs '+cls[p.status]+'">'+esc(p.status)+'</span></td><td>'+esc(p.obs)+'</td></tr>').join('')+'</tbody></table>'}
+ async function mostra(){const d=await dados();$('#lbtit').textContent='Limite de bateria · '+d.meta[cur].nome;
+  document.querySelectorAll('#lbtabs [data-lt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.lt===tab));
+  const B=$('#lbbody');
+  if(tab==='tab')B.innerHTML=tabela(d);
+  else B.innerHTML='<iframe title="Limite de bateria no 3D" style="width:100%;height:calc(100vh - 230px);min-height:420px;border:0" src="m3d/index.html?area='+encodeURIComponent(AREA[cur])+'&cor=%23888888&lb='+cur+'"></iframe>'}
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-lb]');if(b){cur=b.dataset.lb;tab='tab';$('#lbmodal').hidden=false;mostra()}
+  const t=e.target.closest('#lbtabs [data-lt]');if(t){tab=t.dataset.lt;mostra()}});
+ $('#lbclose').onclick=()=>{$('#lbmodal').hidden=true;$('#lbbody').innerHTML=''};
+})();
+</script>
 <div id="amodal" hidden><div class="abox" role="dialog" aria-modal="true"><div class="ahead"><span class="code" id="amcode"></span><b id="amtit"></b><button id="amclose">Fechar</button></div>
 <div class="atabs"><button data-at="m3d" aria-selected="true">Modelo 3D</button><button data-at="diag" aria-selected="false">Diagrama</button><button data-at="proc" aria-selected="false">Procedimento</button><button data-at="av" aria-selected="false">Avanço</button><button data-at="flux" aria-selected="false">Fluxograma</button><button data-at="comp" aria-selected="false">Componentes</button><button data-at="sis" aria-selected="false">Sistemas da área</button></div>
 <iframe id="amfr" title="Área"></iframe><div class="asis" id="amsis" hidden></div></div></div>
