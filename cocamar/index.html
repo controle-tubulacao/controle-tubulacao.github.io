@@ -259,6 +259,58 @@ body{padding-bottom:72px}
 <section class="blk" id="areas"><div class="wrap"><h2>Áreas</h2><p class="sub">Separação pela árvore da maquete: o pipe rack leva todas as linhas e fluidos; ao sair do rack o desenho muda de arquivo e começa a área. Limite = primeira válvula de bloqueio na entrada da unidade (sem válvula, a flange de limite de fornecimento). Toque numa área para abrir o modelo 3D, o diagrama e os sistemas dela.</p>
 <div class="atools"><button class="f" data-af="" aria-pressed="true">Todas</button><button class="f" data-af="agua" aria-pressed="false"><i style="background:#1f6fd1"></i>Água</button><button class="f" data-af="vapor" aria-pressed="false"><i style="background:#c62828"></i>Vapor e condensado</button><button class="f" data-af="ar" aria-pressed="false"><i style="background:#5b6b7c"></i>Ar comprimido</button><button class="f" data-af="quim" aria-pressed="false"><i style="background:#d4a017"></i>Químicos e CIP</button><button class="f" data-af="oleo" aria-pressed="false"><i style="background:#8a5a2b"></i>Óleo e hexano</button><button class="f" data-af="eflu" aria-pressed="false"><i style="background:#7a4b24"></i>Efluentes e drenos</button><input type="search" id="asearch" placeholder="Buscar área, fluido, TAG ou linha" aria-label="Buscar área"></div>
 <div class="agrid" id="agrid"></div></div></section>
+<!--AREAS-DESMET-->
+<section class="blk" id="adesmet"><div class="wrap"><h2>Frentes DESMET</h2><p class="sub">Os dois prédios da DESMET, com o avanço de cada linha, equipamento, válvula e instrumento no mesmo padrão das utilidades. A lista vem dos relatórios oficiais dos P&amp;IDs da DESMET (Preparação 100409182 rev.003 e Extração 100408973 rev.002); a imagem é da nossa maquete. O avanço destas frentes é guardado no mesmo servidor, mas não entra no percentual das utilidades.</p>
+<div class="dgrid">
+<article class="dcard" data-dk="SPP"><img src="cards/desmet_SPP.jpg" alt="Prédio da Preparação DESMET destacado na maquete" loading="lazy"><div class="dci"><h3>Preparação · DESMET (SPP)</h3><p class="dcn" id="dcn-SPP">carregando…</p><div class="dpb"><span class="avb"><i id="dcb-SPP" style="width:0%"></i></span><b id="dcp-SPP">0%</b></div><div class="acts"><button class="primary" data-dk="SPP" data-dt="av">Avanço</button><button class="ghost" data-dk="SPP" data-dt="comp">Componentes</button></div></div></article>
+<article class="dcard" data-dk="SEP"><img src="cards/desmet_SEP.jpg" alt="Prédio da Extração DESMET destacado na maquete" loading="lazy"><div class="dci"><h3>Extração · DESMET (SEP)</h3><p class="dcn" id="dcn-SEP">carregando…</p><div class="dpb"><span class="avb"><i id="dcb-SEP" style="width:0%"></i></span><b id="dcp-SEP">0%</b></div><div class="acts"><button class="primary" data-dk="SEP" data-dt="av">Avanço</button><button class="ghost" data-dk="SEP" data-dt="comp">Componentes</button></div></div></article>
+</div></div></section>
+<div id="dmodal" hidden><div class="abox" role="dialog" aria-modal="true"><div class="ahead"><span class="code" id="dmcode"></span><b id="dmtit"></b><button id="dmclose">Fechar</button></div>
+<div class="atabs" id="dmtabs"><button data-dt2="av" aria-selected="true">Avanço</button><button data-dt2="comp" aria-selected="false">Componentes</button></div>
+<div id="dmbody" style="padding:14px 16px;overflow:auto;max-height:calc(100vh - 190px)"></div></div></div>
+<style>.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:16px;margin-top:12px}
+.dcard{background:#fff;border:1px solid #d8e0e8;display:flex;flex-direction:column}.dcard img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#eef2f6}
+.dci{padding:12px 14px 14px}.dci h3{margin:0 0 4px}.dcn{margin:0 0 8px;color:#55667a;font-size:13.5px}.dpb{display:flex;align-items:center;gap:10px;margin-bottom:10px}.dpb .avb{flex:1}
+#dmodal{position:fixed;inset:0;z-index:2500;background:rgba(10,20,32,.6);display:flex;align-items:center;justify-content:center;padding:12px}#dmodal[hidden]{display:none}
+#dmodal .abox{background:#fff;width:100%;max-width:1700px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+#dmodal .ahead{display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid #dde3ea}#dmodal .ahead button{margin-left:auto}
+#dmodal .atabs{display:flex;gap:6px;padding:8px 16px;border-bottom:1px solid #dde3ea}#dmodal .atabs button{padding:7px 12px;border:1px solid #cdd8e3;background:#fff;cursor:pointer}
+#dmodal .atabs button[aria-selected=true]{background:#10263f;color:#fff}
+.dfil{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.dfil input,.dfil select{padding:7px 9px;border:1px solid #cdd8e3;font:inherit;min-width:0}.dfil input{flex:1 1 220px}
+.dct{width:100%;border-collapse:collapse;font-size:12.5px}.dct th,.dct td{border-bottom:1px solid #e3e8ee;padding:5px 7px;text-align:left;vertical-align:top}.dct th{background:#f3f6f9;position:sticky;top:0}
+.dct td.pp{white-space:nowrap;font-weight:600}</style>
+<script>
+(function(){
+ const $=q=>document.querySelector(q);const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ let DD=null,cur='SPP',tab='av';
+ async function dados(){if(DD)return DD;DD=await (await fetch('desmet_areas.json')).json();
+  window.__S=window.__S||{};for(const k in DD){const d=DD[k];window.__S[k]={nome:d.nome,ext:true,sd:d.sd,it:d.it,iso:null}}return DD}
+ function resumo(){if(!DD)return;for(const k in DD){const c={};DD[k].it.forEach(r=>c[r[1]]=(c[r[1]]||0)+1);
+  $('#dcn-'+k).textContent=(c['Linha']||0)+' linhas · '+((c['Equipamento']||0)+(c['Bomba']||0))+' equipamentos · '+(c['Válvula']||0)+' válvulas · '+(c['Instrumento']||0)+' instrumentos · '+DD[k].sd.length+' P&IDs';
+  let p=0;try{const m=window.AV&&window.AV.pctTags?window.AV.pctTags(k):{};const v=Object.values(m);p=v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0}catch(e){}
+  $('#dcp-'+k).textContent=p+'%';$('#dcb-'+k).style.width=p+'%'}}
+ dados().then(()=>{resumo();setInterval(resumo,15000)}).catch(()=>{});
+ function comp(){const d=DD[cur];const tipos=['Linha','Equipamento','Bomba','Válvula','Instrumento'];
+  let m={};try{m=window.AV.pctTags(cur)}catch(e){}
+  return '<div class="dfil"><input id="dcq" placeholder="Buscar TAG, serviço, descrição, P&ID…"><select id="dct"><option value="">Todos os tipos</option>'+tipos.map(t=>'<option>'+t+'</option>').join('')+'</select><select id="dcs"><option value="">Todos os P&amp;IDs</option>'+d.sd.map(x=>'<option>'+esc(x[0])+'</option>').join('')+'</select></div><p class="sub" id="dccount" style="margin:0 0 6px"></p>'
+  +'<table class="dct"><thead><tr><th>Tipo</th><th>TAG</th><th>Diâm.</th><th>Serviço</th><th>P&amp;ID</th><th>Spec</th><th>Descrição / de</th><th>Linha / para</th><th>Avanço</th></tr></thead><tbody id="dcb"></tbody></table>'}
+ function filtra(){const d=DD[cur];const q=($('#dcq').value||'').toLowerCase(),t=$('#dct').value,sb=$('#dcs').value;let m={};try{m=window.AV.pctTags(cur)}catch(e){}
+  const L=d.comp.filter(c=>(!t||c[0]===t)&&(!sb||c[4]===sb)&&(!q||c.join(' ').toLowerCase().includes(q)));
+  $('#dccount').textContent=L.length+' de '+d.comp.length+' componentes';
+  $('#dcb').innerHTML=L.slice(0,1500).map(c=>'<tr><td>'+esc(c[0])+'</td><td><b>'+esc(c[1])+'</b></td><td>'+esc(c[2])+'</td><td>'+esc(c[3])+'</td><td>'+esc(c[4])+'</td><td>'+esc(c[5])+'</td><td>'+esc(c[6])+'</td><td>'+esc(c[7])+'</td><td class="pp">'+(c[1] in m?m[c[1]]+'%':'–')+'</td></tr>').join('')+(L.length>1500?'<tr><td colspan="9">… refine a busca para ver o restante</td></tr>':'')}
+ async function mostra(){await dados();const d=DD[cur];$('#dmcode').textContent=cur;$('#dmtit').textContent=d.nome;
+  document.querySelectorAll('#dmtabs [data-dt2]').forEach(b=>b.setAttribute('aria-selected',b.dataset.dt2===tab));
+  const B=$('#dmbody');
+  if(tab==='av'){B.innerHTML=window.AV&&window.AV.panel?window.AV.panel(cur):'<p>Quadro de avanço indisponível.</p>'}
+  else{B.innerHTML=comp();filtra();['#dcq','#dct','#dcs'].forEach(q=>$(q).addEventListener('input',filtra))}}
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-dt]');if(b){cur=b.dataset.dk;tab=b.dataset.dt;$('#dmodal').hidden=false;mostra()}
+  const t=e.target.closest('#dmtabs [data-dt2]');if(t){tab=t.dataset.dt2;mostra()}});
+ document.addEventListener('change',e=>{if(!e.target.closest('#dmodal select[data-av]'))return;
+  setTimeout(()=>{const B=$('#dmbody');const op=[...B.querySelectorAll('details')].map(d=>d.open),sc=B.scrollTop;
+   B.innerHTML=window.AV.panel(cur);B.querySelectorAll('details').forEach((d,i)=>{if(op[i]!=null)d.open=op[i]});B.scrollTop=sc;resumo()},50)});
+ $('#dmclose').onclick=()=>{$('#dmodal').hidden=true;$('#dmbody').innerHTML='';resumo()};
+})();
+</script>
 <!--LIMITE-BATERIA-->
 <section class="blk" id="limites"><div class="wrap"><h2>Limite de bateria com a DESMET</h2><p class="sub">Onde termina o nosso escopo e começa o da DESMET (Fábrica 5). Cada ponto foi tirado do documento de limite de bateria da DESMET e conferido com o nosso fluxograma e com a maquete 3D, no ponto exato onde a nossa linha termina.</p>
 <div class="avsec"><button type="button" class="avbtn pri" data-lb="EXTR">Limite de bateria · Extração</button><button type="button" class="avbtn pri" data-lb="PREP">Limite de bateria · Preparação</button></div>
@@ -578,7 +630,7 @@ function expMarco(iso){if(!iso)return null;var t=0;for(var i=0;i<7;i++)t+=exp(is
 function subExp(sy,sd){return expMarco(subMarco(sy,sd))}
 function sysExp(sy){var t=0,n=0;sysSubs(sy).forEach(function(sd){var e=subExp(sy,sd);if(e!=null){t+=e;n++}});return n?Math.round(t/n):null}
 function status(a,e){if(e==null)return['Sem data','s0'];if(a>=100)return['Concluído','ok'];if(a>=e-5)return['No prazo','ok'];if(a>=e-15)return['Atenção','at'];return['Atrasado','ro']}
-function sysIds(){return Object.keys(S())}
+function sysIds(){return Object.keys(S()).filter(function(k){return !S()[k].ext})}
 function overall(){var l=[];sysIds().forEach(function(s){l.push(sysPct(s))});return avg(l)}
 function bar(p){return '<span class="avb"><i style="width:'+p+'%"></i></span>'}
 function badge(st){return '<span class="avs '+st[1]+'">'+st[0]+'</span>'}
