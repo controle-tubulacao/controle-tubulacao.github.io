@@ -120,6 +120,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const q = new URLSearchParams(location.search);
 const AREA = q.get('area');                   // ?area=ETA abre a area, nao o sistema
@@ -179,7 +180,16 @@ ctl.screenSpacePanning = false; ctl.maxPolarAngle = Math.PI*0.495;
 
 const ld = new GLTFLoader();
 ld.setMeshoptDecoder(MeshoptDecoder);
-const carrega = u => new Promise((ok,err)=>ld.load(u, g=>ok(g), undefined, err));
+// tubos redondos: a maquete vem sem normais; normais suavizadas com quebra em 35 graus
+// deixam o tubo cilindrico e mantem a aresta viva de flange, curva e equipamento.
+function suaviza(root){
+  root.traverse(o => { if (!o.isMesh || !o.geometry || o.userData.suave) return;
+    try { const g = o.geometry.attributes.position.count < 600000 ? toCreasedNormals(o.geometry, 0.61) : null;
+          if (g){ o.geometry = g; o.userData.suave = true;
+            const ms = Array.isArray(o.material) ? o.material : [o.material];
+            ms.forEach(m => { if (m){ m.flatShading = false; m.needsUpdate = true; } }); } } catch (e) {} });
+}
+const carrega = u => new Promise((ok,err)=>ld.load(u, g=>{ if (!/planta/.test(u)) suaviza(g.scene); ok(g); }, undefined, err));
 
 let gPlanta = null, gSis = null, home = null, plano = null;
 let planos = {};                               // area: sigla -> plano do sistema
@@ -715,11 +725,19 @@ async function mostraLimites(k){
   const minhas = new Set(P.filter(p => p.nossa).map(p => kz(p.nossa.replace(/^[\d\/ ]+"-/, ''))));
   const alias = {'ODG240ET5':'ODG103ET5','SD4ET17':'SD4ET5','ACI4ET16':'ACC4ET16','AC32ET86':'AC32ET5','AA28ET10':'AA28ET4'};
   for (const m of [...minhas]) if (alias[m]) minhas.add(alias[m]);
-  for (const pc of pecas){ if (pc.cls === 'equip') continue;
-    const on = minhas.has(kz(pc.tag));
-    pc.mesh.traverse(o => { if (o.isMesh && o.material){ o.material = o.material.clone();
-      if (!on){ o.material.transparent = true; o.material.opacity = 0.25; o.material.depthWrite = false; }
-      else if (o.material.emissive){ o.material.emissive = new THREE.Color(o.material.color).multiplyScalar(0.25); } } }); }
+  // as linhas da area saem; entram so as nossas linhas que chegam no limite, tiradas direto da maquete
+  for (const pc of pecas) if (pc.cls !== 'equip') pc.mesh.visible = false;
+  const FAM = {VP:'vapor',CD:'vapor',ODG:'infl',AA:'agua',AI:'agua',AP:'agua',AC:'ar',ACC:'ar',SD:'quim'};
+  const sisN = new Set(P.filter(p => p.nossa).map(p => p.nossa.replace(/^[\d\/ ]+"-/, '').split('-')[0]).map(x => x === 'ACI' ? 'ACC' : x));
+  for (const sy of sisN){
+    let g; try { g = await carrega(sy + '.wasm'); } catch (e) { continue; }
+    const cor = FAMCOR[FAM[sy]] ?? FAMCOR.quim;
+    const add = [];
+    g.scene.traverse(o => { if (!o.isMesh) return; const t = doNo(o).tag || ''; if (!minhas.has(kz(t))) return; add.push(o); });
+    for (const o of add){ o.updateWorldMatrix(true, false);
+      const m = new THREE.Mesh(o.geometry, new THREE.MeshStandardMaterial({color:cor, roughness:0.45, metalness:0.15, emissive:new THREE.Color(cor).multiplyScalar(0.12)}));
+      m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); sc.add(m); }
+  }
   // marcador: bolinha com borda branca, sempre por cima
   const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 64; const g = cv2.getContext('2d');
   g.beginPath(); g.arc(32, 32, 26, 0, 7); g.fillStyle = '#e2232a'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#fff'; g.stroke();
