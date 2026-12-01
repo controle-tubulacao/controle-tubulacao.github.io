@@ -75,6 +75,7 @@ body.thumb #rots,body.thumb #chips{display:none!important}
 
 <div class="barra">
   <div class="tit"><b id="sg">—</b><span id="nm"></span></div>
+  <select id="farea" title="Escolher a área" hidden></select>
   <select id="fsub" title="Subsistema"><option value="">todos os subsistemas</option></select>
   <button id="bmodo" title="Alternar a cor da tubulação">cor do fluido</button>
   <button id="bplanta" title="Planta em volta">planta: fantasma</button>
@@ -779,6 +780,16 @@ async function carregaArea(){
   montaFiltro();
   aplicaPlanta();
   try { montaArea(chave, linhas, areas); } catch (e) { console.error(e); }
+  // seletor de area (igual a Be8): troca a area sem sair da maquete
+  try {
+    const meta = await lerJ('areas_meta.json'), fa = document.getElementById('farea');
+    fa.innerHTML = meta.map(a => '<option value="' + a.t + '"' + (norm(a.t) === norm(chave) ? ' selected' : '') + '>'
+      + a.n + ' · ' + a.t + '</option>').join('');
+    fa.hidden = false;
+    fa.onchange = () => { const a = meta.find(x => x.t === fa.value); if (!a) return;
+      const u = new URLSearchParams(location.search); u.set('area', a.t); u.set('cor', a.cor); u.set('num', a.n);
+      location.search = u.toString(); };
+  } catch (e) {}
   // area sem nenhuma peca com geometria: mostra a planta inteira e avisa
   if (FP) enquadraCaixa(FP, 0.62, 1.25);
   else enquadra(pecas.length ? pecas.map(p => p.mesh) : (gPlanta ? [gPlanta] : []));
