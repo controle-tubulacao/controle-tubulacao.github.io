@@ -35,7 +35,7 @@
   {
    "area": "PREP",
    "pos": "01",
-   "tie": "—",
+   "tie": "T703",
    "desmet": "SAC-10\"-C2AARSN-L70845-EH0",
    "desc": "Vapor 9,5 barg saturado seco",
    "pid": "100409181",
@@ -53,7 +53,7 @@
   {
    "area": "PREP",
    "pos": "02",
-   "tie": "—",
+   "tie": "T707",
    "desmet": "WDS-1 1/2\"-C2AAEWN-L70958-C00",
    "desc": "Água de alimentação de caldeira",
    "pid": "100409181",
@@ -71,7 +71,7 @@
   {
    "area": "PREP",
    "pos": "03",
-   "tie": "—",
+   "tie": "T705",
    "desmet": "ACI-3\"-S1AANGN-L70856-C00",
    "desc": "Ar comprimido 6 barg",
    "pid": "100409181",
@@ -89,7 +89,7 @@
   {
    "area": "PREP",
    "pos": "04",
-   "tie": "—",
+   "tie": "T710",
    "desmet": "ACS-2\"-S1AANGN-L70857-C00",
    "desc": "Ar comprimido 6 barg",
    "pid": "100409181",
@@ -103,14 +103,14 @@
   {
    "area": "PREP",
    "pos": "05",
-   "tie": "—",
+   "tie": "T702",
    "desmet": "WDS-3\"-C2AAEWN-L70829-DH0",
    "desc": "Retorno de condensado à casa de caldeiras",
    "pid": "100409181",
    "nossa": "4\"-CD-181-ET.04",
    "flux": "CD-181-ET.04 (Fábrica 5 Preparação) · UT.00.701/411",
    "status": "confere",
-   "obs": "Nosso trecho termina em 4\"; a DESMET entrega 3\"",
+   "obs": "Tie-in T702 da DESMET é 4\", igual ao nosso trecho (a linha da DESMET reduz para 3\" depois do tie-in)",
    "ponto": [
     -451.59,
     191.96,
