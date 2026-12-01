@@ -184,7 +184,7 @@ ld.setMeshoptDecoder(MeshoptDecoder);
 // deixam o tubo cilindrico e mantem a aresta viva de flange, curva e equipamento.
 function suaviza(root){
   root.traverse(o => { if (!o.isMesh || !o.geometry || o.userData.suave) return;
-    try { const g = o.geometry.attributes.position.count < 600000 ? toCreasedNormals(o.geometry, 0.61) : null;
+    try { const g = o.geometry.attributes.position.count < 600000 ? toCreasedNormals(o.geometry, 1.25) : null;
           if (g){ o.geometry = g; o.userData.suave = true;
             const ms = Array.isArray(o.material) ? o.material : [o.material];
             ms.forEach(m => { if (m){ m.flatShading = false; m.needsUpdate = true; } }); } } catch (e) {} });
