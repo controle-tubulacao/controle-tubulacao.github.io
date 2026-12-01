@@ -48,7 +48,8 @@
     191.97,
     -12.98
    ],
-   "tipo": "curva"
+   "tipo": "curva",
+   "lado_desmet": "Na linha: válvula globo 10\" R70735 (bloqueio). Sem retenção. PSV-SAC/P-1 no manifold de vapor L70836 (P&ID 100409181), fornecimento CLIENTE"
   },
   {
    "area": "PREP",
@@ -66,7 +67,8 @@
     191.91,
     -12.93
    ],
-   "tipo": "ponta de tubo (sem flange)"
+   "tipo": "ponta de tubo (sem flange)",
+   "lado_desmet": "Retenção 1 1/2\" R70906 + esfera R70903/R70907"
   },
   {
    "area": "PREP",
@@ -84,7 +86,8 @@
     191.36,
     -13.08
    ],
-   "tipo": "ponta da linha (conferir flange)"
+   "tipo": "ponta da linha (conferir flange)",
+   "lado_desmet": "Borboleta 3\" R70746. Sem retenção nem PSV"
   },
   {
    "area": "PREP",
@@ -98,7 +101,8 @@
    "status": "sem linha nossa",
    "obs": "Nenhuma linha nossa chega neste ponto na maquete nem no fluxograma",
    "ponto": null,
-   "tipo": ""
+   "tipo": "",
+   "lado_desmet": "Borboleta 2\" R70816. Sem retenção nem PSV"
   },
   {
    "area": "PREP",
@@ -116,7 +120,8 @@
     191.96,
     -12.92
    ],
-   "tipo": "flange"
+   "tipo": "flange",
+   "lado_desmet": "Retenção 3\" R70729 + borboleta R70728"
   },
   {
    "area": "EXTR",
@@ -134,7 +139,8 @@
     108.78,
     -9.59
    ],
-   "tipo": "flange"
+   "tipo": "flange",
+   "lado_desmet": "Na linha: borboleta 12\" R51130 (bloqueio). Sem retenção. Em seguida: PRV-SAC/E-1 12\" (L50934) e PSV-SAC/E-1 (L50863), fornecimento CLIENTE; PRV-SAC/E-2 4\" e PSV-SAC/E-2 6\""
   },
   {
    "area": "EXTR",
@@ -152,7 +158,8 @@
     109.01,
     -9.54
    ],
-   "tipo": "flange"
+   "tipo": "flange",
+   "lado_desmet": "Borboleta 6\" R50428. Retenção 6\" R50416 na descarga (L50369)"
   },
   {
    "area": "EXTR",
@@ -166,7 +173,8 @@
    "status": "sem linha nossa",
    "obs": "Não há linha nossa neste ponto",
    "ponto": null,
-   "tipo": ""
+   "tipo": "",
+   "lado_desmet": "Esfera 2\" R50184"
   },
   {
    "area": "EXTR",
@@ -180,7 +188,8 @@
    "status": "sem linha nossa",
    "obs": "Não há linha nossa neste ponto",
    "ponto": null,
-   "tipo": ""
+   "tipo": "",
+   "lado_desmet": "Esfera 1\" R50177"
   },
   {
    "area": "EXTR",
@@ -198,7 +207,8 @@
     109.81,
     -9.72
    ],
-   "tipo": "ponta de tubo (sem flange)"
+   "tipo": "ponta de tubo (sem flange)",
+   "lado_desmet": "Sem válvula na linha; PSV-P534NA1/NA2 nas bombas do 534NA"
   },
   {
    "area": "EXTR",
@@ -212,7 +222,8 @@
    "status": "sem linha nossa",
    "obs": "Não há linha nossa neste ponto",
    "ponto": null,
-   "tipo": ""
+   "tipo": "",
+   "lado_desmet": "Sem válvula na linha; PSV-P534AC na bomba do 534AC"
   },
   {
    "area": "EXTR",
@@ -230,7 +241,8 @@
     110.1,
     -9.74
    ],
-   "tipo": "ponta de tubo (sem flange)"
+   "tipo": "ponta de tubo (sem flange)",
+   "lado_desmet": "Esfera 1/2\" R50913"
   },
   {
    "area": "EXTR",
@@ -248,7 +260,8 @@
     109.86,
     -9.72
    ],
-   "tipo": "ponta de tubo (sem flange)"
+   "tipo": "ponta de tubo (sem flange)",
+   "lado_desmet": "Só manômetro (R51001). Sem retenção nem PSV"
   },
   {
    "area": "EXTR",
@@ -266,7 +279,8 @@
     110.29,
     -9.6
    ],
-   "tipo": "flange"
+   "tipo": "flange",
+   "lado_desmet": "Borboleta 2\" R51075. Sem retenção"
   },
   {
    "area": "EXTR",
@@ -284,7 +298,8 @@
     110.48,
     -9.74
    ],
-   "tipo": "ponta de tubo (sem flange)"
+   "tipo": "ponta de tubo (sem flange)",
+   "lado_desmet": "Sem válvula na linha"
   },
   {
    "area": "EXTR",
@@ -298,7 +313,8 @@
    "status": "sem linha nossa",
    "obs": "Só uma linha AA chega no rack (AA-079, ligada à posição 9)",
    "ponto": null,
-   "tipo": ""
+   "tipo": "",
+   "lado_desmet": "Sem válvula na linha"
   },
   {
    "area": "EXTR",
@@ -316,7 +332,8 @@
     110.55,
     -9.72
    ],
-   "tipo": "flange"
+   "tipo": "flange",
+   "lado_desmet": "Sem válvula na linha"
   },
   {
    "area": "EXTR",
@@ -334,7 +351,8 @@
     110.9,
     -9.56
    ],
-   "tipo": "flange"
+   "tipo": "flange",
+   "lado_desmet": "Retenção 4\" R51049 + borboletas R51050/R51051 + LCV-46ATM-1"
   },
   {
    "area": "EXTR",
@@ -348,7 +366,8 @@
    "status": "sem linha nossa",
    "obs": "Não há sistema de nitrogênio no nosso escopo",
    "ponto": null,
-   "tipo": ""
+   "tipo": "",
+   "lado_desmet": "Sem válvula na linha"
   }
  ]
 }

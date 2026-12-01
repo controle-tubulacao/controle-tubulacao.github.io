@@ -339,8 +339,8 @@ body{padding-bottom:72px}
  function tabela(d){const M=d.meta[cur];const P=d.pontos.filter(p=>p.area===cur);
   const cls={'confere':'ok','verificar':'ver','sem linha nossa':'sem'};
   return '<p class="sub" style="margin:0 0 4px"><b>Documento DESMET:</b> '+esc(M.doc)+'</p><p class="sub" style="margin:0 0 12px"><b>Onde:</b> '+esc(M.onde)+'</p>'
-  +'<table class="lbt"><thead><tr><th>Pos.</th><th>Tie-in</th><th>Linha DESMET</th><th>Serviço</th><th>P&amp;ID DESMET</th><th>Nossa linha na maquete</th><th>Ponto exato no 3D</th><th>Nosso fluxograma</th><th>Situação</th><th>Observação</th></tr></thead><tbody>'
-  +P.map(p=>'<tr><td>'+esc(p.pos)+'</td><td>'+esc(p.tie)+'</td><td><code>'+esc(p.desmet)+'</code></td><td>'+esc(p.desc)+'</td><td>'+esc(p.pid)+'</td><td><code>'+esc(p.nossa||'—')+'</code></td><td>'+esc(p.tipo||'—')+'</td><td>'+esc(p.flux)+'</td><td><span class="lbs '+cls[p.status]+'">'+esc(p.status)+'</span></td><td>'+esc(p.obs)+'</td></tr>').join('')+'</tbody></table>'}
+  +'<table class="lbt"><thead><tr><th>Pos.</th><th>Tie-in</th><th>Linha DESMET</th><th>Serviço</th><th>P&amp;ID DESMET</th><th>Nossa linha na maquete</th><th>Ponto exato no 3D</th><th>Nosso fluxograma</th><th>Lado DESMET: retenção / PSV</th><th>Situação</th><th>Observação</th></tr></thead><tbody>'
+  +P.map(p=>'<tr><td>'+esc(p.pos)+'</td><td>'+esc(p.tie)+'</td><td><code>'+esc(p.desmet)+'</code></td><td>'+esc(p.desc)+'</td><td>'+esc(p.pid)+'</td><td><code>'+esc(p.nossa||'—')+'</code></td><td>'+esc(p.tipo||'—')+'</td><td>'+esc(p.flux)+'</td><td>'+esc(p.lado_desmet||'')+'</td><td><span class="lbs '+cls[p.status]+'">'+esc(p.status)+'</span></td><td>'+esc(p.obs)+'</td></tr>').join('')+'</tbody></table>'}
  async function mostra(){const d=await dados();$('#lbtit').textContent='Limite de bateria · '+d.meta[cur].nome;
   document.querySelectorAll('#lbtabs [data-lt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.lt===tab));
   const B=$('#lbbody');
