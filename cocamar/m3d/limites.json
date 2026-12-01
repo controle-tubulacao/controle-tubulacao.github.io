@@ -80,11 +80,11 @@
    "status": "confere",
    "obs": "",
    "ponto": [
-    -451.4,
-    192.95,
-    -15.45
+    -451.44,
+    191.36,
+    -13.08
    ],
-   "tipo": "ponta de tubo (sem flange)"
+   "tipo": "ponta da linha (conferir flange)"
   },
   {
    "area": "PREP",

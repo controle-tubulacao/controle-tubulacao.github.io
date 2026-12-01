@@ -64,6 +64,15 @@ optgroup{font-weight:650}
 #chips button[aria-pressed=false]{opacity:.45}
 #chips .lb{font-size:12.5px;color:var(--fraco);align-self:center;font-weight:600}
 body.thumb #rots,body.thumb #chips{display:none!important}
+#rots div.num{transform:translate(-50%,-50%) translate(0,-20px);min-width:22px;height:22px;padding:0 5px;border-radius:11px;font:700 12px/22px system-ui;text-align:center;color:#fff;border:2px solid #fff;box-shadow:0 1px 3px #0005}
+body.lb #chips,body.lb .rodape{display:none!important}
+#lbpn{position:fixed;right:8px;top:58px;bottom:8px;width:330px;z-index:6;background:#fffffff2;border:1px solid #d5dde5;padding:12px 12px 10px;overflow:auto;font:13px/1.35 system-ui,sans-serif;color:#1d2b38}
+#lbpn>b{display:block;font-size:15px}#lbpn>small{display:block;color:#5b6b7a;margin:2px 0 8px}
+#lbpn ol{list-style:none;margin:0;padding:0}#lbpn li{display:flex;gap:8px;padding:5px 0;border-top:1px solid #edf1f5}
+#lbpn li i{flex:none;min-width:22px;height:22px;border-radius:11px;color:#fff;font:700 12px/22px system-ui;text-align:center;font-style:normal}
+#lbpn li em{display:block;font-style:normal;color:#6b7c8d;font-size:11.5px}#lbpn code{font-size:12.5px}
+#lbpn .lg{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:12px}#lbpn .lg i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:4px}
+@media (max-width:760px){#lbpn{top:auto;left:8px;right:8px;width:auto;height:38%}}
 .dica{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:56px;
   color:var(--fraco);font-size:12px;background:#ffffffcc;border-radius:999px;padding:4px 12px}
 </style>
@@ -698,15 +707,38 @@ function montaArea(chave, linhas, areas){
 async function mostraLimites(k){
   const L = await (await fetch('limites.json', {cache:'no-store'})).json(), M = L.meta[k]; if (!M) return;
   document.getElementById('rots').innerHTML = ''; ROT.length = 0;
-  const mat = new THREE.PointsMaterial({color:0xe2232a, size:14, sizeAttenuation:false, depthTest:false});
-  let i = 0;
-  for (const p of L.pontos) if (p.area === k && p.ponto){
+  document.body.classList.add('lb');
+  const P = L.pontos.filter(p => p.area === k);
+  const cor = {'confere':'#1d8a43','verificar':'#d98a00','sem linha nossa':'#7a8794'};
+  // linhas nossas que chegam no limite em destaque; o resto da area fica discreto
+  const kz = x => norm(x).replace(/[^A-Z0-9]/g, '').replace(/(^|[^0-9])0+(?=[0-9])/g, '$1');
+  const minhas = new Set(P.filter(p => p.nossa).map(p => kz(p.nossa.replace(/^[\d\/ ]+"-/, ''))));
+  const alias = {'ODG240ET5':'ODG103ET5','SD4ET17':'SD4ET5','ACI4ET16':'ACC4ET16','AC32ET86':'AC32ET5','AA28ET10':'AA28ET4'};
+  for (const m of [...minhas]) if (alias[m]) minhas.add(alias[m]);
+  for (const pc of pecas){ if (pc.cls === 'equip') continue;
+    const on = minhas.has(kz(pc.tag));
+    pc.mesh.traverse(o => { if (o.isMesh && o.material){ o.material = o.material.clone();
+      if (!on){ o.material.transparent = true; o.material.opacity = 0.25; o.material.depthWrite = false; }
+      else if (o.material.emissive){ o.material.emissive = new THREE.Color(o.material.color).multiplyScalar(0.25); } } }); }
+  // marcador: bolinha com borda branca, sempre por cima
+  const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 64; const g = cv2.getContext('2d');
+  g.beginPath(); g.arc(32, 32, 26, 0, 7); g.fillStyle = '#e2232a'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#fff'; g.stroke();
+  const tex = new THREE.CanvasTexture(cv2);
+  for (const p of P){ if (!p.ponto) continue;
     const v = new THREE.Vector3(p.ponto[0], p.ponto[2], -p.ponto[1]);
-    const m = new THREE.Points(new THREE.BufferGeometry().setFromPoints([v]), mat); m.renderOrder = 9; sc.add(m);
-    rotulo(p.pos + ' · ' + p.nossa + (p.tipo ? ' · ' + p.tipo : ''), v.clone().add(new THREE.Vector3(0, 0.35 + (i++ % 6) * 0.32, 0)), 'sai');
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest:false, sizeAttenuation:false}));
+    sp.scale.set(0.016, 0.016, 1); sp.position.copy(v); sp.renderOrder = 20; sc.add(sp);
+    const d = rotulo(p.pos, v, 'num'); d.style.background = cor[p.status] || '#e2232a'; d.title = p.nossa + ' · ' + p.status;
   }
+  // painel lateral com a lista numerada (os numeros batem com os do 3D e com o documento da DESMET)
+  const pn = document.createElement('div'); pn.id = 'lbpn';
+  pn.innerHTML = '<b>' + M.nome + '</b><small>' + M.onde + '</small><ol>' + P.map(p =>
+    '<li><i style="background:' + (cor[p.status] || '#e2232a') + '">' + p.pos + '</i><span><code>' + (p.nossa || '—') + '</code>'
+    + (p.tipo ? ' · ' + p.tipo : '') + '<em>' + p.desmet + '</em></span></li>').join('') + '</ol>'
+    + '<div class="lg"><span><i style="background:#1d8a43"></i>confere</span><span><i style="background:#d98a00"></i>verificar</span><span><i style="background:#7a8794"></i>sem linha nossa</span></div>';
+  document.body.appendChild(pn);
   tamanho();
-  const t = new THREE.Vector3(...M.alvo), d = new THREE.Vector3(...M.dir);
+  const t = new THREE.Vector3(...M.alvo), d = new THREE.Vector3(...M.dir).multiplyScalar(0.8);
   cam.near = 0.05; cam.position.copy(t).add(d); ctl.target.copy(t); cam.updateProjectionMatrix(); ctl.update();
   document.getElementById('sg').textContent = 'Limite de bateria';
   document.getElementById('nm').textContent = M.nome;
