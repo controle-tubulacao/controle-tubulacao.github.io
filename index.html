@@ -1619,8 +1619,8 @@ async function loadArea(a){
    for(const ch of a.ch){const [nv,ni]=ch;const F32=ch[8]===1;const lo=ch.length>2?ch.slice(2,5):a.lo,sc=ch.length>2?ch.slice(5,8):a.sc,ox=F32?lo[0]:lo[0]+32500*sc[0],oy=F32?lo[1]:lo[1]+32500*sc[1],oz=F32?lo[2]:lo[2]+32500*sc[2];const pos=F32?new Float32Array(buf,off2,nv*3):new Int16Array(buf,off2,nv*3);off2=al(off2+nv*(F32?12:6));if(a.nrm)off2=al(off2+nv*3);const el=a.e32?new Uint32Array(buf,off2,nv):new Uint16Array(buf,off2,nv);off2=al(off2+nv*(a.e32?4:2));off2=al(off2+ni*2);
      for(let v=0;v<nv;v++){const e=el[v]*3,x=pos[v*3]*sc[0]+ox,y=pos[v*3+1]*sc[1]+oy,z=pos[v*3+2]*sc[2]+oz;
        if(x<mn[e])mn[e]=x;if(x>mx[e])mx[e]=x;if(y<mn[e+1])mn[e+1]=y;if(y>mx[e+1])mx[e+1]=y;if(z<mn[e+2])mn[e+2]=z;if(z>mx[e+2])mx[e+2]=z}}
-   a.cx=new Float32Array(n);a.cy=new Float32Array(n);a.cz=new Float32Array(n);a.ex=new Float32Array(n);a.hx=new Float32Array(n);a.hy=new Float32Array(n);
-   for(let i=0;i<n;i++){const e=i*3;if(mn[e]>mx[e])continue;a.cx[i]=(mn[e]+mx[e])/2;a.cy[i]=(mn[e+1]+mx[e+1])/2;a.cz[i]=(mn[e+2]+mx[e+2])/2;a.ex[i]=Math.max(mx[e]-mn[e],mx[e+1]-mn[e+1],mx[e+2]-mn[e+2]);a.hx[i]=(mx[e]-mn[e])/2;a.hy[i]=(mx[e+1]-mn[e+1])/2}}
+   a.cx=new Float32Array(n);a.cy=new Float32Array(n);a.cz=new Float32Array(n);a.ex=new Float32Array(n);a.hx=new Float32Array(n);a.hy=new Float32Array(n);a.hz=new Float32Array(n);
+   for(let i=0;i<n;i++){const e=i*3;if(mn[e]>mx[e])continue;a.cx[i]=(mn[e]+mx[e])/2;a.cy[i]=(mn[e+1]+mx[e+1])/2;a.cz[i]=(mn[e+2]+mx[e+2])/2;a.ex[i]=Math.max(mx[e]-mn[e],mx[e+1]-mn[e+1],mx[e+2]-mn[e+2]);a.hx[i]=(mx[e]-mn[e])/2;a.hy[i]=(mx[e+1]-mn[e+1])/2;a.hz[i]=(mx[e+2]-mn[e+2])/2}}
   refinaLN(a);
   a.ctl=new Uint8Array(n);
   a.loaded=true;writeState(a);
@@ -2320,10 +2320,20 @@ function lineState(f,l,s,cf){const v=[f,l,s].filter(x=>x!=null);
 const rackOfSheet=sn=>{const m=sn.match(/PIPE\s*RACK\s*0?(\d+)/i)||sn.match(/^ETAPA\s+PR\s*0?(\d+)/i);if(m)return 'PR'+m[1].padStart(2,'0');if(/ETAPA\s+CR\s*0?2/i.test(sn))return 'CR02';return null};
 const kindOf=sn=>/^ISBL/.test(sn)?'I':rackOfSheet(sn)?'R':/UTILIDADES/i.test(sn)?'A':/PIPE\s*WAY|^PW\b/i.test(sn)?'W':'O';
 let RFOOT=null;// pegada (células de 2 m) da estrutura de cada pipe rack, de todas as áreas
+// Para cada célula de 2 m guarda, por rack, a faixa de altura da sua estrutura. Onde dois racks
+// se cruzam (pipe rack 8 com o CR02, por exemplo) a célula pertence aos dois, e sem a altura a
+// tubulação de um pegava o avanço do outro - o avanço é por rack, nunca compartilhado.
 function buildFoot(){RFOOT=new Map();A.forEach(a=>{if(!a.loaded)return;const ce=CATS.indexOf('EST');for(let i=0;i<a.n;i++){if(a.cat[i]!==ce)continue;const g=a.g[a.grp[i]];if(!isRack(g))continue;
   const x0=Math.floor((a.cx[i]-a.hx[i]-1)/2),x1=Math.floor((a.cx[i]+a.hx[i]+1)/2),y0=Math.floor((a.cy[i]-a.hy[i]-1)/2),y1=Math.floor((a.cy[i]+a.hy[i]+1)/2);
-  if((x1-x0)*(y1-y0)>4000)continue;for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=x+','+y;let st=RFOOT.get(k);if(!st)RFOOT.set(k,st=new Set());st.add(g)}}})}
+  if((x1-x0)*(y1-y0)>4000)continue;const hz=a.hz?a.hz[i]:0,z0=a.cz[i]-hz,z1=a.cz[i]+hz;
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=x+','+y;let st=RFOOT.get(k);if(!st)RFOOT.set(k,st=new Map());
+    const f=st.get(g);if(!f)st.set(g,[z0,z1]);else{if(z0<f[0])f[0]=z0;if(z1>f[1])f[1]=z1}}}})}
 function racksAt(x,y){return RFOOT.get(Math.floor(x/2)+','+Math.floor(y/2))}
+// entre os racks que cobrem a célula, o que está na altura da peça (a tubulação assenta sobre a
+// estrutura, então uma folga para cima conta menos que uma para baixo)
+function rackPorAltura(st,z,tem){let melhor=null,bd=1e18;
+  st.forEach((f,g)=>{if(!tem(g))return;const d=z<f[0]?(f[0]-z)*1.6:(z>f[1]?z-f[1]:0);if(d<bd){bd=d;melhor=g}});
+  return melhor}
 function paintRun(els,f,l,s,cf){if(!els.length)return;const st=lineState(f,l,s,cf);els.forEach(([a,i])=>{a.ctl[i]=st})}
 function aggR(rs,blank0){let Wf=0,Wl=0,Ws=0,F=0,Lq=0,Sq=0,Wc=0,Cq=0;const any=rs.some(r=>r[6]!=null||r[7]!=null||r[8]!=null);rs.forEach(r=>{const w=Math.max(1e-6,r[4]||r[5]||1);
   const part=r[6]!=null||r[7]!=null||r[8]!=null,z=part||(blank0&&any);const a=r[6]!=null?r[6]:z?0:null,b=r[7]!=null?r[7]:z?0:null,c=r[8]!=null?r[8]:z?0:null;
@@ -2378,9 +2388,13 @@ function applyCtl(c){CTL=c;window.__lastCtl=c;window.__A=A;window.__LN=LN;window
       rs.forEach(r=>{const kd=kindOf(r[0]);if(kd==='R'){const rk=rackOfSheet(r[0]);if(!rackRows.has(rk))rackRows.set(rk,[]);rackRows.get(rk).push(r)}
         else if(kd==='W'&&/CALD/i.test(r[0]))pwcRows.push(r);else if(kd==='W'&&/ETAL|ETANOL/i.test(r[0]))pweRows.push(r);else if((kd==='A'||kd==='I')&&r[9]){if(!areaRows.has(r[9]))areaRows.set(r[9],[]);areaRows.get(r[9]).push(r)}else pwRows.push(r)});
       const segR=new Map(),segA=new Map(),segW=[],segC=[],segE=[];let segCt=null;
-      els.forEach(e=>{const [a,i]=e;const g=a.g[a.grp[i]];let rk=null;
-        if(rackRows.size){if(rackRows.has(g))rk=g;else if(!isRack(g)){const st=racksAt(a.cx[i],a.cy[i]);if(st)for(const x of st)if(rackRows.has(x)){rk=x;break}}}
+      els.forEach(e=>{const [a,i]=e;const g=a.g[a.grp[i]];const emRack=isRack(g);let rk=null;
+        if(rackRows.size){if(rackRows.has(g))rk=g;
+          else if(!emRack){const st=racksAt(a.cx[i],a.cy[i]);if(st)rk=rackPorAltura(st,a.cz[i],x=>rackRows.has(x))}}
         if(rk){if(!segR.has(rk))segR.set(rk,[]);segR.get(rk).push(e);return}
+        // peça dentro de um pipe rack cuja linha não tem lançamento naquele rack: fica sem cor.
+        // O avanço é por rack - não pode vir da área nem de um rack vizinho.
+        if(emRack)return;
         if(pwcRows.length&&!isRack(g)&&inPWC(a.cx[i],a.cy[i])){segC.push(e);return}
         if(pweRows.length&&!isRack(g)&&inPWE(a.cx[i],a.cy[i])){segE.push(e);return}
         if(areaRows.has(a.c)){if(!segA.has(a.c))segA.set(a.c,[]);segA.get(a.c).push(e);return}
@@ -2395,8 +2409,16 @@ function applyCtl(c){CTL=c;window.__lastCtl=c;window.__A=A;window.__LN=LN;window
       segR.forEach((ee,rk)=>paintSeg(ee,rackRows.get(rk)));segA.forEach((ee,ac)=>paintSeg(ee,areaRows.get(ac),true));if(segW.length)paintSeg(segW,pwRows);if(segC.length)paintSeg(segC,pwcRows);if(segE.length)paintSeg(segE,pweRows);
       // continuidade: trecho sem linha na planilha da sua área/rack herda o do trecho pintado mais próximo da mesma linha (sem tubo "pela metade")
       const un=els.filter(([a,i])=>!a.ctl[i]),pt=els.filter(([a,i])=>a.ctl[i]);
-      if(un.length&&pt.length&&un.length*pt.length<6e6)un.forEach(([a,i])=>{let bd=1e18,bs=0;pt.forEach(([b,j])=>{const dx=b.cx[j]-a.cx[i],dy=b.cy[j]-a.cy[i],dz=b.cz[j]-a.cz[i],d=dx*dx+dy*dy+dz*dz;if(d<bd){bd=d;bs=b.ctl[j]}});a.ctl[i]=bs})})}
-  if(c){const ti=CATS.indexOf('TUB');A.forEach(a=>{if(!a.loaded)return;for(let i=0;i<a.n;i++){if(a.cat[i]!==ti)continue;const g=a.g[a.grp[i]];if(g==='PR02')a.ctl[i]=3;else if(g==='PR08')a.ctl[i]=3}})}
+      if(un.length&&pt.length&&un.length*pt.length<6e6)un.forEach(([a,i])=>{
+        // trecho dentro de um pipe rack só herda de outro trecho do MESMO rack: o pipe rack 6
+        // não pode pegar o avanço do pipe rack 1 só porque a linha tem a mesma tag
+        const g=a.g[a.grp[i]],noRack=isRack(g);
+        let bd=1e18,bs=0;pt.forEach(([b,j])=>{if(noRack&&b.g[b.grp[j]]!==g)return;
+          const dx=b.cx[j]-a.cx[i],dy=b.cy[j]-a.cy[i],dz=b.cz[j]-a.cz[i],d=dx*dx+dy*dy+dz*dz;if(d<bd){bd=d;bs=b.ctl[j]}});a.ctl[i]=bs})})}
+  // PR02 não tem aba na planilha, então a conclusão dele fica fixa aqui. O PR08 saiu desta regra:
+  // a planilha já o traz 100%, e pintar pelo grupo do modelo dava verde a linha que não tem
+  // lançamento nenhum naquele rack - era o PR08 contaminando o CR02 no cruzamento.
+  if(c){const ti=CATS.indexOf('TUB');A.forEach(a=>{if(!a.loaded)return;for(let i=0;i<a.n;i++){if(a.cat[i]!==ti)continue;if(a.g[a.grp[i]]==='PR02')a.ctl[i]=3}})}
   OVRLN=new Set();if(c&&CTLOVR.length){const to=CATS.indexOf('TUB');CTLOVR.forEach(o=>{
     const k=o.ln?LN.indexOf(o.ln):-1;if(o.ln&&k<1)return;
     A.forEach(a=>{if(!a.loaded||(o.a&&a.c!==o.a))return;
