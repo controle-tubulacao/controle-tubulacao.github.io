@@ -2311,7 +2311,11 @@ function parseIsbl(wb,fname){const rows=[];const names=wb.SheetNames;const hasGL
       rows.push(['ISBL · '+ar[1],tg,null,null,null,Math.round(w*100)/100,f,l,x,ar[0],null,Math.round(w*x*100)/100])}}
   return rows}
 function stOf(f,l,s,t){return t<s?2:1}
-function lineState(f,l,s){const v=[f,l,s].filter(x=>x!=null);if(!v.length)return 1;
+// cf = fração concluída pelo peso ("PESO TUBO CONCL"), usada quando a planilha lançou o
+// avanço só nessa coluna, sem preencher fabricado/lançado/soldado. Sem isso a linha ficava
+// amarela (não iniciada) mesmo tendo avanço - era o caso da caldeira e de outras 7 áreas.
+function lineState(f,l,s,cf){const v=[f,l,s].filter(x=>x!=null);
+  if(!v.length)return cf==null?1:(cf>=.995?3:(cf<=.0005?1:2));
   if(Math.min(...v)>=.995)return 3;if(Math.max(...v)<=.0005)return 1;return 2}
 const rackOfSheet=sn=>{const m=sn.match(/PIPE\s*RACK\s*0?(\d+)/i)||sn.match(/^ETAPA\s+PR\s*0?(\d+)/i);if(m)return 'PR'+m[1].padStart(2,'0');if(/ETAPA\s+CR\s*0?2/i.test(sn))return 'CR02';return null};
 const kindOf=sn=>/^ISBL/.test(sn)?'I':rackOfSheet(sn)?'R':/UTILIDADES/i.test(sn)?'A':/PIPE\s*WAY|^PW\b/i.test(sn)?'W':'O';
@@ -2320,19 +2324,20 @@ function buildFoot(){RFOOT=new Map();A.forEach(a=>{if(!a.loaded)return;const ce=
   const x0=Math.floor((a.cx[i]-a.hx[i]-1)/2),x1=Math.floor((a.cx[i]+a.hx[i]+1)/2),y0=Math.floor((a.cy[i]-a.hy[i]-1)/2),y1=Math.floor((a.cy[i]+a.hy[i]+1)/2);
   if((x1-x0)*(y1-y0)>4000)continue;for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=x+','+y;let st=RFOOT.get(k);if(!st)RFOOT.set(k,st=new Set());st.add(g)}}})}
 function racksAt(x,y){return RFOOT.get(Math.floor(x/2)+','+Math.floor(y/2))}
-function paintRun(els,f,l,s){if(!els.length)return;const st=lineState(f,l,s);els.forEach(([a,i])=>{a.ctl[i]=st})}
-function aggR(rs,blank0){let Wf=0,Wl=0,Ws=0,F=0,Lq=0,Sq=0;const any=rs.some(r=>r[6]!=null||r[7]!=null||r[8]!=null);rs.forEach(r=>{const w=Math.max(1e-6,r[4]||r[5]||1);
+function paintRun(els,f,l,s,cf){if(!els.length)return;const st=lineState(f,l,s,cf);els.forEach(([a,i])=>{a.ctl[i]=st})}
+function aggR(rs,blank0){let Wf=0,Wl=0,Ws=0,F=0,Lq=0,Sq=0,Wc=0,Cq=0;const any=rs.some(r=>r[6]!=null||r[7]!=null||r[8]!=null);rs.forEach(r=>{const w=Math.max(1e-6,r[4]||r[5]||1);
   const part=r[6]!=null||r[7]!=null||r[8]!=null,z=part||(blank0&&any);const a=r[6]!=null?r[6]:z?0:null,b=r[7]!=null?r[7]:z?0:null,c=r[8]!=null?r[8]:z?0:null;
-  if(a!=null){Wf+=w;F+=w*a}if(b!=null){Wl+=w;Lq+=w*b}if(c!=null){Ws+=w;Sq+=w*c}});
-  return [Wf?F/Wf:null,Wl?Lq/Wl:null,Ws?Sq/Ws:null]}
+  if(a!=null){Wf+=w;F+=w*a}if(b!=null){Wl+=w;Lq+=w*b}if(c!=null){Ws+=w;Sq+=w*c}
+  if(r[11]!=null&&r[5]){Wc+=r[5];Cq+=r[11]}});
+  return [Wf?F/Wf:null,Wl?Lq/Wl:null,Ws?Sq/Ws:null,Wc?Cq/Wc:null]}
 // pinta um segmento (linha × rack ou linha × área), separando por elevação quando a planilha tem mais de uma
 function paintSeg(els,rs,b0){if(!els.length)return;
   const ev=[...new Set(rs.map(r=>r[10]).filter(v=>v!=null&&v>50))].sort((x,y)=>x-y);
   const base=rs.filter(r=>r[10]==null||r[10]<=50);
-  if(ev.length<2){const [f,l,s]=aggR(rs,b0);paintRun(els,f,l,s);return}
+  if(ev.length<2){const [f,l,s,cf]=aggR(rs,b0);paintRun(els,f,l,s,cf);return}
   const zs=els.map(([a,i])=>a.cz[i]),z0=Math.min(...zs),z1=Math.max(...zs),e0=ev[0],e1=ev[ev.length-1];
   const parts=ev.map(()=>[]);els.forEach((e,j)=>{const zr=z1>z0?(zs[j]-z0)/(z1-z0):0;let best=0,bd=1e9;ev.forEach((v,q)=>{const d=Math.abs((v-e0)/(e1-e0)-zr);if(d<bd){bd=d;best=q}});parts[best].push(e)});
-  ev.forEach((v,q)=>{if(!parts[q].length)return;let rr=rs.filter(r=>r[10]===v).concat(base);if(!rr.some(r=>r[6]!=null||r[7]!=null||r[8]!=null))rr=rs;const [f,l,s]=aggR(rr,b0);paintRun(parts[q],f,l,s)})}
+  ev.forEach((v,q)=>{if(!parts[q].length)return;let rr=rs.filter(r=>r[10]===v).concat(base);if(!rr.some(r=>r[6]!=null||r[7]!=null||r[8]!=null))rr=rs;const [f,l,s,cf]=aggR(rr,b0);paintRun(parts[q],f,l,s,cf)})}
 // PW Caldeira: trecho das linhas entre o pipe rack 5 e o pipe rack 12 (ao sul do PR06)
 let PWE=null;function inPWE(x,y){if(!PWE){let r=null;A.forEach(a=>a.g.forEach((n,k)=>{if(n!=='CR02')return;const [mn,mx]=a.gb[k];if(!r)r=[mn.slice(),mx.slice()];else for(let q=0;q<3;q++){r[0][q]=Math.min(r[0][q],mn[q]);r[1][q]=Math.max(r[1][q],mx[q])}}));PWE=r||[[1e9,1e9],[1e9,1e9]]}
   return x>PWE[1][0]-1||(y>PWE[1][1]+1&&x>PWE[0][0])}
@@ -2352,7 +2357,8 @@ let OVRLN=new Set();
 function applyCtl(c){CTL=c;window.__lastCtl=c;window.__A=A;window.__LN=LN;window.__PWC=()=>PWC;ctlId=c?c.id:null;CTLLINES=new Set();A.forEach(a=>{if(a.loaded)a.ctl.fill(0)});const semLinha=new Set(),sem3d=new Set();
   const kg=[0,0,0,0],tab=new Map(),LNA=new Map();LNAGG=LNA;
   if(c){if(!RFOOT)buildFoot();const byL=new Map();
-    c.rows.forEach(r=>{const w=r[5]||0,[f,l,s]=[r[6],r[7],r[8]];const pz=f!=null||l!=null||s!=null;kg[lineState(pz&&f==null?0:f,pz?(l!=null?l:0):l,pz?(s!=null?s:0):s)-1]+=w;
+    c.rows.forEach(r=>{const w=r[5]||0,[f,l,s]=[r[6],r[7],r[8]];const pz=f!=null||l!=null||s!=null;
+      kg[lineState(pz&&f==null?0:f,pz?(l!=null?l:0):l,pz?(s!=null?s:0):s,r[11]!=null&&w?r[11]/w:null)-1]+=w;
       const tk=r[0]+(kindOf(r[0])!=='R'&&r[9]?' · '+r[9]:'');const T=tab.get(tk)||tab.set(tk,[0,0,0,0,0]).get(tk);T[0]+=w;T[1]+=w*(f||0);T[2]+=w*(l||0);T[3]+=w*(s||0);T[4]+=(r[11]!=null?r[11]:w*(.3*(f||0)+.3*(l||0)+.4*(s||0)));
       const k=resolveTag(r[1]);if(k<0){semLinha.add(r[1].replace(/^\?/,''));return}if(!byL.has(k))byL.set(k,[]);byL.get(k).push(r);if(r[5]){const la=LNA.get(k)||LNA.set(k,[0,0]).get(k);la[0]+=r[5];la[1]+=(r[11]!=null?r[11]:r[5]*(.3*(f||0)+.3*(l||0)+.4*(s||0)))}});
     // drenos/purgas sem medição herdam a linha-mãe (DRENO1-00015 -> MPS00015)
