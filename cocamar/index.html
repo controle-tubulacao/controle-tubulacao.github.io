@@ -193,6 +193,7 @@ dd{margin:0;font:700 21px var(--hd);font-variant-numeric:tabular-nums}
 .exhd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--rule,#d5dce3)}.exhd b{flex:1;font:700 20px var(--hd,"Bahnschrift",sans-serif);min-width:160px}
 .exp{margin:12px 14px 6px;color:var(--steel,#56687a);font-size:14px}.exopt{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 14px}
 .exb{border:1px solid var(--fg,#13263b);padding:14px 12px;text-align:left;background:var(--surface,#fff);color:inherit;cursor:pointer}.exb:hover{background:var(--soft,#f0f3f6)}.exb b{display:block;font:700 22px var(--hd,"Bahnschrift",sans-serif)}.exb small{color:var(--steel,#56687a);font-size:12.5px}
+.exsel{display:flex;gap:8px;align-items:center;margin:4px 14px 8px;font-weight:600;font-size:14px}.exsel select{flex:1;min-width:0;font:inherit;font-weight:400;padding:7px 8px;border:1px solid var(--rule,#d5dce3);background:var(--surface,#fff);color:inherit;border-radius:0}
 .exst{margin:8px 14px 0;font-size:13px;color:#b3261e;min-height:1em}.exwait{padding:40px 16px;text-align:center;color:var(--steel,#56687a)}
 .expdf{flex:1;width:100%;border:0;background:#525659}
 @media(max-width:520px){.exopt{grid-template-columns:1fr}}
@@ -514,9 +515,10 @@ function alvoPDF(){
  var a=document.getElementById('avlay'),m=document.getElementById('modal');
  if(a&&!a.hidden)return'';
  if(m&&!m.hidden&&window.__cur&&S()[window.__cur])return window.__cur;
+ var dm=document.getElementById('dmodal'),dc=document.getElementById('dmcode');if(dm&&!dm.hidden&&dc&&S()[dc.textContent.trim()])return dc.textContent.trim();
  return''}
 function rotuloPDF(){var b=document.querySelector('#fabs [data-av="pdf"]');if(!b)return;
- var sy=alvoPDF();b.textContent=sy?('PDF '+sy):'PDF';b.title=sy?('Exportar o avanço do sistema '+sy):'Exportar o avanço de todos os sistemas'}
+ var sy=alvoPDF();b.textContent=sy?('PDF '+sy):'PDF';b.title=sy?('Exportar o avanço do sistema '+sy):'Escolha o sistema para o PDF'}
 (function(){var m=document.getElementById('modal');if(!m||!window.MutationObserver)return;
  var ob=new MutationObserver(function(){setTimeout(rotuloPDF,0)});
  ob.observe(m,{attributes:true,attributeFilter:['hidden']});
@@ -603,14 +605,21 @@ function caixa(html){var o=document.getElementById('expov');if(!o){o=document.cr
  o.innerHTML=html;o.hidden=false;document.body.style.overflow='hidden';return o}
 function fechaCaixa(){var o=document.getElementById('expov');if(!o)return;var f=o.querySelector('iframe');if(f&&f.dataset.u)URL.revokeObjectURL(f.dataset.u);o.hidden=true;o.innerHTML='';document.body.style.overflow=''}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){var o=document.getElementById('expov');if(o&&!o.hidden)fechaCaixa()}});
-function abrirSalvar(){var only=alvoPDF(),alvo=only?('o sistema '+only):'todos os sistemas';
+function selSis(atual){var ks=Object.keys(S());
+ return '<label class="exsel">Sistema <select id="exsis">'+(atual?'':'<option value="" selected disabled>Escolha o sistema…</option>')+ks.map(function(k){return'<option value="'+esc(k)+'"'+(k===atual?' selected':'')+'>'+esc(k)+' · '+esc(S()[k].nome)+'</option>'}).join('')+'</select></label>'}
+function sisEscolhido(){var e=document.getElementById('exsis'),v=e&&e.value;if(!v){var st=document.getElementById('exst');if(st)st.textContent='Escolha o sistema primeiro.';if(e)e.focus();return null}return v}
+function abrirSalvar(){var only=alvoPDF();
  try{enviar(false)}catch(e){}
  var o=caixa('<div class="exbox exsm"><div class="exhd"><b>Salvar avanço</b><button type="button" class="avbtn" data-x="fechar">Fechar</button></div>'+
-  '<p class="exp">Escolha o formato. Depois o computador pergunta em qual pasta salvar ('+esc(alvo)+').</p>'+
+  '<p class="exp">Escolha o sistema e o formato. Depois o computador pergunta em qual pasta salvar.</p>'+selSis(only)+
   '<div class="exopt"><button type="button" class="exb" data-x="xlsx"><b>Excel</b><small>planilha .xlsx com resumo e detalhe por item</small></button>'+
   '<button type="button" class="exb" data-x="pdf"><b>PDF</b><small>relatório pronto para imprimir</small></button></div><p class="exst" id="exst"></p></div>');
- o.querySelector('[data-x="xlsx"]').onclick=function(){exportar('xlsx',only)};
- o.querySelector('[data-x="pdf"]').onclick=function(){exportar('pdf',only)}}
+ o.querySelector('[data-x="xlsx"]').onclick=function(){var v=sisEscolhido();if(v)exportar('xlsx',v)};
+ o.querySelector('[data-x="pdf"]').onclick=function(){var v=sisEscolhido();if(v)exportar('pdf',v)}}
+function pedirPDF(only){if(only&&S()[only])return verPDF(only);
+ var o=caixa('<div class="exbox exsm"><div class="exhd"><b>PDF do avanço</b><button type="button" class="avbtn" data-x="fechar">Fechar</button></div>'+
+  '<p class="exp">Escolha o sistema para gerar o PDF.</p>'+selSis('')+'<div class="exopt"><button type="button" class="exb" data-x="ver"><b>Ver PDF</b><small>abre na tela, com botão para salvar na pasta</small></button></div><p class="exst" id="exst"></p></div>');
+ o.querySelector('[data-x="ver"]').onclick=function(){var v=sisEscolhido();if(v)verPDF(v)}}
 async function exportar(fmt,only){var st=document.getElementById('exst');if(st)st.textContent='Gerando o arquivo...';
  try{var R=dadosRel(only),b;
   if(fmt==='xlsx'){b=await gerarXLSX(R);if(await guardar(b,R.nomeArq+'.xlsx','Planilha Excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','.xlsx'))fechaCaixa();else if(st)st.textContent=''}
@@ -628,7 +637,7 @@ document.addEventListener('change',function(e){var t=e.target;if(!t.dataset||!t.
  else if(t.dataset.av==='load'&&t.files&&t.files[0]){var r=new FileReader();r.onload=function(){try{var j=JSON.parse(r.result);if(j&&j.sys){D=j;save();openBoard();if(window.__cur)refresh(window.__cur)}else alert('Arquivo de backup inválido.')}catch(x){alert('Arquivo de backup inválido.')}};r.readAsText(t.files[0])}});
 document.addEventListener('input',function(e){var t=e.target;if(t.dataset&&t.dataset.av==='o'){var sy=t.dataset.sy,sb=t.dataset.sb;D.sys[sy]=D.sys[sy]||{};D.sys[sy][sb]=D.sys[sy][sb]||{i:{},o:'',d:''};D.sys[sy][sb].o=t.value;D.sys[sy][sb].d=today();save();filaObs(sy,sb,t.value)}});
 document.addEventListener('click',function(e){var t=e.target.closest('[data-av]');if(!t)return;var k=t.dataset.av;
- if(k==='open')openBoard();else if(k==='close')closeBoard();else if(k==='rep')report(false,t.dataset.sy||alvoPDF());else if(k==='pdf')verPDF(t.dataset.sy||alvoPDF());else if(k==='sav')abrirSalvar();else if(k==='csv')dl('Avanco_Cocamar_'+stamp()+'.csv','text/csv',csv());
+ if(k==='open')openBoard();else if(k==='close')closeBoard();else if(k==='rep')report(false,t.dataset.sy||alvoPDF());else if(k==='pdf')pedirPDF(t.dataset.sy||alvoPDF());else if(k==='sav')abrirSalvar();else if(k==='csv')dl('Avanco_Cocamar_'+stamp()+'.csv','text/csv',csv());
  else if(k==='bak')baixarBackup();
  else if(k==='tipo'){var sy=t.dataset.sy,sb=t.dataset.sb,tp=t.dataset.tp;listOf(sy,sb,tp).forEach(function(it){var mx=it.cnt?it.q:ST[it.tp].length-1;setRaw(sy,sb,it.key,t.dataset.v==='max'?mx:0)});refresh(sy,true)}});
 document.addEventListener('click',function(e){if(e.target.closest('#avlay [data-open]'))closeBoard()},true);
