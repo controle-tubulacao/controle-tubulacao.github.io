@@ -1331,16 +1331,17 @@ function setLine(t,alert){const e=$("#m3line");if(e){e.textContent=t;e.className
 // --- three ---
 const cv=$("#cv"),RD=new THREE.WebGLRenderer({canvas:cv,antialias:true});RD.setPixelRatio(Math.min(2,devicePixelRatio));
 const SC=new THREE.Scene();SC.background=new THREE.Color(0x0b2232);
+SC.add(new THREE.HemisphereLight(0xffffff,0x40505a,0.9));const DLT=new THREE.DirectionalLight(0xffffff,0.8);DLT.position.set(0.45,-0.35,0.82);SC.add(DLT);
 const CAM=new THREE.PerspectiveCamera(40,1,0.5,20000);CAM.up.set(0,0,1);CAM.position.set(-140,-578,401);
 const OC=new THREE.OrbitControls(CAM,cv);OC.target.set(-140,55,12);OC.enableDamping=true;OC.dampingFactor=.12;OC.screenSpacePanning=true;
 try{OC.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.PAN,RIGHT:THREE.MOUSE.PAN}}catch(e){}
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),new THREE.MeshBasicMaterial({color:0x10303f}));ground.position.z=11.3;SC.add(ground);
 const VS=`uniform sampler2D uColT;uniform float uHL;attribute float elem;varying vec3 vC;varying float vS;varying vec3 vW;varying vec3 vN;
 void main(){int e=int(elem+.5);vec4 c=texelFetch(uColT,ivec2(e%1024,e/1024),0);vS=c.a*255.;vC=c.rgb;
-if(uHL>.5&&vS<.5){vC=vec3(.55,.62,.66);vS=3.;}
+if(uHL>.5&&vS<.5){vC=vec3(.70,.73,.75);vS=3.;}
 vN=normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const FS=`uniform float uN;varying vec3 vC;varying float vS;varying vec3 vW;varying vec3 vN;
-void main(){if(vS>2.5){if(mod(floor(gl_FragCoord.x),3.)+mod(floor(gl_FragCoord.y),3.)>.5)discard;}
+void main(){
 vec3 n=uN>.5&&dot(vN,vN)>.01?normalize(vN):normalize(cross(dFdx(vW),dFdy(vW)));vec3 L=normalize(vec3(.45,-.35,.82));vec3 V=normalize(cameraPosition-vW);if(dot(n,V)<0.)n=-n;
 float df=max(dot(n,L),0.),am=mix(.42,.64,n.z*.5+.5);vec3 c=vC*(am+.55*df);if(vS>.5&&vS<2.5)c=c*1.15+vec3(.08);gl_FragColor=vec4(min(c,vec3(1.)),1.);}`;
 const UHL={value:0};
@@ -1439,7 +1440,7 @@ function resolveAreas(x){
 function targets(x){
   // 1) peça exata pelo TAG do Navisworks
   const out={els:[],how:"",bb:null};
-  const boxEls=use=>{
+  const boxEls=use=>{out.boxes=use;
     sgEls(use,out);if(out.els.length){out.bb=use.reduce((b,t)=>[Math.min(b[0],t[1]),Math.min(b[1],t[2]),Math.min(b[2],t[3]),Math.max(b[3],t[4]),Math.max(b[4],t[5]),Math.max(b[5],t[6])],[1e9,1e9,1e9,-1e9,-1e9,-1e9]);return}
     out.bb=use.reduce((b,t)=>[Math.min(b[0],t[1]),Math.min(b[1],t[2]),Math.min(b[2],t[3]),Math.max(b[3],t[4]),Math.max(b[4],t[5]),Math.max(b[5],t[6])],[1e9,1e9,1e9,-1e9,-1e9,-1e9]);
     for(const t of use){const a=areaOfBox(t);if(!a||!a.loaded)continue;const p=.3,sz=Math.max(t[4]-t[1],t[5]-t[2],t[6]-t[3]),lim=Math.max(sz*1.5,1.0);
@@ -1483,16 +1484,18 @@ function applyHL(){
   if(MULTI){applyMulti();return}
   if(!cur)return;const x=cur,t=targets(x),col=x.vq?STC["s-vio"]:STC[status(x.r)[1]];
   A.forEach(a=>{if(a.loaded){a.ct.set(a.col0);}});
-  for(const [a,i] of t.els){a.ct[i*4]=col[0];a.ct[i*4+1]=col[1];a.ct[i*4+2]=col[2];a.ct[i*4+3]=1}
+  const hiOn=hiMeshes.length&&hiKey&&hiKey.startsWith((x.r[0]||"")+"|");
+  if(!hiOn)for(const [a,i] of t.els){a.ct[i*4]=col[0];a.ct[i*4+1]=col[1];a.ct[i*4+2]=col[2];a.ct[i*4+3]=1}
   A.forEach(a=>{if(a.loaded)a.colT.needsUpdate=true});
   const exact=["vq","semnum","peça","pidnear"].includes(t.how)&&t.bb&&t.bb[0]<1e8;
   UHL.value=(t.els.length||exact||t.how==="area")?1:0;
+  hiFor(t,col,x);
   if(exact&&!t.els.length){const B=t.bb,sx=Math.max(B[3]-B[0],.15),sy=Math.max(B[4]-B[1],.15),sz=Math.max(B[5]-B[2],.15);mk.position.set((B[0]+B[3])/2,(B[1]+B[4])/2,(B[2]+B[5])/2);mk.scale.set(sx+.08,sy+.08,sz+.08);mk.material.color.setRGB(col[0]/255,col[1]/255,col[2]/255);mk.visible=true}else mk.visible=false;
   const key=x.k+"|"+t.els.length;if(key===selKey)return;selKey=key;
   let b=t.els.length?elBB(t.els):t.bb;
   const ar=x.r[13]&&AC[x.r[13]];
   if(t.how==="area"){b=null;box.visible=false;fitBox(allBB(),0.55)}
-  if(b){fitBox(b,t.how==="linha"||t.how==="area"?0.9:t.how==="semnum"||t.how==="vq"||t.how==="pidnear"?1.3:2.2);box.box.set(new THREE.Vector3(b[0],b[1],b[2]),new THREE.Vector3(b[3],b[4],b[5]));box.material.color.setRGB(col[0]/255,col[1]/255,col[2]/255);box.visible=t.how!=="area"}
+  if(b){fitBox(b,t.how==="linha"||t.how==="area"?0.9:t.how==="semnum"||t.how==="vq"||t.how==="pidnear"?2.0:3.4);box.box.set(new THREE.Vector3(b[0],b[1],b[2]),new THREE.Vector3(b[3],b[4],b[5]));box.material.color.setRGB(col[0]/255,col[1]/255,col[2]/255);box.visible=t.how!=="area"}
   const st=status(x.r)[0],sup=x.r[4]||"sem fornecedor";
   let msg,ln;
   const pmx=x.r&&x.r[14];const pdl=pmx?` (${pidTxt(pmx)}${pmx.line?", linha "+pmx.line:""}${pmx.near?", junto de "+(pmx.nearT||pmx.near):""})`:"";
@@ -1526,7 +1529,7 @@ const LISTS={
 let MULTI=null;
 const mkI=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({transparent:true,opacity:.8}),4000);mkI.count=0;mkI.visible=false;mkI.renderOrder=3;SC.add(mkI);
 const ptsM=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({size:7,sizeAttenuation:false,vertexColors:true,depthTest:false,transparent:true,opacity:.95}));ptsM.renderOrder=1000;ptsM.visible=false;SC.add(ptsM);
-function endMulti(){if(!MULTI)return;MULTI=null;mkI.visible=false;ptsM.visible=false;UHL.value=0;A.forEach(a=>{if(a.loaded){a.ct.set(a.col0);a.colT.needsUpdate=true}});Object.values(LISTS).forEach(L=>$(L.btn).classList.remove("on"));vmsg("")}
+function endMulti(){if(!MULTI)return;clearHi();MULTI=null;mkI.visible=false;ptsM.visible=false;UHL.value=0;A.forEach(a=>{if(a.loaded){a.ct.set(a.col0);a.colT.needsUpdate=true}});Object.values(LISTS).forEach(L=>$(L.btn).classList.remove("on"));vmsg("")}
 function startList(key,cat){
   const all=R.filter(LISTS[key].f),list=cat?all.filter(x=>x.r[2]===cat):all;
   cur=null;selKey=null;box.visible=false;mk.visible=false;
@@ -1596,7 +1599,38 @@ function applyMulti(){
 }
 Object.entries(LISTS).forEach(([k,L])=>$(L.btn).onclick=()=>{if(MULTI&&MULTI.key===k){endMulti();run();return}startList(k,"")});
 $("#vall").onclick=()=>fitBox(allBB(),0.55);
-$("#vclr").onclick=()=>{endMulti();cur=null;selKey=null;UHL.value=0;box.visible=false;mk.visible=false;A.forEach(a=>{if(a.loaded){a.ct.set(a.col0);a.colT.needsUpdate=true}});vmsg("")};
+
+/* ===== peca com a geometria completa do Navisworks (hg/): valvulas, instrumentos e acessorios ===== */
+let hiMeshes=[],hiKey=null,HG=null;const HGC={};
+function clearHi(){hiMeshes.forEach(m=>{SC.remove(m);m.geometry.dispose();m.material.dispose()});hiMeshes=[];hiKey=null}
+async function hiFor(t,col,x){
+  const ok=["vq","semnum","peça"].includes(t.how)&&t.boxes&&t.boxes.length;
+  const key=ok?(x.r[0]||"")+"|"+t.how+"|"+t.boxes.length:null;
+  if(key===hiKey)return;clearHi();if(!ok)return;hiKey=key;
+  try{
+    if(!HG)HG=await GET.json("hg/hg_index.json");
+    const its=[];
+    for(const b of t.boxes){const cx=(b[1]+b[4])/2,cy=(b[2]+b[5])/2,cz=(b[3]+b[6])/2,s=Math.max(b[4]-b[1],b[5]-b[2],b[6]-b[3]);
+      for(const it of HG.items){const q=it[4];
+        if(Math.abs((q[0]+q[3])/2-cx)<.06&&Math.abs((q[1]+q[4])/2-cy)<.06&&Math.abs((q[2]+q[5])/2-cz)<.06&&Math.abs(Math.max(q[3]-q[0],q[4]-q[1],q[5]-q[2])-s)<.15&&!its.includes(it))its.push(it)}}
+    for(const it of its){
+      if(hiKey!==key)return;
+      const buf=await (HGC[it[5]]||(HGC[it[5]]=GET.bin("hg/"+it[5]).then(gun)));
+      if(hiKey!==key)return;
+      const nv=it[7],ni=it[8],off=it[6],q=it[4],sp=it[10];
+      const pos=new Int16Array(buf,off,nv*3),nrm=new Int8Array(buf,off+nv*6,nv*3);
+      let io=off+nv*9;io+=(4-io%4)%4;
+      const idx=it[9]?new Uint32Array(buf,io,ni):new Uint16Array(buf,io,ni);
+      const f=new Float32Array(nv*3);
+      for(let k=0;k<nv;k++)for(let j=0;j<3;j++)f[k*3+j]=q[j]+(pos[k*3+j]+32768)/65535*sp[j]/1000;
+      const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(f,3));g.setAttribute("normal",new THREE.BufferAttribute(Int8Array.from(nrm),3,true));g.setIndex(new THREE.BufferAttribute(idx.slice(),1));
+      const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:new THREE.Color(col[0]/255,col[1]/255,col[2]/255),polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide}));
+      m.renderOrder=5;SC.add(m);hiMeshes.push(m);
+    }
+    if(hiMeshes.length){mk.visible=false;applyHL()}
+  }catch(e){console.warn("geometria detalhada",e)}
+}
+$("#vclr").onclick=()=>{clearHi();endMulti();cur=null;selKey=null;UHL.value=0;box.visible=false;mk.visible=false;A.forEach(a=>{if(a.loaded){a.ct.set(a.col0);a.colT.needsUpdate=true}});vmsg("")};
 // clique numa peça -> ficha
 let down=null;cv.addEventListener("pointerdown",e=>down=[e.clientX,e.clientY]);
 cv.addEventListener("pointerup",e=>{
@@ -1616,4 +1650,4 @@ let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261123132111';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261204105546';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
