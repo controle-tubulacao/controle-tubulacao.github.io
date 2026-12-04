@@ -1341,7 +1341,7 @@ void main(){int e=int(elem+.5);vec4 c=texelFetch(uColT,ivec2(e%1024,e/1024),0);v
 if(uHL>.5&&vS<.5){vC=vec3(.70,.73,.75);vS=3.;}
 vN=normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const FS=`uniform float uN;varying vec3 vC;varying float vS;varying vec3 vW;varying vec3 vN;
-void main(){
+void main(){if(vS>200.)discard;
 vec3 n=uN>.5&&dot(vN,vN)>.01?normalize(vN):normalize(cross(dFdx(vW),dFdy(vW)));vec3 L=normalize(vec3(.45,-.35,.82));vec3 V=normalize(cameraPosition-vW);if(dot(n,V)<0.)n=-n;
 float df=max(dot(n,L),0.),am=mix(.42,.64,n.z*.5+.5);vec3 c=vC*(am+.55*df);if(vS>.5&&vS<2.5)c=c*1.15+vec3(.08);gl_FragColor=vec4(min(c,vec3(1.)),1.);}`;
 const UHL={value:0};
@@ -1358,8 +1358,8 @@ async function loadArea(a){
   if(a.loaded)return a;if(a.p)return a.p;
   return a.p=(async()=>{
     const buf=await getBuf(a),n=a.n,MS=IDX.ms||8,meta=new Uint8Array(buf,a.meta,n*MS),dv=new DataView(buf,a.meta,n*MS);
-    a.grp=new Uint16Array(n);a.ln=new Uint16Array(n);const H=Math.ceil(n/1024);a.col0=new Uint8Array(1024*H*4);
-    for(let i=0;i<n;i++){const o=i*MS;a.col0[i*4]=meta[o];a.col0[i*4+1]=meta[o+1];a.col0[i*4+2]=meta[o+2];a.col0[i*4+3]=0;a.grp[i]=dv.getUint16(o+4,true);if(MS>=10)a.ln[i]=dv.getUint16(o+8,true)}
+    a.grp=new Uint16Array(n);a.ln=new Uint16Array(n);a.cat=new Uint8Array(n);const H=Math.ceil(n/1024);a.col0=new Uint8Array(1024*H*4);
+    for(let i=0;i<n;i++){const o=i*MS;a.col0[i*4]=meta[o];a.col0[i*4+1]=meta[o+1];a.col0[i*4+2]=meta[o+2];a.col0[i*4+3]=0;a.cat[i]=meta[o+3];a.grp[i]=dv.getUint16(o+4,true);if(MS>=10)a.ln[i]=dv.getUint16(o+8,true)}
     a.ct=Uint8Array.from(a.col0);a.colT=new THREE.DataTexture(a.ct,1024,H,THREE.RGBAFormat,THREE.UnsignedByteType);a.colT.needsUpdate=true;
     a.mat=new THREE.ShaderMaterial({uniforms:{uColT:{value:a.colT},uHL:UHL,uN:{value:a.nrm?1:0}},vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide});
     const mn=new Float32Array(n*3).fill(1e9),mx=new Float32Array(n*3).fill(-1e9);let off=0;a.meshes=[];
@@ -1484,13 +1484,12 @@ function applyHL(){
   if(MULTI){applyMulti();return}
   if(!cur)return;const x=cur,t=targets(x),col=x.vq?STC["s-vio"]:STC[status(x.r)[1]];
   A.forEach(a=>{if(a.loaded){a.ct.set(a.col0);}});
-  const hiOn=hiMeshes.length&&hiKey&&hiKey.startsWith((x.r[0]||"")+"|");
-  if(!hiOn)for(const [a,i] of t.els){a.ct[i*4]=col[0];a.ct[i*4+1]=col[1];a.ct[i*4+2]=col[2];a.ct[i*4+3]=1}
-  A.forEach(a=>{if(a.loaded)a.colT.needsUpdate=true});
+  if(!hiHit)for(const [a,i] of t.els){a.ct[i*4]=col[0];a.ct[i*4+1]=col[1];a.ct[i*4+2]=col[2];a.ct[i*4+3]=1}
+  hqHide();A.forEach(a=>{if(a.loaded)a.colT.needsUpdate=true});
   const exact=["vq","semnum","peça","pidnear"].includes(t.how)&&t.bb&&t.bb[0]<1e8;
   UHL.value=(t.els.length||exact||t.how==="area")?1:0;
   hiFor(t,col,x);
-  if(exact&&!t.els.length){const B=t.bb,sx=Math.max(B[3]-B[0],.15),sy=Math.max(B[4]-B[1],.15),sz=Math.max(B[5]-B[2],.15);mk.position.set((B[0]+B[3])/2,(B[1]+B[4])/2,(B[2]+B[5])/2);mk.scale.set(sx+.08,sy+.08,sz+.08);mk.material.color.setRGB(col[0]/255,col[1]/255,col[2]/255);mk.visible=true}else mk.visible=false;
+  if(exact&&!t.els.length&&!hiHit){const B=t.bb,sx=Math.max(B[3]-B[0],.15),sy=Math.max(B[4]-B[1],.15),sz=Math.max(B[5]-B[2],.15);mk.position.set((B[0]+B[3])/2,(B[1]+B[4])/2,(B[2]+B[5])/2);mk.scale.set(sx+.08,sy+.08,sz+.08);mk.material.color.setRGB(col[0]/255,col[1]/255,col[2]/255);mk.visible=true}else mk.visible=false;
   const key=x.k+"|"+t.els.length;if(key===selKey)return;selKey=key;
   let b=t.els.length?elBB(t.els):t.bb;
   const ar=x.r[13]&&AC[x.r[13]];
@@ -1600,34 +1599,66 @@ function applyMulti(){
 Object.entries(LISTS).forEach(([k,L])=>$(L.btn).onclick=()=>{if(MULTI&&MULTI.key===k){endMulti();run();return}startList(k,"")});
 $("#vall").onclick=()=>fitBox(allBB(),0.55);
 
-/* ===== peca com a geometria completa do Navisworks (hg/): valvulas, instrumentos e acessorios ===== */
-let hiMeshes=[],hiKey=null,HG=null;const HGC={};
-function clearHi(){hiMeshes.forEach(m=>{SC.remove(m);m.geometry.dispose();m.material.dispose()});hiMeshes=[];hiKey=null}
+/* ===== em volta da peca: geometria completa do Navisworks (hq/), estrutura e civil ficam basicas ===== */
+let hiMeshes=[],hiKey=null,hiHit=0,HQ=null,hiItems=[],hiBB=null;const HQC={};
+function clearHi(){hiMeshes.forEach(m=>{SC.remove(m);m.geometry.dispose();m.material.dispose()});hiMeshes=[];hiKey=null;hiHit=0;hiItems=[];hiBB=null}
+async function hqGet(q){const r=await fetch("hqp/"+q[4],{headers:{Range:"bytes="+q[5]+"-"+(q[5]+q[3]-1)}});const b=await r.arrayBuffer();return r.status===206?b:b.slice(q[5],q[5]+q[3])}
+function hqTile(q){const n=q[0];return HQC[n]||(HQC[n]=hqGet(q).then(gun).then(buf=>{const jl=new DataView(buf).getUint32(0,true);return {items:JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,jl))),buf,base:al(4+jl)}}))}
+function hqRegion(t){
+  let b=null;
+  if(["vq","semnum","peça","pidnear"].includes(t.how)&&t.bb&&t.bb[0]<1e8)b=t.bb;
+  else if(t.how==="equip"&&t.els.length)b=elBB(t.els);
+  if(!b||b[3]-b[0]>80||b[4]-b[1]>80)return null;
+  return [b[0]-4,b[1]-4,b[2]-3,b[3]+4,b[4]+4,b[5]+3];
+}
+// elementos da maquete simplificada (tubulacao/mecanica) que ficam dentro de uma peca detalhada: escondidos
+function hqHide(){
+  if(!hiItems.length||!hiBB)return;const C=2,g=new Map(),p=.03;
+  for(const q of hiItems){for(let i=Math.floor(q[0]/C);i<=Math.floor(q[3]/C);i++)for(let j=Math.floor(q[1]/C);j<=Math.floor(q[4]/C);j++){const k=i*100003+j;let l=g.get(k);if(!l)g.set(k,l=[]);l.push(q)}}
+  const B=hiBB;
+  for(const a of A){if(!a.loaded||!a.mn)continue;if(a.bb){const [l,hh]=a.bb;if(l[0]>B[3]||hh[0]<B[0]||l[1]>B[4]||hh[1]<B[1])continue}
+    for(let i=0;i<a.n;i++){if(a.cat&&a.cat[i]!==2&&a.cat[i]!==3)continue;const e=i*3;const x0=a.mn[e],y0=a.mn[e+1],z0=a.mn[e+2],x1=a.mx[e],y1=a.mx[e+1],z1=a.mx[e+2];
+      if(x0>x1||x0<B[0]||x1>B[3]||y0<B[1]||y1>B[4])continue;
+      const l=g.get(Math.floor((x0+x1)/2/C)*100003+Math.floor((y0+y1)/2/C));if(!l)continue;
+      const tub=a.cat&&a.cat[i]===3,cx=(x0+x1)/2,cy=(y0+y1)/2,cz=(z0+z1)/2;
+      for(const q of l)if(tub?(cx>=q[0]-p&&cy>=q[1]-p&&cz>=q[2]-p&&cx<=q[3]+p&&cy<=q[4]+p&&cz<=q[5]+p)
+                            :(x0>=q[0]-p&&y0>=q[1]-p&&z0>=q[2]-p&&x1<=q[3]+p&&y1<=q[4]+p&&z1<=q[5]+p)){a.ct[i*4+3]=255;break}}}
+}
+function hqGeom(T,its,col){
+  let nv=0,ni=0;for(const it of its){nv+=it[4];ni+=it[5]}
+  const f=new Float32Array(nv*3),nr=new Int8Array(nv*3),ix=new Uint32Array(ni);let v0=0,i0=0;
+  for(const it of its){const off=T.base+it[3],n=it[4],m=it[5],q=it[2],sp=it[7];
+    const pos=new Int16Array(T.buf,off,n*3);nr.set(new Int8Array(T.buf,off+n*6,n*3),v0*3);
+    let io=off+n*9;io+=(4-io%4)%4;const id=it[6]?new Uint32Array(T.buf,io,m):new Uint16Array(T.buf,io,m);
+    for(let k=0;k<n;k++)for(let j=0;j<3;j++)f[(v0+k)*3+j]=q[j]+(pos[k*3+j]+32768)/65535*sp[j]/1000;
+    for(let k=0;k<m;k++)ix[i0+k]=id[k]+v0;v0+=n;i0+=m}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(f,3));g.setAttribute("normal",new THREE.BufferAttribute(nr,3,true));g.setIndex(new THREE.BufferAttribute(ix,1));g.computeBoundingSphere();
+  const mt=col?new THREE.MeshLambertMaterial({color:new THREE.Color(col[0]/255,col[1]/255,col[2]/255),polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide})
+              :new THREE.MeshLambertMaterial({color:0xb9c0c5,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide});
+  const me=new THREE.Mesh(g,mt);me.renderOrder=col?5:4;SC.add(me);hiMeshes.push(me);
+}
 async function hiFor(t,col,x){
-  const ok=["vq","semnum","peça"].includes(t.how)&&t.boxes&&t.boxes.length;
-  const key=ok?(x.r[0]||"")+"|"+t.how+"|"+t.boxes.length:null;
-  if(key===hiKey)return;clearHi();if(!ok)return;hiKey=key;
+  const R=hqRegion(t);
+  const key=R?(x.r[0]||"")+"|"+t.how:null;
+  if(key===hiKey)return;clearHi();if(!R)return;hiKey=key;
   try{
-    if(!HG)HG=await GET.json("hg/hg_index.json");
-    const its=[];
-    for(const b of t.boxes){const cx=(b[1]+b[4])/2,cy=(b[2]+b[5])/2,cz=(b[3]+b[6])/2,s=Math.max(b[4]-b[1],b[5]-b[2],b[6]-b[3]);
-      for(const it of HG.items){const q=it[4];
-        if(Math.abs((q[0]+q[3])/2-cx)<.06&&Math.abs((q[1]+q[4])/2-cy)<.06&&Math.abs((q[2]+q[5])/2-cz)<.06&&Math.abs(Math.max(q[3]-q[0],q[4]-q[1],q[5]-q[2])-s)<.15&&!its.includes(it))its.push(it)}}
-    for(const it of its){
-      if(hiKey!==key)return;
-      const buf=await (HGC[it[5]]||(HGC[it[5]]=GET.bin("hg/"+it[5]).then(gun)));
-      if(hiKey!==key)return;
-      const nv=it[7],ni=it[8],off=it[6],q=it[4],sp=it[10];
-      const pos=new Int16Array(buf,off,nv*3),nrm=new Int8Array(buf,off+nv*6,nv*3);
-      let io=off+nv*9;io+=(4-io%4)%4;
-      const idx=it[9]?new Uint32Array(buf,io,ni):new Uint16Array(buf,io,ni);
-      const f=new Float32Array(nv*3);
-      for(let k=0;k<nv;k++)for(let j=0;j<3;j++)f[k*3+j]=q[j]+(pos[k*3+j]+32768)/65535*sp[j]/1000;
-      const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(f,3));g.setAttribute("normal",new THREE.BufferAttribute(Int8Array.from(nrm),3,true));g.setIndex(new THREE.BufferAttribute(idx.slice(),1));
-      const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:new THREE.Color(col[0]/255,col[1]/255,col[2]/255),polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide}));
-      m.renderOrder=5;SC.add(m);hiMeshes.push(m);
+    if(!HQ)HQ=await GET.json("hqp/hq_index.json");
+    const cx=(R[0]+R[3])/2,cy=(R[1]+R[4])/2;
+    const tl=HQ.tiles.filter(q=>{const b=q[1];return b[0]<=R[3]&&b[3]>=R[0]&&b[1]<=R[4]&&b[4]>=R[1]&&b[2]<=R[5]&&b[5]>=R[2]})
+      .sort((p,q)=>Math.hypot((p[1][0]+p[1][3])/2-cx,(p[1][1]+p[1][4])/2-cy)-Math.hypot((q[1][0]+q[1][3])/2-cx,(q[1][1]+q[1][4])/2-cy));
+    let mb=0;const use=[];for(const q of tl){if(mb>30e6&&use.length)break;mb+=q[3];use.push(q)}
+    const bx=t.boxes||[],kb=x.b,kk=x.k;
+    const isSel=it=>{const tg=it[0];if(tg&&(t.how==="equip"||t.how==="peça")&&(base(tg)===kb||nz(tg).startsWith(kk)))return true;const q=it[2];
+      for(const b of bx){if(Math.abs((q[0]+q[3])/2-(b[1]+b[4])/2)<.06&&Math.abs((q[1]+q[4])/2-(b[2]+b[5])/2)<.06&&Math.abs((q[2]+q[5])/2-(b[3]+b[6])/2)<.06&&Math.abs(Math.max(q[3]-q[0],q[4]-q[1],q[5]-q[2])-Math.max(b[4]-b[1],b[5]-b[2],b[6]-b[3]))<.15)return true}return false};
+    const bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];
+    for(const q of use){
+      const T=await hqTile(q);if(hiKey!==key)return;
+      const sel=[],gry=[];
+      for(const it of T.items){(isSel(it)?sel:gry).push(it);hiItems.push(it[2]);for(let k=0;k<3;k++){bb[k]=Math.min(bb[k],it[2][k]);bb[k+3]=Math.max(bb[k+3],it[2][k+3])}}
+      if(gry.length)hqGeom(T,gry,null);if(sel.length){hqGeom(T,sel,col);hiHit+=sel.length}
+      hiBB=bb;applyHL();
     }
-    if(hiMeshes.length){mk.visible=false;applyHL()}
+    if(hiHit)mk.visible=false;
   }catch(e){console.warn("geometria detalhada",e)}
 }
 $("#vclr").onclick=()=>{clearHi();endMulti();cur=null;selKey=null;UHL.value=0;box.visible=false;mk.visible=false;A.forEach(a=>{if(a.loaded){a.ct.set(a.col0);a.colT.needsUpdate=true}});vmsg("")};
@@ -1650,4 +1681,4 @@ let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261204105546';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261204114855';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
