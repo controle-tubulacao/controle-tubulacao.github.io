@@ -138,6 +138,7 @@ const finalK=(e)=>C.id+'|fim|'+e.g;
 function pctConj(c){return Math.round(100*Math.min(mx(c.k),c.q)/c.q)}
 function pctEq(e){const l=e.conj.map(pctConj);l.push(ST[st(finalK(e))][1]);return avg(l)}
 function pctC(){return avg(C.eqs.map(pctEq))}
+function pctEle(){return avg(C.eqs.map(e=>avg(e.conj.filter(c=>c.et==='ELE').map(pctConj))))}
 function pctRec(e){return e.it.length?Math.round(100*e.it.filter(i=>st(i.k)>=1).length/e.it.length):0}
 function corConj(c){const x=mx(c.k);return x<=0?ST[0][2]:(x>=c.q?ST[2][2]:ST[1][2])}
 function corDe(k){const o=IDX[k];if(!o)return '#999';if(o.cj){if(MODO==='comp')return ST[st(k)][2];return corConj(IDX[o.cj])}return corConj(o)}
@@ -152,7 +153,7 @@ function kpi(){
  const tot=C.eqs.reduce((a,e)=>a+e.it.length,0),rec=C.eqs.reduce((a,e)=>a+e.it.filter(i=>st(i.k)>=1).length,0);
  $('#kpi').innerHTML=`<div><b>${pctC()}%</b><span>montagem da ${esc(C.nome)}</span><div class="bar"><i style="width:${pctC()}%"></i></div></div>`+
   C.eqs.map(e=>{const co=e.conj.find(c=>c.et==='COR');return `<div><b>${pctEq(e)}%</b><span>${esc(e.nome)}${co?' · '+co.q+' módulos'+(co.m?' · '+co.m+' m':''):''}</span><div class="bar"><i style="width:${pctEq(e)}%"></i></div></div>`}).join('')+
-  `<div><b>${tot?Math.round(100*rec/tot):0}%</b><span>componentes recebidos (${rec} de ${tot} códigos)</span><div class="bar"><i style="width:${tot?Math.round(100*rec/tot):0}%;background:#8fb8e6"></i></div></div><div><b>${pctComC()}%</b><span>comissionamento (fichas FC-COR)</span><div class="bar"><i style="width:${pctComC()}%;background:#2b7fd4"></i></div></div>`;
+  `<div><b>${pctEle()}%</b><span>elétrica e instrumentação instaladas</span><div class="bar"><i style="width:${pctEle()}%;background:#d4a017"></i></div></div><div><b>${tot?Math.round(100*rec/tot):0}%</b><span>componentes recebidos (${rec} de ${tot} códigos)</span><div class="bar"><i style="width:${tot?Math.round(100*rec/tot):0}%;background:#8fb8e6"></i></div></div><div><b>${pctComC()}%</b><span>comissionamento (fichas FC-COR)</span><div class="bar"><i style="width:${pctComC()}%;background:#2b7fd4"></i></div></div>`;
 }
 function linha(it){
  const r=D.c[it.k]||{};const s=r.s||0;
@@ -167,7 +168,12 @@ function plano(){
  C.eqs.forEach(e=>{let n=0;
   h+=`<div class="eqh"><span>${esc(e.nome)}${e.incl?' <span class="tag">inclinado</span>':''}</span><span>${MODO==='comp'?pctRec(e)+'% recebido':pctEq(e)+'%'}</span></div>`;
   if(MODO!=='comp')h+=`<details class="etapa"><summary><span class="num">${++n}</span><span class="nm">Liberação de frente: bases e fundações<small>aguardando desenho Kepler, sem itens para controlar ainda</small></span><span></span><span class="pc">—</span></summary></details>`;
-  e.conj.forEach(c=>{let l=e.it.filter(i=>i.cj===c.k);if(f)l=l.filter(i=>(i.n+' '+i.pn).toUpperCase().includes(f));if(f&&!l.length&&!c.nome.toUpperCase().includes(f))return;
+  const ele=e.conj.filter(c=>c.et==='ELE');let eleFeito=false;
+  e.conj.forEach(c=>{if(c.et==='ELE'){if(eleFeito)return;eleFeito=true;if(MODO==='comp'&&f&&!ele.some(x=>x.nome.toUpperCase().includes(f)))return;
+    const pe=avg(ele.map(pctConj));
+    h+=`<details class="etapa"${f||MODO==='comp'?' open':''}><summary><span class="num">${++n}</span><span class="nm">${esc(ETN.ELE)}<small>${e.tag?esc(e.tag)+' · ':''}${e.grupoEl==='EX'?'instrumentos para área classificada (EX)':e.grupoEl==='normal'?'instrumentos padrão (não EX)':''} · ${ele.length} itens</small></span><div class="bar"><i style="width:${pe}%"></i></div><span class="pc">${pe}%</span></summary>
+    <table><thead><tr><th></th><th>Código KW</th><th>Item</th><th style="text-align:right">Qtd</th><th>Instalados</th></tr></thead><tbody>${ele.map(x=>`<tr><td><span class="dot" style="background:${corConj(x)}"></span></td><td class="pn">${esc(x.cod||'—')}</td><td>${esc(x.nome)}</td><td style="text-align:right">${x.q}</td><td><input type="number" min="0" max="${x.q}" step="1" data-x="${x.k}" value="${mx(x.k)||''}" placeholder="0"> de ${x.q}</td></tr>`).join('')}</tbody></table></details>`;return}
+   let l=e.it.filter(i=>i.cj===c.k);if(f)l=l.filter(i=>(i.n+' '+i.pn).toUpperCase().includes(f));if(f&&!l.length&&!c.nome.toUpperCase().includes(f))return;
    const p=pctConj(c),rec=e.it.filter(i=>i.cj===c.k&&st(i.k)>=1).length,tot=e.it.filter(i=>i.cj===c.k).length;
    h+=`<details class="etapa"${f||MODO==='comp'?' open':''} data-cj="${c.k}"><summary><span class="num">${++n}</span><span class="nm">${esc(ETN[c.et])}<small>${esc(c.nome)}${tot?' · '+tot+' códigos'+(rec?', '+rec+' recebidos':''):''}${c.geo===undefined&&!tot?'':''}</small></span>${MODO==='comp'?`<div class="bar"><i style="width:${tot?Math.round(100*rec/tot):0}%;background:#8fb8e6"></i></div><span class="pc">${tot?Math.round(100*rec/tot):0}%</span>`:`<span class="tag" style="text-align:right">montados <input type="number" min="0" max="${c.q}" step="1" data-x="${c.k}" value="${mx(c.k)||''}" placeholder="0"> de ${c.q}</span><span class="pc">${p}%</span>`}</summary>
     ${tot?`<table><thead><tr><th></th><th>Código</th><th>Componente${MODO==='comp'?' · onde fica no conjunto':''}</th><th style="text-align:right">Qtd</th><th>Status</th><th>Data</th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table>`:'<p class="tag">Sem peças separadas na maquete para este conjunto.</p>'}</details>`});
