@@ -80,6 +80,7 @@ td input[type=number]{width:70px;font:inherit;font-size:12px;border:1px solid va
 <h1 id="tit">Correias transportadoras</h1>
 <p class="sub" id="desc"></p>
 <div class="abas" id="abas"></div>
+<div class="abas" id="modos"><button data-m="av" style="min-width:0"><b>Avanço</b></button><button data-m="comp" style="min-width:0"><b>Componentes</b></button><button data-m="3d" style="min-width:0"><b>3D</b></button><button data-m="com" style="min-width:0"><b>Comissionamento</b></button></div>
 <div class="grid">
  <div>
   <div class="card" id="v3"><canvas id="cv"></canvas><div id="aviso">carregando 3D…</div>
@@ -123,6 +124,9 @@ const br=d=>d?d.split('-').reverse().join('/'):'';
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
 
 const J=await (await fetch('correias.json')).json();
+const K=await (await fetch('comissionamento.json')).json();
+D.k=D.k||{};D.sub=D.sub||{};
+const RES=[['','—'],['C','C · conforme'],['NC','NC · não conforme'],['NA','NA · não aplicável'],['P','P · pendente']];
 const ETN=Object.fromEntries(J.etapas);
 const ORD=['EST','PE','COR','CAB','CAR','SEN','VED','FIX','ID'];
 $('#fonte').textContent=J.fonte;
@@ -147,7 +151,7 @@ function kpi(){
  const mont=C.eqs.reduce((a,e)=>a+e.it.filter(i=>st(i.k)>=2).length,0);
  $('#kpi').innerHTML=`<div><b>${pctC()}%</b><span>avanço da ${esc(C.nome)}</span><div class="bar"><i style="width:${pctC()}%"></i></div></div>`+
   C.eqs.map(e=>`<div><b>${pctEq(e)}%</b><span>${esc(e.nome)}${e.it.find(i=>i.m)?' · corpo '+e.it.find(i=>i.m).m+' m':''}</span><div class="bar"><i style="width:${pctEq(e)}%"></i></div></div>`).join('')+
-  `<div><b>${mont}/${tot}</b><span>códigos montados${q?' · '+q+' peças na maquete':''}</span></div>`;
+  `<div><b>${pctComC()}%</b><span>comissionamento (fichas FC-COR)</span><div class="bar"><i style="width:${pctComC()}%;background:#2b7fd4"></i></div></div><div><b>${mont}/${tot}</b><span>códigos montados${q?' · '+q+' peças na maquete':''}</span></div>`;
 }
 function linha(it){
  const r=D.c[it.k]||{};const s=r.s||0;
@@ -162,17 +166,31 @@ function plano(){
   h+=`<details class="etapa"><summary><span class="num">${++n}</span><span class="nm">Liberação de frente: bases e fundações<small>aguardando desenho Kepler, sem itens para controlar ainda</small></span><span></span><span class="pc">—</span></summary></details>`;
   ORD.forEach(k=>{let l=o[k];if(!l.length)return;if(f)l=l.filter(i=>(i.n+' '+i.pn).toUpperCase().includes(f));if(f&&!l.length)return;
    const p=avg(o[k].map(pct));
-   h+=`<details class="etapa"${f?' open':''}><summary><span class="num">${++n}</span><span class="nm">${esc(ETN[k])}<small>${o[k].length} códigos Kepler${o[k].filter(i=>st(i.k)>=2).length?' · '+o[k].filter(i=>st(i.k)>=2).length+' montados':''}</small></span><div class="bar"><i style="width:${p}%"></i></div><span class="pc">${p}%</span></summary>
+   h+=`<details class="etapa"${f||MODO==='comp'?' open':''}><summary><span class="num">${++n}</span><span class="nm">${esc(ETN[k])}<small>${o[k].length} códigos Kepler${o[k].filter(i=>st(i.k)>=2).length?' · '+o[k].filter(i=>st(i.k)>=2).length+' montados':''}</small></span><div class="bar"><i style="width:${p}%"></i></div><span class="pc">${p}%</span></summary>
     <table><thead><tr><th></th><th>Código</th><th>Componente</th><th style="text-align:right">Qtd</th><th>Status</th><th>Data</th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table></details>`});
   const fk=finalK(e),fs=st(fk);
   h+=`<details class="etapa"><summary><span class="num">${++n}</span><span class="nm">Inspeção final e liberação para comissionamento<small>${esc(e.nome)}</small></span><span><select data-k="${fk}">${ST.map((x,i)=>`<option value="${i}"${i===fs?' selected':''}>${i===0?'Não iniciado':i===1?'Em andamento':i===2?'Pendências':'Liberado'}</option>`).join('')}</select></span><span class="pc">${ST[fs][1]}%</span></summary></details>`;
  });
  $('#plano').innerHTML=h;
 }
+function kk(e){return C.id+'|'+e.g}
+function itensCom(e){const sb=D.sub[kk(e)]||'';const L=[];K.fases.forEach(f=>f.it.forEach(i=>{if(i.sub&&sb&&i.sub!==sb)return;L.push(i)}));return L}
+function pctCom(e){const L=itensCom(e),r=D.k[kk(e)]||{};if(!L.length)return 0;return Math.round(100*L.filter(i=>r[i.c]&&(r[i.c].r==='C'||r[i.c].r==='NA')).length/L.length)}
+function pctComC(){return avg(C.eqs.map(pctCom))}
+function comiss(){let h=`<p class="tag">Ficha ${esc(K.fonte)}. Uma ficha por equipamento. ◆ = hold point, parada obrigatória com testemunha do cliente. C = conforme · NC = não conforme (abrir punch) · NA = não aplicável (justificar) · P = pendente.</p>`;
+ C.eqs.forEach(e=>{const key=kk(e),r=D.k[key]||{},sb=D.sub[key]||'',nc=Object.values(r).filter(x=>x.r==='NC').length;
+  h+=`<div class="eqh"><span>${esc(e.nome)} <span class="tag">ficha FC-COR</span></span><span>${pctCom(e)}%</span></div>
+  <div class="tag" style="margin:4px 0 6px">Subtipo: <select data-sub="${key}"><option value=""${sb===''?' selected':''}>a definir (mostra todos)</option><option value="correia"${sb==='correia'?' selected':''}>Transportador de correia</option><option value="corrente"${sb==='corrente'?' selected':''}>Transportador de corrente / arraste</option></select>${nc?` · <b style="color:#c62828">${nc} NC aberta(s)</b>`:''}</div>`;
+  K.fases.forEach(f=>{const L=f.it.filter(i=>!(i.sub&&sb&&i.sub!==sb));const ok=L.filter(i=>r[i.c]&&(r[i.c].r==='C'||r[i.c].r==='NA')).length;
+   h+=`<details class="etapa"><summary><span class="num">${f.nome.startsWith('A FRIO')?'F':'Q'}</span><span class="nm">${esc(f.nome)}<small>${ok} de ${L.length} itens conformes/NA</small></span><div class="bar"><i style="width:${L.length?Math.round(100*ok/L.length):0}%"></i></div><span class="pc">${L.length?Math.round(100*ok/L.length):0}%</span></summary>
+   <table><thead><tr><th>Nº</th><th>Verificação</th><th>Critério de aceite</th><th>Result.</th><th>Valor / obs.</th></tr></thead><tbody>${L.map(i=>{const x=r[i.c]||{};return `<tr><td class="pn">${i.h?'◆ ':''}${i.c}</td><td>${esc(i.v)}<br><span class="tag">${esc(i.g)} · ${esc(i.m)}${i.sub?' · só '+(i.sub==='correia'?'correia':'corrente'):''}</span></td><td class="tag">${esc(i.a)}</td><td><select data-ck="${key}|${i.c}">${RES.map(o=>`<option value="${o[0]}"${(x.r||'')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><br><span class="tag">${br(x.d)}</span></td><td><input data-co="${key}|${i.c}" value="${esc(x.o||'')}" placeholder="valor / nº punch" style="width:120px;font:inherit;font-size:12px;border:1px solid var(--linha);border-radius:7px;padding:3px 5px"></td></tr>`}).join('')}</tbody></table></details>`});
+ });$('#plano').innerHTML=h}
 function pinta(){if(!grp)return;grp.traverse(o=>{if(o.isMesh&&o.userData.k){const it=IDX[o.userData.k];if(!it)return;o.material.color.set(selK===o.userData.k?'#ff3b30':corDe(it))}})}
-function tudo(){abas();kpi();plano();pinta()}
+function tudo(){abas();kpi();if(MODO==='com')comiss();else plano();pinta()}
 $('#abas').onclick=ev=>{const b=ev.target.closest('button');if(b)abre(b.dataset.c)};
 $('#plano').addEventListener('change',ev=>{const t=ev.target;
+ if(t.dataset.sub!=null){D.sub[t.dataset.sub]=t.value;save();tudo();return}
+ if(t.dataset.ck||t.dataset.co){const [a,b,c]=(t.dataset.ck||t.dataset.co).split('|');const key=a+'|'+b;D.k[key]=D.k[key]||{};const x=D.k[key][c]=D.k[key][c]||{};if(t.dataset.ck)x.r=t.value;else x.o=t.value;x.d=hoje();save();const op=[...document.querySelectorAll('#plano details')].map(d=>d.open);tudo();document.querySelectorAll('#plano details').forEach((d,i)=>d.open=!!op[i]);toast('Ficha salva');return}
  if(t.dataset.k){const k=t.dataset.k;D.c[k]=D.c[k]||{};D.c[k].s=+t.value;D.c[k].d=hoje();save();tudo();toast('Status salvo')}
  if(t.dataset.mm){const k=t.dataset.mm;D.c[k]=D.c[k]||{};D.c[k].mm=Math.max(0,+t.value||0);D.c[k].d=hoje();save();tudo();toast('Metros salvos')}});
 $('#plano').addEventListener('click',ev=>{const tr=ev.target.closest('tr[data-row]');if(!tr||ev.target.closest('select,input'))return;seleciona(tr.dataset.row,true)});
@@ -184,12 +202,12 @@ const S=new THREE.Scene();S.background=new THREE.Color('#eef1f4');
 const cam=new THREE.PerspectiveCamera(40,1,0.1,5000);const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;
 S.add(new THREE.HemisphereLight(0xffffff,0x8a939b,1.6));const dl=new THREE.DirectionalLight(0xffffff,1.4);dl.position.set(-1,2,1.2);S.add(dl);
 const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);
-let grp=null,ctx=null,IDX={},box=null,ctxOn=true;
+let grp=null,ctx=null,IDX={},box=null,ctxOn=true,EIXO=null;
 function rs(){const w=cv.parentElement.clientWidth,h=cv.parentElement.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',rs);
 (function loop(){requestAnimationFrame(loop);ctl.update();R.render(S,cam)})();
 function enquadra(alvo,topo){const b=alvo||box;if(!b)return;const c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3()).length();
- ctl.target.copy(c);if(topo){cam.position.set(c.x,c.y+s*1.1,c.z+0.001)}else{cam.position.set(c.x+s*0.62,c.y+s*0.55,c.z+s*0.62)}cam.near=s/2000;cam.far=s*20;cam.updateProjectionMatrix()}
+ ctl.target.copy(c);if(topo){cam.position.set(c.x,c.y+s*1.1,c.z+0.001)}else{const a=EIXO||[1,0];const px=-a[1],pz=a[0];cam.position.set(c.x+px*s*0.85+a[0]*s*0.2,c.y+s*0.5,c.z+pz*s*0.85+a[1]*s*0.2)}cam.near=s/2000;cam.far=s*20;cam.updateProjectionMatrix()}
 async function carrega3D(){
  $('#aviso').hidden=false;$('#aviso').textContent='carregando 3D…';$('#ficha').hidden=true;
  if(grp){S.remove(grp);grp=null}
@@ -200,6 +218,8 @@ async function carrega3D(){
   if(k==='ctx'){o.material=new THREE.MeshLambertMaterial({color:'#c9ced3',transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false});ctx=o;o.userData.ctx=1}
   else{o.material=new THREE.MeshLambertMaterial({color:'#999',side:THREE.DoubleSide});o.userData.k=k}});
  S.add(grp);box=new THREE.Box3();grp.traverse(o=>{if(o.isMesh&&o.userData.k)box.expandByObject(o)});
+ {let sx=0,sz=0,sxx=0,szz=0,sxz=0,n=0;const v=new THREE.Vector3();grp.updateMatrixWorld(true);grp.traverse(o=>{if(!o.isMesh||!o.userData.k||!(IDX[o.userData.k]||{}).m)return;const P=o.geometry.attributes.position;const st=Math.max(1,Math.floor(P.count/3000));for(let i=0;i<P.count;i+=st){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);sx+=v.x;sz+=v.z;sxx+=v.x*v.x;szz+=v.z*v.z;sxz+=v.x*v.z;n++}});
+  if(n){const mx=sx/n,mz=sz/n,a=sxx/n-mx*mx,b=szz/n-mz*mz,c=sxz/n-mx*mz;const t=0.5*Math.atan2(2*c,a-b);EIXO=[Math.cos(t),Math.sin(t)]}else EIXO=null}
  if(ctx)ctx.visible=ctxOn;rs();enquadra(null,false);pinta();$('#aviso').hidden=true;
 }
 $('#bTopo').onclick=()=>enquadra(null,true);$('#bIso').onclick=()=>enquadra(null,false);
@@ -215,11 +235,12 @@ function seleciona(k,voa){selK=k;const it=IDX[k];if(!it)return;const e=C.eqs.fin
  const tr=document.querySelector(`tr[data-row="${CSS.escape(k)}"]`);if(tr){tr.closest('details').open=true;if(!voa)tr.scrollIntoView({block:'center',behavior:'smooth'})}
  if(voa&&grp){const b=new THREE.Box3();grp.traverse(o=>{if(o.isMesh&&o.userData.k===k)b.expandByObject(o)});if(!b.isEmpty()){const c=b.getCenter(new THREE.Vector3()),s=Math.max(4,b.getSize(new THREE.Vector3()).length());ctl.target.copy(c);const d=cam.position.clone().sub(c).normalize().multiplyScalar(s*1.6);cam.position.copy(c.clone().add(d))}}}
 
-function abre(id){C=J.correias.find(c=>c.id===id)||J.correias[0];selK=null;IDX={};C.eqs.forEach(e=>e.it.forEach(i=>IDX[i.k]=i));
+let MODO='av';
+function abre(id){const pp=String(id).split('/');id=pp[0];if(pp[1])MODO=pp[1];C=J.correias.find(c=>c.id===id)||J.correias[0];selK=null;IDX={};C.eqs.forEach(e=>e.it.forEach(i=>IDX[i.k]=i));
  $('#tit').textContent=C.nome+' — '+C.eqs.map(e=>e.nome).join(' + ');$('#desc').textContent=C.desc;
  $('#pend').innerHTML=C.pend.map(p=>`<li><b>${esc(p[0])}</b>: ${esc(p[1])}</li>`).join('');
- try{history.replaceState(null,'','#'+C.id)}catch(e){}
- tudo();carrega3D()}
+ try{history.replaceState(null,'','#'+C.id+(MODO!=='av'?'/'+MODO:''))}catch(e){}
+ tudo();carrega3D();modo()}
 
 // ---------- Salvar / PDF / backup (sempre da correia escolhida) ----------
 async function guardar(blob,nome,desc,mime,ext){
@@ -233,7 +254,8 @@ function resumo(){const L=[];C.eqs.forEach(e=>{const o=etapasEq(e);ORD.forEach(k
 function xlsx(){const wb=XLSX.utils.book_new();
  const r=[[C.nome+' — '+C.eqs.map(e=>e.nome).join(' + ')],[C.desc],['Gerado em '+br(hoje())],[],['Equipamento','Etapa','Códigos','Montados','Avanço'],...resumo(),[],['Fora da maquete / aguardando desenho'],...C.pend];
  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r),'Resumo');
- const ws=XLSX.utils.aoa_to_sheet([CAB,...linhasRel()]);ws['!cols']=[14,26,13,5,46,10,22,6,11,18].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,'Componentes');
+ const ws=XLSX.utils.aoa_to_sheet([CAB,...linhasRel()]);ws['!cols']=[14,26,13,5,46,10,22,6,11,18].map(w=>({wch:w}));const cm=[['Equipamento','Fase','Nº','Hold','Verificação','Critério de aceite','Resultado','Valor / obs.','Data']];C.eqs.forEach(e=>{const r=D.k[kk(e)]||{},sb=D.sub[kk(e)]||'';K.fases.forEach(f=>f.it.forEach(i=>{if(i.sub&&sb&&i.sub!==sb)return;const x=r[i.c]||{};cm.push([e.nome,f.nome.split('·')[0].trim(),i.c,i.h?'◆':'',i.v,i.a,x.r||'',x.o||'',br(x.d)])}))});const wc=XLSX.utils.aoa_to_sheet(cm);wc['!cols']=[14,10,5,5,60,40,8,22,11].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,wc,'Comissionamento');
+ XLSX.utils.book_append_sheet(wb,ws,'Componentes');
  return new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 async function img(u){try{const b=await (await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){return null}}
 async function pdf(){const {jsPDF}=window.jspdf;const d=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
@@ -244,8 +266,11 @@ async function pdf(){const {jsPDF}=window.jspdf;const d=new jsPDF({orientation:'
   d.setFontSize(10);d.text('Avanço: '+pctC()+'%',166,y+5);d.setFontSize(8);let yy=y+11;C.pend.forEach(p=>{const t=d.splitTextToSize('• '+p[0]+': '+p[1],120);d.text(t,166,yy);yy+=t.length*3.6+1});y+=w*ar+4}catch(e){}
  const feitas={};
  d.autoTable({startY:y,head:[['Equipamento','Etapa','Códigos','Montados','Avanço']],body:resumo(),styles:{fontSize:7.5,cellPadding:1.2},headStyles:{fillColor:[29,36,41]},margin:{top:22},didDrawPage:a=>{if(!feitas[a.pageNumber]){feitas[a.pageNumber]=1;if(a.pageNumber>1)topo()}}});
- d.addPage();topo();
+ d.addPage();topo();feitas[d.getNumberOfPages()]=1;
  d.autoTable({startY:22,head:[CAB],body:linhasRel(),styles:{fontSize:6.5,cellPadding:1},headStyles:{fillColor:[29,36,41]},columnStyles:{4:{cellWidth:70}},margin:{top:22},didDrawPage:a=>{if(!feitas[a.pageNumber]){feitas[a.pageNumber]=1;topo()}}});
+ d.addPage();topo();feitas[d.getNumberOfPages()]=1;d.setFontSize(9);d.text('Comissionamento — ficha FC-COR (banco de check lists) · '+pctComC()+'%',10,21);
+ const cb=[];C.eqs.forEach(e=>{const r=D.k[kk(e)]||{},sb=D.sub[kk(e)]||'';K.fases.forEach(f=>f.it.forEach(i=>{if(i.sub&&sb&&i.sub!==sb)return;const x=r[i.c]||{};cb.push([e.nome,f.nome.startsWith('A FRIO')?'A frio':'A quente',(i.h?'◆ ':'')+i.c,i.v,i.a,x.r||'',x.o||'',br(x.d)])}))});
+ d.autoTable({startY:24,head:[['Equipamento','Fase','Nº','Verificação','Critério de aceite','Result.','Valor / obs.','Data']],body:cb,styles:{fontSize:6.3,cellPadding:0.9},headStyles:{fillColor:[29,36,41]},columnStyles:{3:{cellWidth:95},4:{cellWidth:60}},margin:{top:22},didDrawPage:a=>{if(!feitas[a.pageNumber]){feitas[a.pageNumber]=1;topo()}}});
  const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFontSize(7);d.text('Fonte: maquete Navisworks (Kepler, 243-235349). Itens fora da maquete marcados como aguardando desenho.  ·  pág. '+i+'/'+n,W/2,205,{align:'center'})}
  return d.output('blob')}
 let pdfBlob=null;window.__pdf=pdf;
@@ -260,6 +285,11 @@ $('#mPdf').onclick=async()=>{$('#modal').hidden=true;await verPDF()};
 $('#bBk').onclick=()=>guardar(new Blob([JSON.stringify(D)],{type:'application/json'}),'Correias_backup_'+hoje().replace(/-/g,'')+'.json','Backup','application/json','.json');
 $('#fBk').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(o&&o.c){D=o;save();tudo();toast('Backup restaurado')}}catch(e){toast('Arquivo inválido')}ev.target.value=''};
 
+function modo(){document.querySelectorAll('#modos button').forEach(b=>b.classList.toggle('on',b.dataset.m===MODO));
+ if(MODO!=='com')document.querySelectorAll('#plano details.etapa').forEach(d=>d.open=(MODO==='comp'));
+ $('#busca').style.display=MODO==='com'?'none':'';const alvo=MODO==='3d'?$('#v3'):(MODO==='comp'||MODO==='com'?$('#kpi'):null);if(alvo)setTimeout(()=>alvo.scrollIntoView({behavior:'smooth',block:'start'}),300)}
+$('#modos').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;MODO=b.dataset.m;try{history.replaceState(null,'','#'+C.id+(MODO!=='av'?'/'+MODO:''))}catch(e){}tudo();modo()};
+addEventListener('hashchange',()=>abre(location.hash.slice(1)));
 abre((location.hash||'#C1').slice(1));
 </script>
 </body>
