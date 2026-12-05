@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Correias transportadoras — montagem e avanço</title>
+<style>
+:root{--bg:#eef1f4;--papel:#fff;--tinta:#1d2429;--fraco:#5d6b76;--linha:#d3dae0;
+ --s0:#f2c200;--s1:#8fb8e6;--s2:#2b7fd4;--s3:#2e9e5b;--sem:#9aa3ab;--acento:#0d5e3a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tinta);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{background:#fff;border-bottom:1px solid var(--linha)}
+.top .wrap{display:flex;align-items:center;gap:12px;padding:8px 16px;max-width:1400px;margin:0 auto}
+.top img{height:34px}.top .mid{flex:1;text-align:center;font-weight:650}
+main{max-width:1400px;margin:0 auto;padding:12px 16px 60px}
+a.volta{color:var(--fraco);font-size:13px;text-decoration:none}
+h1{font-size:20px;margin:6px 0 2px}.sub{color:var(--fraco);font-size:13px;margin:0 0 12px}
+.abas{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.abas button{font:inherit;font-size:14px;border:1px solid var(--linha);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;text-align:left;min-width:150px}
+.abas button b{display:block}.abas button small{color:var(--fraco)}
+.abas button.on{background:var(--tinta);color:#fff;border-color:var(--tinta)}.abas button.on small{color:#cfd6dc}
+.abas button.conf{border-style:dashed}
+.sep{font-size:12px;color:var(--fraco);align-self:center;margin:0 4px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:12px 14px}
+.card h2{font-size:15px;margin:0 0 8px}
+#v3{position:relative;height:62vh;min-height:360px;padding:0;overflow:hidden}
+#cv{width:100%;height:100%;display:block;touch-action:none}
+.leg{position:absolute;left:8px;bottom:8px;background:#ffffffee;border:1px solid var(--linha);border-radius:10px;padding:6px 9px;font-size:12px;color:var(--fraco);display:flex;gap:10px;flex-wrap:wrap}
+.leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.v3bar{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+.v3bar button,.btn{font:inherit;font-size:13px;border:1px solid var(--linha);background:#fff;border-radius:9px;padding:6px 10px;cursor:pointer}
+.btn.pri{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+#ficha{position:absolute;left:8px;top:8px;max-width:340px;background:#fff;border:1px solid var(--linha);border-radius:12px;padding:9px 11px;font-size:13px;box-shadow:0 8px 24px #0e1b2a22}
+#ficha[hidden]{display:none}
+#aviso{position:absolute;inset:0;display:grid;place-content:center;color:var(--fraco);pointer-events:none}
+#aviso[hidden]{display:none}
+.kpi{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.kpi div{flex:1;min-width:120px;background:var(--bg);border-radius:10px;padding:8px 10px}
+.kpi b{font-size:22px;display:block}.kpi span{font-size:12px;color:var(--fraco)}
+.bar{height:8px;background:#e3e8ec;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--s3)}
+.etapa{border-top:1px solid var(--linha);padding:8px 0}
+.etapa>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:26px 1fr 110px 44px;gap:8px;align-items:center}
+.etapa>summary::-webkit-details-marker{display:none}
+.num{width:24px;height:24px;border-radius:50%;background:var(--tinta);color:#fff;display:grid;place-content:center;font-size:12px;font-weight:700}
+.etapa .nm{font-weight:600}.etapa .nm small{display:block;font-weight:400;color:var(--fraco);font-size:12px}
+.pc{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+th,td{padding:5px 6px;border-bottom:1px solid #edf0f2;text-align:left;vertical-align:middle}
+th{color:var(--fraco);font-weight:600;font-size:11.5px;position:sticky;top:0;background:#fff}
+tr.sel td{background:#fff6cc}
+td.pn{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;white-space:nowrap}
+td select{font:inherit;font-size:12px;border:1px solid var(--linha);border-radius:7px;padding:3px 4px;max-width:130px}
+td input[type=number]{width:70px;font:inherit;font-size:12px;border:1px solid var(--linha);border-radius:7px;padding:3px 5px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px}
+.tag{font-size:11px;color:var(--fraco)}
+.eqh{font-weight:700;margin:12px 0 2px;display:flex;justify-content:space-between;align-items:center}
+.pend li{margin:3px 0}.pend b{font-weight:600}
+.lista{max-height:none}
+.ferr{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.busca{flex:1;min-width:160px;font:inherit;font-size:13px;border:1px solid var(--linha);border-radius:9px;padding:6px 10px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+#modal{position:fixed;inset:0;background:#0e1b2a66;display:grid;place-content:center;z-index:20}
+#modal[hidden]{display:none}
+#modal .cx{background:#fff;border-radius:14px;padding:16px;width:min(92vw,420px)}
+#modal .cx h3{margin:0 0 10px}
+#modal .cx .lin{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
+#pdfv{position:fixed;inset:0;background:#0e1b2acc;z-index:30;display:flex;flex-direction:column}
+#pdfv[hidden]{display:none}
+#pdfv .bb{display:flex;gap:8px;padding:8px;justify-content:flex-end}
+#pdfv iframe{flex:1;border:0;background:#fff}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><img src="../marcas/MSE.png" alt="MSE"><div class="mid">Correias transportadoras — plano de montagem e avanço</div><img src="../marcas/Cocamar.png" alt="Cocamar"></div></div>
+<main>
+<a class="volta" href="../index.html">← voltar ao plano de comissionamento</a>
+<h1 id="tit">Correias transportadoras</h1>
+<p class="sub" id="desc"></p>
+<div class="abas" id="abas"></div>
+<div class="grid">
+ <div>
+  <div class="card" id="v3"><canvas id="cv"></canvas><div id="aviso">carregando 3D…</div>
+   <div class="v3bar"><button id="bTopo">Topo</button><button id="bIso">3D</button><button id="bCtx">Outros: on</button></div>
+   <div id="ficha" hidden></div>
+   <div class="leg"><span><i style="background:var(--s0)"></i>Não iniciado</span><span><i style="background:var(--s1)"></i>Recebido</span><span><i style="background:var(--s2)"></i>Montado</span><span><i style="background:var(--s3)"></i>Inspecionado</span><span><i style="background:#c9ced3"></i>Outros transportadores</span></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h2>Fora da maquete / aguardando desenho</h2><ul class="pend" id="pend"></ul>
+   <p class="tag">Limite: onde o transportador entra na Kepler (área dos silos, GM-01, GM-2, GM-3/4, CTC-01) é o nosso limite, igual aos isométricos e áreas. Fonte do 3D e da lista: <span id="fonte"></span>.</p></div>
+ </div>
+ <div class="card">
+  <div class="kpi" id="kpi"></div>
+  <div class="ferr"><input class="busca" id="busca" placeholder="Buscar peça ou código Kepler"><button class="btn pri" id="bSalvar">Salvar</button><button class="btn" id="bPDF">PDF</button><button class="btn" id="bBk">Backup</button><label class="btn">Restaurar<input type="file" id="fBk" accept=".json" hidden></label></div>
+  <div id="plano"></div>
+ </div>
+</div>
+</main>
+<div id="modal" hidden><div class="cx"><h3>Salvar</h3><div id="mtxt" class="tag"></div><div class="lin"><button class="btn" id="mX">Cancelar</button><button class="btn" id="mXls">Excel</button><button class="btn pri" id="mPdf">PDF</button></div></div></div>
+<div id="pdfv" hidden><div class="bb"><button class="btn" id="pX">Fechar</button><button class="btn pri" id="pSalva">Salvar na pasta</button></div><iframe id="pIf"></iframe></div>
+<div id="toast"></div>
+<script src="../vendor/exporta/jspdf.umd.min.js"></script>
+<script src="../vendor/exporta/jspdf.plugin.autotable.min.js"></script>
+<script src="../vendor/exporta/xlsx.full.min.js"></script>
+<script type="importmap">
+{"imports":{"three":"../vendor/three/build/three.module.js","three/addons/":"../vendor/three/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+
+const ST=[['Não iniciado',0,'#f2c200'],['Recebido / conferido',40,'#8fb8e6'],['Montado',80,'#2b7fd4'],['Inspecionado',100,'#2e9e5b']];
+const KEY='cocamar_correias_v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let D={c:{}};try{const t=localStorage.getItem(KEY);if(t)D=JSON.parse(t)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+const hoje=()=>{const t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)};
+const br=d=>d?d.split('-').reverse().join('/'):'';
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
+
+const J=await (await fetch('correias.json')).json();
+const ETN=Object.fromEntries(J.etapas);
+const ORD=['EST','PE','COR','CAB','CAR','SEN','VED','FIX','ID'];
+$('#fonte').textContent=J.fonte;
+let C=null,selK=null;
+const st=k=>(D.c[k]&&D.c[k].s)||0;
+function pct(it){const r=D.c[it.k]||{};if(it.m){const v=Math.min(+r.mm||0,it.m);const p=Math.round(100*v/it.m);return Math.max(p,ST[r.s||0][1]===100?100:0)}return ST[r.s||0][1]}
+function corDe(it){const r=D.c[it.k]||{};if(it.m){if((r.s||0)===3)return ST[3][2];const v=+r.mm||0;return v<=0?ST[0][2]:(v>=it.m?ST[2][2]:ST[1][2])}return ST[r.s||0][2]}
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
+const finalK=(e)=>C.id+'|fim|'+e.g;
+function etapasEq(e){const o={};ORD.forEach(k=>o[k]=[]);e.it.forEach(i=>o[i.et].push(i));return o}
+function pctEq(e){const o=etapasEq(e);const l=ORD.filter(k=>o[k].length).map(k=>avg(o[k].map(pct)));l.push(ST[st(finalK(e))][1]);return avg(l)}
+function pctC(){return avg(C.eqs.map(pctEq))}
+
+function abas(){
+ const h=[];J.correias.forEach((c,i)=>{if(c.conf&&!J.correias[i-1].conf)h.push('<span class="sep">fora do verde — a confirmar:</span>');
+  const sv=C; C=c;const p=pctC();C=sv;
+  h.push(`<button data-c="${c.id}" class="${c.conf?'conf':''}${C&&C.id===c.id?' on':''}"><b>${esc(c.nome)} · ${p}%</b><small>${esc(c.eqs.map(e=>e.nome).join(' + '))}</small></button>`)});
+ $('#abas').innerHTML=h.join('');
+}
+function kpi(){
+ const tot=C.eqs.reduce((a,e)=>a+e.it.length,0),q=C.eqs.reduce((a,e)=>a+e.it.reduce((s,i)=>s+(i.q||0),0),0);
+ const mont=C.eqs.reduce((a,e)=>a+e.it.filter(i=>st(i.k)>=2).length,0);
+ $('#kpi').innerHTML=`<div><b>${pctC()}%</b><span>avanço da ${esc(C.nome)}</span><div class="bar"><i style="width:${pctC()}%"></i></div></div>`+
+  C.eqs.map(e=>`<div><b>${pctEq(e)}%</b><span>${esc(e.nome)}${e.it.find(i=>i.m)?' · corpo '+e.it.find(i=>i.m).m+' m':''}</span><div class="bar"><i style="width:${pctEq(e)}%"></i></div></div>`).join('')+
+  `<div><b>${mont}/${tot}</b><span>códigos montados${q?' · '+q+' peças na maquete':''}</span></div>`;
+}
+function linha(it){
+ const r=D.c[it.k]||{};const s=r.s||0;
+ const sel=`<select data-k="${it.k}">${ST.map((x,i)=>`<option value="${i}"${i===s?' selected':''}>${x[0]}</option>`).join('')}</select>`;
+ const mm=it.m?`<br><input type="number" min="0" max="${it.m}" step="0.5" data-mm="${it.k}" value="${r.mm||''}" placeholder="m"> de ${it.m} m`:'';
+ return `<tr data-row="${it.k}" class="${selK===it.k?'sel':''}"><td><span class="dot" style="background:${corDe(it)}"></span></td><td class="pn">${esc(it.pn||'—')}${it.rev?' <span class="tag">rev '+esc(it.rev)+'</span>':''}</td><td>${esc(it.n)}${it.sg?' <span class="tag">(sem geometria no 3D)</span>':''}</td><td style="text-align:right">${it.q||''}</td><td>${sel}${mm}</td><td class="tag">${br(r.d)}</td></tr>`;
+}
+function plano(){
+ const f=($('#busca').value||'').trim().toUpperCase();let h='';
+ C.eqs.forEach(e=>{const o=etapasEq(e);let n=0;
+  h+=`<div class="eqh"><span>${esc(e.nome)}${e.incl?' <span class="tag">inclinado</span>':''}</span><span>${pctEq(e)}%</span></div>`;
+  h+=`<details class="etapa"><summary><span class="num">${++n}</span><span class="nm">Liberação de frente: bases e fundações<small>aguardando desenho Kepler, sem itens para controlar ainda</small></span><span></span><span class="pc">—</span></summary></details>`;
+  ORD.forEach(k=>{let l=o[k];if(!l.length)return;if(f)l=l.filter(i=>(i.n+' '+i.pn).toUpperCase().includes(f));if(f&&!l.length)return;
+   const p=avg(o[k].map(pct));
+   h+=`<details class="etapa"${f?' open':''}><summary><span class="num">${++n}</span><span class="nm">${esc(ETN[k])}<small>${o[k].length} códigos Kepler${o[k].filter(i=>st(i.k)>=2).length?' · '+o[k].filter(i=>st(i.k)>=2).length+' montados':''}</small></span><div class="bar"><i style="width:${p}%"></i></div><span class="pc">${p}%</span></summary>
+    <table><thead><tr><th></th><th>Código</th><th>Componente</th><th style="text-align:right">Qtd</th><th>Status</th><th>Data</th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table></details>`});
+  const fk=finalK(e),fs=st(fk);
+  h+=`<details class="etapa"><summary><span class="num">${++n}</span><span class="nm">Inspeção final e liberação para comissionamento<small>${esc(e.nome)}</small></span><span><select data-k="${fk}">${ST.map((x,i)=>`<option value="${i}"${i===fs?' selected':''}>${i===0?'Não iniciado':i===1?'Em andamento':i===2?'Pendências':'Liberado'}</option>`).join('')}</select></span><span class="pc">${ST[fs][1]}%</span></summary></details>`;
+ });
+ $('#plano').innerHTML=h;
+}
+function pinta(){if(!grp)return;grp.traverse(o=>{if(o.isMesh&&o.userData.k){const it=IDX[o.userData.k];if(!it)return;o.material.color.set(selK===o.userData.k?'#ff3b30':corDe(it))}})}
+function tudo(){abas();kpi();plano();pinta()}
+$('#abas').onclick=ev=>{const b=ev.target.closest('button');if(b)abre(b.dataset.c)};
+$('#plano').addEventListener('change',ev=>{const t=ev.target;
+ if(t.dataset.k){const k=t.dataset.k;D.c[k]=D.c[k]||{};D.c[k].s=+t.value;D.c[k].d=hoje();save();tudo();toast('Status salvo')}
+ if(t.dataset.mm){const k=t.dataset.mm;D.c[k]=D.c[k]||{};D.c[k].mm=Math.max(0,+t.value||0);D.c[k].d=hoje();save();tudo();toast('Metros salvos')}});
+$('#plano').addEventListener('click',ev=>{const tr=ev.target.closest('tr[data-row]');if(!tr||ev.target.closest('select,input'))return;seleciona(tr.dataset.row,true)});
+$('#busca').oninput=plano;
+
+// ---------- 3D ----------
+const cv=$('#cv');const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));
+const S=new THREE.Scene();S.background=new THREE.Color('#eef1f4');
+const cam=new THREE.PerspectiveCamera(40,1,0.1,5000);const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;
+S.add(new THREE.HemisphereLight(0xffffff,0x8a939b,1.6));const dl=new THREE.DirectionalLight(0xffffff,1.4);dl.position.set(-1,2,1.2);S.add(dl);
+const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);
+let grp=null,ctx=null,IDX={},box=null,ctxOn=true;
+function rs(){const w=cv.parentElement.clientWidth,h=cv.parentElement.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',rs);
+(function loop(){requestAnimationFrame(loop);ctl.update();R.render(S,cam)})();
+function enquadra(alvo,topo){const b=alvo||box;if(!b)return;const c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3()).length();
+ ctl.target.copy(c);if(topo){cam.position.set(c.x,c.y+s*1.1,c.z+0.001)}else{cam.position.set(c.x+s*0.62,c.y+s*0.55,c.z+s*0.62)}cam.near=s/2000;cam.far=s*20;cam.updateProjectionMatrix()}
+async function carrega3D(){
+ $('#aviso').hidden=false;$('#aviso').textContent='carregando 3D…';$('#ficha').hidden=true;
+ if(grp){S.remove(grp);grp=null}
+ const id=C.id;let g;try{g=await ld.loadAsync(id+'.wasm')}catch(e){$('#aviso').textContent='não foi possível carregar o 3D';return}
+ if(id!==C.id)return;
+ grp=g.scene;ctx=null;
+ grp.traverse(o=>{if(!o.isMesh)return;if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();let n=o;while(n&&!(n.name||'').includes('#')&&n.name!=='ctx')n=n.parent;const k=n?n.name:'';
+  if(k==='ctx'){o.material=new THREE.MeshLambertMaterial({color:'#c9ced3',transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false});ctx=o;o.userData.ctx=1}
+  else{o.material=new THREE.MeshLambertMaterial({color:'#999',side:THREE.DoubleSide});o.userData.k=k}});
+ S.add(grp);box=new THREE.Box3();grp.traverse(o=>{if(o.isMesh&&o.userData.k)box.expandByObject(o)});
+ if(ctx)ctx.visible=ctxOn;rs();enquadra(null,false);pinta();$('#aviso').hidden=true;
+}
+$('#bTopo').onclick=()=>enquadra(null,true);$('#bIso').onclick=()=>enquadra(null,false);
+$('#bCtx').onclick=()=>{ctxOn=!ctxOn;if(ctx)ctx.visible=ctxOn;$('#bCtx').textContent='Outros: '+(ctxOn?'on':'off')};
+const ray=new THREE.Raycaster();let dn=null;
+cv.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);
+cv.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5||!grp)return;const r=cv.getBoundingClientRect();
+ ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),cam);
+ const h=ray.intersectObject(grp,true).find(x=>x.object.userData.k&&x.object.visible);if(h)seleciona(h.object.userData.k,false);else{selK=null;$('#ficha').hidden=true;pinta();plano()}});
+function seleciona(k,voa){selK=k;const it=IDX[k];if(!it)return;const e=C.eqs.find(e=>e.it.includes(it));const r=D.c[k]||{};
+ $('#ficha').innerHTML=`<b>${esc(it.n)}</b><br><span class="tag">${esc(e.nome)} · ${esc(ETN[it.et])}</span><br>Código Kepler: <b>${esc(it.pn||'—')}</b>${it.rev?' rev '+esc(it.rev):''}${it.q?'<br>Qtd na maquete: '+it.q:''}${it.m?'<br>Corpo: '+(r.mm||0)+' de '+it.m+' m':''}<br>Status: <b>${ST[r.s||0][0]}</b>${r.d?' em '+br(r.d):''}${it.sg?'<br><span class="tag">sem geometria no 3D</span>':''}`;
+ $('#ficha').hidden=false;pinta();plano();
+ const tr=document.querySelector(`tr[data-row="${CSS.escape(k)}"]`);if(tr){tr.closest('details').open=true;if(!voa)tr.scrollIntoView({block:'center',behavior:'smooth'})}
+ if(voa&&grp){const b=new THREE.Box3();grp.traverse(o=>{if(o.isMesh&&o.userData.k===k)b.expandByObject(o)});if(!b.isEmpty()){const c=b.getCenter(new THREE.Vector3()),s=Math.max(4,b.getSize(new THREE.Vector3()).length());ctl.target.copy(c);const d=cam.position.clone().sub(c).normalize().multiplyScalar(s*1.6);cam.position.copy(c.clone().add(d))}}}
+
+function abre(id){C=J.correias.find(c=>c.id===id)||J.correias[0];selK=null;IDX={};C.eqs.forEach(e=>e.it.forEach(i=>IDX[i.k]=i));
+ $('#tit').textContent=C.nome+' — '+C.eqs.map(e=>e.nome).join(' + ');$('#desc').textContent=C.desc;
+ $('#pend').innerHTML=C.pend.map(p=>`<li><b>${esc(p[0])}</b>: ${esc(p[1])}</li>`).join('');
+ try{history.replaceState(null,'','#'+C.id)}catch(e){}
+ tudo();carrega3D()}
+
+// ---------- Salvar / PDF / backup (sempre da correia escolhida) ----------
+async function guardar(blob,nome,desc,mime,ext){
+ if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:nome,types:[{description:desc,accept:{[mime]:[ext]}}]});const w=await h.createWritable();await w.write(blob);await w.close();toast('Salvo');return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+const nomeArq=ext=>'Correias_'+C.nome.replace(/\W+/g,'_')+'_avanco_'+hoje().replace(/-/g,'')+'.'+ext;
+function linhasRel(){const L=[];C.eqs.forEach(e=>{const o=etapasEq(e);ORD.forEach(k=>o[k].forEach(i=>{const r=D.c[i.k]||{};L.push([e.nome,ETN[k],i.pn||'',i.rev||'',i.n,i.q||'',ST[r.s||0][0]+(i.m?' · '+(r.mm||0)+'/'+i.m+' m':''),pct(i)+'%',br(r.d),i.sg?'sem geometria no 3D':''])}));
+ const fs=st(finalK(e));L.push([e.nome,'Inspeção final e liberação','','','Liberação para comissionamento','',['Não iniciado','Em andamento','Pendências','Liberado'][fs],ST[fs][1]+'%',br((D.c[finalK(e)]||{}).d),''])});return L}
+const CAB=['Equipamento','Etapa','Código Kepler','Rev','Componente','Qtd maquete','Status','%','Data','Obs'];
+function resumo(){const L=[];C.eqs.forEach(e=>{const o=etapasEq(e);ORD.forEach(k=>{if(o[k].length)L.push([e.nome,ETN[k],o[k].length,o[k].filter(i=>st(i.k)>=2).length,avg(o[k].map(pct))+'%'])});L.push([e.nome,'TOTAL do equipamento','','',pctEq(e)+'%'])});L.push([C.nome,'TOTAL da correia','','',pctC()+'%']);return L}
+function xlsx(){const wb=XLSX.utils.book_new();
+ const r=[[C.nome+' — '+C.eqs.map(e=>e.nome).join(' + ')],[C.desc],['Gerado em '+br(hoje())],[],['Equipamento','Etapa','Códigos','Montados','Avanço'],...resumo(),[],['Fora da maquete / aguardando desenho'],...C.pend];
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r),'Resumo');
+ const ws=XLSX.utils.aoa_to_sheet([CAB,...linhasRel()]);ws['!cols']=[14,26,13,5,46,10,22,6,11,18].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,'Componentes');
+ return new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+async function img(u){try{const b=await (await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){return null}}
+async function pdf(){const {jsPDF}=window.jspdf;const d=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+ const m1=await img('../marcas/MSE.png'),m2=await img('../marcas/Cocamar.png');const W=297;
+ const topo=()=>{if(m1)d.addImage(m1,'PNG',10,6,24,10);if(m2)d.addImage(m2,'PNG',W-34,6,24,10);d.setFontSize(12);d.text(C.nome+' — '+C.eqs.map(e=>e.nome).join(' + '),W/2,12,{align:'center'});d.setFontSize(8);d.text('Plano de montagem e avanço por componente · '+br(hoje()),W/2,16.5,{align:'center'})};
+ topo();let y=22;
+ try{R.render(S,cam);const sh=cv.toDataURL('image/jpeg',.85);const ar=cv.height/cv.width;const w=118;d.addImage(sh,'JPEG',10,y,w,w*ar);
+  d.setFontSize(10);d.text('Avanço: '+pctC()+'%',166,y+5);d.setFontSize(8);let yy=y+11;C.pend.forEach(p=>{const t=d.splitTextToSize('• '+p[0]+': '+p[1],120);d.text(t,166,yy);yy+=t.length*3.6+1});y+=w*ar+4}catch(e){}
+ const feitas={};
+ d.autoTable({startY:y,head:[['Equipamento','Etapa','Códigos','Montados','Avanço']],body:resumo(),styles:{fontSize:7.5,cellPadding:1.2},headStyles:{fillColor:[29,36,41]},margin:{top:22},didDrawPage:a=>{if(!feitas[a.pageNumber]){feitas[a.pageNumber]=1;if(a.pageNumber>1)topo()}}});
+ d.addPage();topo();
+ d.autoTable({startY:22,head:[CAB],body:linhasRel(),styles:{fontSize:6.5,cellPadding:1},headStyles:{fillColor:[29,36,41]},columnStyles:{4:{cellWidth:70}},margin:{top:22},didDrawPage:a=>{if(!feitas[a.pageNumber]){feitas[a.pageNumber]=1;topo()}}});
+ const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFontSize(7);d.text('Fonte: maquete Navisworks (Kepler, 243-235349). Itens fora da maquete marcados como aguardando desenho.  ·  pág. '+i+'/'+n,W/2,205,{align:'center'})}
+ return d.output('blob')}
+let pdfBlob=null;window.__pdf=pdf;
+async function verPDF(){toast('Gerando PDF…');pdfBlob=await pdf();$('#pIf').src=URL.createObjectURL(pdfBlob);$('#pdfv').hidden=false}
+$('#bPDF').onclick=verPDF;
+$('#pX').onclick=()=>{$('#pdfv').hidden=true};
+$('#pSalva').onclick=()=>pdfBlob&&guardar(pdfBlob,nomeArq('pdf'),'PDF','application/pdf','.pdf');
+$('#bSalvar').onclick=()=>{$('#mtxt').textContent='Salvar o avanço da '+C.nome+' ('+C.eqs.map(e=>e.nome).join(' + ')+'). Escolha o formato e depois a pasta.';$('#modal').hidden=false};
+$('#mX').onclick=()=>$('#modal').hidden=true;
+$('#mXls').onclick=async()=>{$('#modal').hidden=true;await guardar(xlsx(),nomeArq('xlsx'),'Excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','.xlsx')};
+$('#mPdf').onclick=async()=>{$('#modal').hidden=true;await verPDF()};
+$('#bBk').onclick=()=>guardar(new Blob([JSON.stringify(D)],{type:'application/json'}),'Correias_backup_'+hoje().replace(/-/g,'')+'.json','Backup','application/json','.json');
+$('#fBk').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(o&&o.c){D=o;save();tudo();toast('Backup restaurado')}}catch(e){toast('Arquivo inválido')}ev.target.value=''};
+
+abre((location.hash||'#C1').slice(1));
+</script>
+</body>
+</html>
