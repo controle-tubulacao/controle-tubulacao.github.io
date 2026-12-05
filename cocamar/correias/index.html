@@ -167,7 +167,7 @@ function plano(){
  else h+=`<p class="tag">Sequência de montagem por conjunto Kepler. Informe quantos de cada conjunto já estão montados. A conferência peça por peça fica em Componentes.</p>`;
  C.eqs.forEach(e=>{let n=0;
   h+=`<div class="eqh"><span>${esc(e.nome)}${e.incl?' <span class="tag">inclinado</span>':''}</span><span>${MODO==='comp'?pctRec(e)+'% recebido':pctEq(e)+'%'}</span></div>`;
-  if(MODO!=='comp')h+=`<details class="etapa"><summary><span class="num">${++n}</span><span class="nm">Liberação de frente: bases e fundações<small>aguardando desenho Kepler, sem itens para controlar ainda</small></span><span></span><span class="pc">—</span></summary></details>`;
+  if(MODO!=='comp')h+=`<details class="etapa"><summary><span class="num">${++n}</span><span class="nm">Liberação de frente<small>locação e cotas das bases; detalhe construtivo das fundações aguardando desenho Kepler</small></span><span></span><span class="pc">—</span></summary></details>`;
   const ele=e.conj.filter(c=>c.et==='ELE');let eleFeito=false;
   e.conj.forEach(c=>{if(c.et==='ELE'){if(eleFeito)return;eleFeito=true;if(MODO==='comp'&&f&&!ele.some(x=>x.nome.toUpperCase().includes(f)))return;
     const pe=avg(ele.map(pctConj));
@@ -176,7 +176,7 @@ function plano(){
    let l=e.it.filter(i=>i.cj===c.k);if(f)l=l.filter(i=>(i.n+' '+i.pn).toUpperCase().includes(f));if(f&&!l.length&&!c.nome.toUpperCase().includes(f))return;
    const p=pctConj(c),rec=e.it.filter(i=>i.cj===c.k&&st(i.k)>=1).length,tot=e.it.filter(i=>i.cj===c.k).length;
    h+=`<details class="etapa"${f||MODO==='comp'?' open':''} data-cj="${c.k}"><summary><span class="num">${++n}</span><span class="nm">${esc(ETN[c.et])}<small>${esc(c.nome)}${tot?' · '+tot+' códigos'+(rec?', '+rec+' recebidos':''):''}${c.geo===undefined&&!tot?'':''}</small></span>${MODO==='comp'?`<div class="bar"><i style="width:${tot?Math.round(100*rec/tot):0}%;background:#8fb8e6"></i></div><span class="pc">${tot?Math.round(100*rec/tot):0}%</span>`:`<span class="tag" style="text-align:right">montados <input type="number" min="0" max="${c.q}" step="1" data-x="${c.k}" value="${mx(c.k)||''}" placeholder="0"> de ${c.q}</span><span class="pc">${p}%</span>`}</summary>
-    ${tot?`<table><thead><tr><th></th><th>Código</th><th>Componente${MODO==='comp'?' · onde fica no conjunto':''}</th><th style="text-align:right">Qtd</th><th>Status</th><th>Data</th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table>`:'<p class="tag">Sem peças separadas na maquete para este conjunto.</p>'}</details>`});
+    ${tot?`<table><thead><tr><th></th><th>Código</th><th>Componente${MODO==='comp'?' · onde fica no conjunto':''}</th><th style="text-align:right">Qtd</th><th>Status</th><th>Data</th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table>`:(c.estr?'<p class="tag">'+c.q+' itens na maquete (desenho 243-235349), destacados no 3D. Toque no 3D para ver cada um.</p>':'<p class="tag">Sem peças separadas na maquete para este conjunto.</p>')}</details>`});
   if(MODO!=='comp'){const fk=finalK(e),fs=st(fk);
   h+=`<details class="etapa"><summary><span class="num">${++n}</span><span class="nm">Inspeção final e liberação para comissionamento<small>${esc(e.nome)}</small></span><span><select data-k="${fk}">${ST.map((x,i)=>`<option value="${i}"${i===fs?' selected':''}>${i===0?'Não iniciado':i===1?'Em andamento':i===2?'Pendências':'Liberado'}</option>`).join('')}</select></span><span class="pc">${ST[fs][1]}%</span></summary></details>`;}
  });
