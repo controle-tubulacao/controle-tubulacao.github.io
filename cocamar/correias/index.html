@@ -128,17 +128,19 @@ const K=await (await fetch('comissionamento.json')).json();
 D.k=D.k||{};D.sub=D.sub||{};
 const RES=[['','—'],['C','C · conforme'],['NC','NC · não conforme'],['NA','NA · não aplicável'],['P','P · pendente']];
 const ETN=Object.fromEntries(J.etapas);
-const ORD=['EST','PE','COR','CAB','CAR','SEN','VED','FIX','ID'];
+const ORD=J.etapas.map(e=>e[0]);
 $('#fonte').textContent=J.fonte;
 let C=null,selK=null;
 const st=k=>(D.c[k]&&D.c[k].s)||0;
-function pct(it){const r=D.c[it.k]||{};if(it.m){const v=Math.min(+r.mm||0,it.m);const p=Math.round(100*v/it.m);return Math.max(p,ST[r.s||0][1]===100?100:0)}return ST[r.s||0][1]}
-function corDe(it){const r=D.c[it.k]||{};if(it.m){if((r.s||0)===3)return ST[3][2];const v=+r.mm||0;return v<=0?ST[0][2]:(v>=it.m?ST[2][2]:ST[1][2])}return ST[r.s||0][2]}
+const mx=k=>(D.c[k]&&+D.c[k].x)||0;
 const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
 const finalK=(e)=>C.id+'|fim|'+e.g;
-function etapasEq(e){const o={};ORD.forEach(k=>o[k]=[]);e.it.forEach(i=>o[i.et].push(i));return o}
-function pctEq(e){const o=etapasEq(e);const l=ORD.filter(k=>o[k].length).map(k=>avg(o[k].map(pct)));l.push(ST[st(finalK(e))][1]);return avg(l)}
+function pctConj(c){return Math.round(100*Math.min(mx(c.k),c.q)/c.q)}
+function pctEq(e){const l=e.conj.map(pctConj);l.push(ST[st(finalK(e))][1]);return avg(l)}
 function pctC(){return avg(C.eqs.map(pctEq))}
+function pctRec(e){return e.it.length?Math.round(100*e.it.filter(i=>st(i.k)>=1).length/e.it.length):0}
+function corConj(c){const x=mx(c.k);return x<=0?ST[0][2]:(x>=c.q?ST[2][2]:ST[1][2])}
+function corDe(k){const o=IDX[k];if(!o)return '#999';if(o.cj){if(MODO==='comp')return ST[st(k)][2];return corConj(IDX[o.cj])}return corConj(o)}
 
 function abas(){
  const h=[];J.correias.forEach((c,i)=>{if(c.conf&&!J.correias[i-1].conf)h.push('<span class="sep">fora do verde — a confirmar:</span>');
@@ -147,29 +149,30 @@ function abas(){
  $('#abas').innerHTML=h.join('');
 }
 function kpi(){
- const tot=C.eqs.reduce((a,e)=>a+e.it.length,0),q=C.eqs.reduce((a,e)=>a+e.it.reduce((s,i)=>s+(i.q||0),0),0);
- const mont=C.eqs.reduce((a,e)=>a+e.it.filter(i=>st(i.k)>=2).length,0);
- $('#kpi').innerHTML=`<div><b>${pctC()}%</b><span>avanço da ${esc(C.nome)}</span><div class="bar"><i style="width:${pctC()}%"></i></div></div>`+
-  C.eqs.map(e=>`<div><b>${pctEq(e)}%</b><span>${esc(e.nome)}${e.it.find(i=>i.m)?' · corpo '+e.it.find(i=>i.m).m+' m':''}</span><div class="bar"><i style="width:${pctEq(e)}%"></i></div></div>`).join('')+
-  `<div><b>${pctComC()}%</b><span>comissionamento (fichas FC-COR)</span><div class="bar"><i style="width:${pctComC()}%;background:#2b7fd4"></i></div></div><div><b>${mont}/${tot}</b><span>códigos montados${q?' · '+q+' peças na maquete':''}</span></div>`;
+ const tot=C.eqs.reduce((a,e)=>a+e.it.length,0),rec=C.eqs.reduce((a,e)=>a+e.it.filter(i=>st(i.k)>=1).length,0);
+ $('#kpi').innerHTML=`<div><b>${pctC()}%</b><span>montagem da ${esc(C.nome)}</span><div class="bar"><i style="width:${pctC()}%"></i></div></div>`+
+  C.eqs.map(e=>{const co=e.conj.find(c=>c.et==='COR');return `<div><b>${pctEq(e)}%</b><span>${esc(e.nome)}${co?' · '+co.q+' módulos'+(co.m?' · '+co.m+' m':''):''}</span><div class="bar"><i style="width:${pctEq(e)}%"></i></div></div>`}).join('')+
+  `<div><b>${tot?Math.round(100*rec/tot):0}%</b><span>componentes recebidos (${rec} de ${tot} códigos)</span><div class="bar"><i style="width:${tot?Math.round(100*rec/tot):0}%;background:#8fb8e6"></i></div></div><div><b>${pctComC()}%</b><span>comissionamento (fichas FC-COR)</span><div class="bar"><i style="width:${pctComC()}%;background:#2b7fd4"></i></div></div>`;
 }
 function linha(it){
  const r=D.c[it.k]||{};const s=r.s||0;
  const sel=`<select data-k="${it.k}">${ST.map((x,i)=>`<option value="${i}"${i===s?' selected':''}>${x[0]}</option>`).join('')}</select>`;
- const mm=it.m?`<br><input type="number" min="0" max="${it.m}" step="0.5" data-mm="${it.k}" value="${r.mm||''}" placeholder="m"> de ${it.m} m`:'';
- return `<tr data-row="${it.k}" class="${selK===it.k?'sel':''}"><td><span class="dot" style="background:${corDe(it)}"></span></td><td class="pn">${esc(it.pn||'—')}${it.rev?' <span class="tag">rev '+esc(it.rev)+'</span>':''}</td><td>${esc(it.n)}${it.sg?' <span class="tag">(sem geometria no 3D)</span>':''}</td><td style="text-align:right">${it.q||''}</td><td>${sel}${mm}</td><td class="tag">${br(r.d)}</td></tr>`;
+ const cam=MODO==='comp'?`<br><span class="tag">${it.cam.map(c=>esc(c[0])+(it.cam.length>1||c[1]>1?' ×'+c[1]:'')).join('<br>')}</span>`:'';
+ return `<tr data-row="${it.k}" class="${selK===it.k?'sel':''}"><td><span class="dot" style="background:${ST[s][2]}"></span></td><td class="pn">${esc(it.pn||'—')}${it.rev?' <span class="tag">rev '+esc(it.rev)+'</span>':''}</td><td>${esc(it.n)}${it.sg?' <span class="tag">(peça pequena, sem geometria no 3D)</span>':''}${cam}</td><td style="text-align:right">${it.q||''}</td><td>${sel}</td><td class="tag">${br(r.d)}</td></tr>`;
 }
 function plano(){
  const f=($('#busca').value||'').trim().toUpperCase();let h='';
- C.eqs.forEach(e=>{const o=etapasEq(e);let n=0;
-  h+=`<div class="eqh"><span>${esc(e.nome)}${e.incl?' <span class="tag">inclinado</span>':''}</span><span>${pctEq(e)}%</span></div>`;
-  h+=`<details class="etapa"><summary><span class="num">${++n}</span><span class="nm">Liberação de frente: bases e fundações<small>aguardando desenho Kepler, sem itens para controlar ainda</small></span><span></span><span class="pc">—</span></summary></details>`;
-  ORD.forEach(k=>{let l=o[k];if(!l.length)return;if(f)l=l.filter(i=>(i.n+' '+i.pn).toUpperCase().includes(f));if(f&&!l.length)return;
-   const p=avg(o[k].map(pct));
-   h+=`<details class="etapa"${f||MODO==='comp'?' open':''}><summary><span class="num">${++n}</span><span class="nm">${esc(ETN[k])}<small>${o[k].length} códigos Kepler${o[k].filter(i=>st(i.k)>=2).length?' · '+o[k].filter(i=>st(i.k)>=2).length+' montados':''}</small></span><div class="bar"><i style="width:${p}%"></i></div><span class="pc">${p}%</span></summary>
-    <table><thead><tr><th></th><th>Código</th><th>Componente</th><th style="text-align:right">Qtd</th><th>Status</th><th>Data</th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table></details>`});
-  const fk=finalK(e),fs=st(fk);
-  h+=`<details class="etapa"><summary><span class="num">${++n}</span><span class="nm">Inspeção final e liberação para comissionamento<small>${esc(e.nome)}</small></span><span><select data-k="${fk}">${ST.map((x,i)=>`<option value="${i}"${i===fs?' selected':''}>${i===0?'Não iniciado':i===1?'Em andamento':i===2?'Pendências':'Liberado'}</option>`).join('')}</select></span><span class="pc">${ST[fs][1]}%</span></summary></details>`;
+ if(MODO==='comp')h+=`<p class="tag">Componentes por conjunto, como estão na árvore da maquete (propriedades do Navisworks, bloco Kepler 243-235349). Embaixo de cada peça aparece o caminho dentro do conjunto e a quantidade. Status por código: recebido, montado, inspecionado.</p>`;
+ else h+=`<p class="tag">Sequência de montagem por conjunto Kepler. Informe quantos de cada conjunto já estão montados. A conferência peça por peça fica em Componentes.</p>`;
+ C.eqs.forEach(e=>{let n=0;
+  h+=`<div class="eqh"><span>${esc(e.nome)}${e.incl?' <span class="tag">inclinado</span>':''}</span><span>${MODO==='comp'?pctRec(e)+'% recebido':pctEq(e)+'%'}</span></div>`;
+  if(MODO!=='comp')h+=`<details class="etapa"><summary><span class="num">${++n}</span><span class="nm">Liberação de frente: bases e fundações<small>aguardando desenho Kepler, sem itens para controlar ainda</small></span><span></span><span class="pc">—</span></summary></details>`;
+  e.conj.forEach(c=>{let l=e.it.filter(i=>i.cj===c.k);if(f)l=l.filter(i=>(i.n+' '+i.pn).toUpperCase().includes(f));if(f&&!l.length&&!c.nome.toUpperCase().includes(f))return;
+   const p=pctConj(c),rec=e.it.filter(i=>i.cj===c.k&&st(i.k)>=1).length,tot=e.it.filter(i=>i.cj===c.k).length;
+   h+=`<details class="etapa"${f||MODO==='comp'?' open':''} data-cj="${c.k}"><summary><span class="num">${++n}</span><span class="nm">${esc(ETN[c.et])}<small>${esc(c.nome)}${tot?' · '+tot+' códigos'+(rec?', '+rec+' recebidos':''):''}${c.geo===undefined&&!tot?'':''}</small></span>${MODO==='comp'?`<div class="bar"><i style="width:${tot?Math.round(100*rec/tot):0}%;background:#8fb8e6"></i></div><span class="pc">${tot?Math.round(100*rec/tot):0}%</span>`:`<span class="tag" style="text-align:right">montados <input type="number" min="0" max="${c.q}" step="1" data-x="${c.k}" value="${mx(c.k)||''}" placeholder="0"> de ${c.q}</span><span class="pc">${p}%</span>`}</summary>
+    ${tot?`<table><thead><tr><th></th><th>Código</th><th>Componente${MODO==='comp'?' · onde fica no conjunto':''}</th><th style="text-align:right">Qtd</th><th>Status</th><th>Data</th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table>`:'<p class="tag">Sem peças separadas na maquete para este conjunto.</p>'}</details>`});
+  if(MODO!=='comp'){const fk=finalK(e),fs=st(fk);
+  h+=`<details class="etapa"><summary><span class="num">${++n}</span><span class="nm">Inspeção final e liberação para comissionamento<small>${esc(e.nome)}</small></span><span><select data-k="${fk}">${ST.map((x,i)=>`<option value="${i}"${i===fs?' selected':''}>${i===0?'Não iniciado':i===1?'Em andamento':i===2?'Pendências':'Liberado'}</option>`).join('')}</select></span><span class="pc">${ST[fs][1]}%</span></summary></details>`;}
  });
  $('#plano').innerHTML=h;
 }
@@ -185,14 +188,15 @@ function comiss(){let h=`<p class="tag">Ficha ${esc(K.fonte)}. Uma ficha por equ
    h+=`<details class="etapa"><summary><span class="num">${f.nome.startsWith('A FRIO')?'F':'Q'}</span><span class="nm">${esc(f.nome)}<small>${ok} de ${L.length} itens conformes/NA</small></span><div class="bar"><i style="width:${L.length?Math.round(100*ok/L.length):0}%"></i></div><span class="pc">${L.length?Math.round(100*ok/L.length):0}%</span></summary>
    <table><thead><tr><th>Nº</th><th>Verificação</th><th>Critério de aceite</th><th>Result.</th><th>Valor / obs.</th></tr></thead><tbody>${L.map(i=>{const x=r[i.c]||{};return `<tr><td class="pn">${i.h?'◆ ':''}${i.c}</td><td>${esc(i.v)}<br><span class="tag">${esc(i.g)} · ${esc(i.m)}${i.sub?' · só '+(i.sub==='correia'?'correia':'corrente'):''}</span></td><td class="tag">${esc(i.a)}</td><td><select data-ck="${key}|${i.c}">${RES.map(o=>`<option value="${o[0]}"${(x.r||'')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><br><span class="tag">${br(x.d)}</span></td><td><input data-co="${key}|${i.c}" value="${esc(x.o||'')}" placeholder="valor / nº punch" style="width:120px;font:inherit;font-size:12px;border:1px solid var(--linha);border-radius:7px;padding:3px 5px"></td></tr>`}).join('')}</tbody></table></details>`});
  });$('#plano').innerHTML=h}
-function pinta(){if(!grp)return;grp.traverse(o=>{if(o.isMesh&&o.userData.k){const it=IDX[o.userData.k];if(!it)return;o.material.color.set(selK===o.userData.k?'#ff3b30':corDe(it))}})}
+function pinta(){if(!grp)return;grp.traverse(o=>{if(o.isMesh&&o.userData.k){if(!IDX[o.userData.k])return;o.material.color.set(selK===o.userData.k?'#ff3b30':corDe(o.userData.k))}})}
 function tudo(){abas();kpi();if(MODO==='com')comiss();else plano();pinta()}
 $('#abas').onclick=ev=>{const b=ev.target.closest('button');if(b)abre(b.dataset.c)};
 $('#plano').addEventListener('change',ev=>{const t=ev.target;
  if(t.dataset.sub!=null){D.sub[t.dataset.sub]=t.value;save();tudo();return}
  if(t.dataset.ck||t.dataset.co){const [a,b,c]=(t.dataset.ck||t.dataset.co).split('|');const key=a+'|'+b;D.k[key]=D.k[key]||{};const x=D.k[key][c]=D.k[key][c]||{};if(t.dataset.ck)x.r=t.value;else x.o=t.value;x.d=hoje();save();const op=[...document.querySelectorAll('#plano details')].map(d=>d.open);tudo();document.querySelectorAll('#plano details').forEach((d,i)=>d.open=!!op[i]);toast('Ficha salva');return}
  if(t.dataset.k){const k=t.dataset.k;D.c[k]=D.c[k]||{};D.c[k].s=+t.value;D.c[k].d=hoje();save();tudo();toast('Status salvo')}
- if(t.dataset.mm){const k=t.dataset.mm;D.c[k]=D.c[k]||{};D.c[k].mm=Math.max(0,+t.value||0);D.c[k].d=hoje();save();tudo();toast('Metros salvos')}});
+ if(t.dataset.x){const k=t.dataset.x;D.c[k]=D.c[k]||{};D.c[k].x=Math.max(0,Math.min(IDX[k].q,+t.value||0));D.c[k].d=hoje();save();tudo();toast('Avanço salvo')}});
+$('#plano').addEventListener('click',ev=>{if(ev.target.closest('input[data-x]'))ev.preventDefault()},true);
 $('#plano').addEventListener('click',ev=>{const tr=ev.target.closest('tr[data-row]');if(!tr||ev.target.closest('select,input'))return;seleciona(tr.dataset.row,true)});
 $('#busca').oninput=plano;
 
@@ -214,7 +218,7 @@ async function carrega3D(){
  const id=C.id;let g;try{g=await ld.loadAsync(id+'.wasm')}catch(e){$('#aviso').textContent='não foi possível carregar o 3D';return}
  if(id!==C.id)return;
  grp=g.scene;ctx=null;
- grp.traverse(o=>{if(!o.isMesh)return;if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();let n=o;while(n&&!(n.name||'').includes('#')&&n.name!=='ctx')n=n.parent;const k=n?n.name:'';
+ grp.traverse(o=>{if(!o.isMesh)return;if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();let n=o;while(n&&!(n.name||'').includes('|')&&n.name!=='ctx')n=n.parent;const k=n?n.name:'';
   if(k==='ctx'){o.material=new THREE.MeshLambertMaterial({color:'#c9ced3',transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false});ctx=o;o.userData.ctx=1}
   else{o.material=new THREE.MeshLambertMaterial({color:'#999',side:THREE.DoubleSide});o.userData.k=k}});
  S.add(grp);box=new THREE.Box3();grp.traverse(o=>{if(o.isMesh&&o.userData.k)box.expandByObject(o)});
@@ -229,14 +233,15 @@ cv.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);
 cv.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5||!grp)return;const r=cv.getBoundingClientRect();
  ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),cam);
  const h=ray.intersectObject(grp,true).find(x=>x.object.userData.k&&x.object.visible);if(h)seleciona(h.object.userData.k,false);else{selK=null;$('#ficha').hidden=true;pinta();plano()}});
-function seleciona(k,voa){selK=k;const it=IDX[k];if(!it)return;const e=C.eqs.find(e=>e.it.includes(it));const r=D.c[k]||{};
- $('#ficha').innerHTML=`<b>${esc(it.n)}</b><br><span class="tag">${esc(e.nome)} · ${esc(ETN[it.et])}</span><br>Código Kepler: <b>${esc(it.pn||'—')}</b>${it.rev?' rev '+esc(it.rev):''}${it.q?'<br>Qtd na maquete: '+it.q:''}${it.m?'<br>Corpo: '+(r.mm||0)+' de '+it.m+' m':''}<br>Status: <b>${ST[r.s||0][0]}</b>${r.d?' em '+br(r.d):''}${it.sg?'<br><span class="tag">sem geometria no 3D</span>':''}`;
+function seleciona(k,voa){selK=k;const it=IDX[k];if(!it)return;const e=C.eqs.find(e=>e.it.includes(it)||e.conj.includes(it));const r=D.c[k]||{};
+ if(it.cj){const c=IDX[it.cj];$('#ficha').innerHTML=`<b>${esc(it.n)}</b><br><span class="tag">${esc(e.nome)} · ${esc(ETN[c.et])}</span><br>Código Kepler: <b>${esc(it.pn||'—')}</b>${it.rev?' rev '+esc(it.rev):''}<br>Qtd na maquete: ${it.q}<br><span class="tag">Onde fica (árvore do Navisworks):</span><br>${it.cam.map(x=>'<span class="tag">'+esc(x[0])+' ×'+x[1]+'</span>').join('<br>')}<br>Status: <b>${ST[r.s||0][0]}</b>${r.d?' em '+br(r.d):''}`}
+ else $('#ficha').innerHTML=`<b>${esc(ETN[it.et])}</b><br><span class="tag">${esc(e.nome)}</span><br>${esc(it.nome)}${it.cod?'<br>Código Kepler: <b>'+esc(it.cod)+'</b>':''}<br>Na maquete: ${it.q}${it.m?' · '+it.m+' m medidos':''}<br>Montados: <b>${mx(k)} de ${it.q}</b>${r.d?' em '+br(r.d):''}`;
  $('#ficha').hidden=false;pinta();plano();
- const tr=document.querySelector(`tr[data-row="${CSS.escape(k)}"]`);if(tr){tr.closest('details').open=true;if(!voa)tr.scrollIntoView({block:'center',behavior:'smooth'})}
+ const tr=document.querySelector(`tr[data-row="${CSS.escape(k)}"]`);if(tr){tr.closest('details').open=true;;if(!voa)tr.scrollIntoView({block:'center',behavior:'smooth'})}
  if(voa&&grp){const b=new THREE.Box3();grp.traverse(o=>{if(o.isMesh&&o.userData.k===k)b.expandByObject(o)});if(!b.isEmpty()){const c=b.getCenter(new THREE.Vector3()),s=Math.max(4,b.getSize(new THREE.Vector3()).length());ctl.target.copy(c);const d=cam.position.clone().sub(c).normalize().multiplyScalar(s*1.6);cam.position.copy(c.clone().add(d))}}}
 
 let MODO='av';
-function abre(id){const pp=String(id).split('/');id=pp[0];if(pp[1])MODO=pp[1];C=J.correias.find(c=>c.id===id)||J.correias[0];selK=null;IDX={};C.eqs.forEach(e=>e.it.forEach(i=>IDX[i.k]=i));
+function abre(id){const pp=String(id).split('/');id=pp[0];if(pp[1])MODO=pp[1];C=J.correias.find(c=>c.id===id)||J.correias[0];selK=null;IDX={};C.eqs.forEach(e=>{e.it.forEach(i=>IDX[i.k]=i);e.conj.forEach(c=>IDX[c.k]=c)});
  $('#tit').textContent=C.nome+' — '+C.eqs.map(e=>e.nome).join(' + ');$('#desc').textContent=C.desc;
  $('#pend').innerHTML=C.pend.map(p=>`<li><b>${esc(p[0])}</b>: ${esc(p[1])}</li>`).join('');
  try{history.replaceState(null,'','#'+C.id+(MODO!=='av'?'/'+MODO:''))}catch(e){}
@@ -247,14 +252,13 @@ async function guardar(blob,nome,desc,mime,ext){
  if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:nome,types:[{description:desc,accept:{[mime]:[ext]}}]});const w=await h.createWritable();await w.write(blob);await w.close();toast('Salvo');return}catch(e){if(e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 const nomeArq=ext=>'Correias_'+C.nome.replace(/\W+/g,'_')+'_avanco_'+hoje().replace(/-/g,'')+'.'+ext;
-function linhasRel(){const L=[];C.eqs.forEach(e=>{const o=etapasEq(e);ORD.forEach(k=>o[k].forEach(i=>{const r=D.c[i.k]||{};L.push([e.nome,ETN[k],i.pn||'',i.rev||'',i.n,i.q||'',ST[r.s||0][0]+(i.m?' · '+(r.mm||0)+'/'+i.m+' m':''),pct(i)+'%',br(r.d),i.sg?'sem geometria no 3D':''])}));
- const fs=st(finalK(e));L.push([e.nome,'Inspeção final e liberação','','','Liberação para comissionamento','',['Não iniciado','Em andamento','Pendências','Liberado'][fs],ST[fs][1]+'%',br((D.c[finalK(e)]||{}).d),''])});return L}
-const CAB=['Equipamento','Etapa','Código Kepler','Rev','Componente','Qtd maquete','Status','%','Data','Obs'];
-function resumo(){const L=[];C.eqs.forEach(e=>{const o=etapasEq(e);ORD.forEach(k=>{if(o[k].length)L.push([e.nome,ETN[k],o[k].length,o[k].filter(i=>st(i.k)>=2).length,avg(o[k].map(pct))+'%'])});L.push([e.nome,'TOTAL do equipamento','','',pctEq(e)+'%'])});L.push([C.nome,'TOTAL da correia','','',pctC()+'%']);return L}
+function linhasRel(){const L=[];C.eqs.forEach(e=>{e.conj.forEach(c=>e.it.filter(i=>i.cj===c.k).forEach(i=>{const r=D.c[i.k]||{};L.push([e.nome,ETN[c.et],i.pn||'',i.rev||'',i.n,i.q||'',ST[r.s||0][0],br(r.d),i.cam.map(x=>x[0]+' ×'+x[1]).join(' | ')])}))});return L}
+const CAB=['Equipamento','Conjunto','Código Kepler','Rev','Componente','Qtd maquete','Status','Data','Onde fica (árvore do Navisworks)'];
+function resumo(){const L=[];C.eqs.forEach(e=>{e.conj.forEach(c=>L.push([e.nome,ETN[c.et]+' — '+c.nome,c.q,mx(c.k),pctConj(c)+'%']));const fs=st(finalK(e));L.push([e.nome,'Inspeção final e liberação','','',['Não iniciado','Em andamento','Pendências','Liberado'][fs]]);L.push([e.nome,'TOTAL do equipamento','','',pctEq(e)+'%'])});L.push([C.nome,'TOTAL da correia','','',pctC()+'%']);return L}
 function xlsx(){const wb=XLSX.utils.book_new();
- const r=[[C.nome+' — '+C.eqs.map(e=>e.nome).join(' + ')],[C.desc],['Gerado em '+br(hoje())],[],['Equipamento','Etapa','Códigos','Montados','Avanço'],...resumo(),[],['Fora da maquete / aguardando desenho'],...C.pend];
+ const r=[[C.nome+' — '+C.eqs.map(e=>e.nome).join(' + ')],[C.desc],['Gerado em '+br(hoje())],[],['Equipamento','Conjunto','Na maquete','Montados','Avanço'],...resumo(),[],['Fora da maquete / aguardando desenho'],...C.pend];
  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r),'Resumo');
- const ws=XLSX.utils.aoa_to_sheet([CAB,...linhasRel()]);ws['!cols']=[14,26,13,5,46,10,22,6,11,18].map(w=>({wch:w}));const cm=[['Equipamento','Fase','Nº','Hold','Verificação','Critério de aceite','Resultado','Valor / obs.','Data']];C.eqs.forEach(e=>{const r=D.k[kk(e)]||{},sb=D.sub[kk(e)]||'';K.fases.forEach(f=>f.it.forEach(i=>{if(i.sub&&sb&&i.sub!==sb)return;const x=r[i.c]||{};cm.push([e.nome,f.nome.split('·')[0].trim(),i.c,i.h?'◆':'',i.v,i.a,x.r||'',x.o||'',br(x.d)])}))});const wc=XLSX.utils.aoa_to_sheet(cm);wc['!cols']=[14,10,5,5,60,40,8,22,11].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,wc,'Comissionamento');
+ const ws=XLSX.utils.aoa_to_sheet([CAB,...linhasRel()]);ws['!cols']=[14,26,13,5,46,8,20,11,90].map(w=>({wch:w}));const cm=[['Equipamento','Fase','Nº','Hold','Verificação','Critério de aceite','Resultado','Valor / obs.','Data']];C.eqs.forEach(e=>{const r=D.k[kk(e)]||{},sb=D.sub[kk(e)]||'';K.fases.forEach(f=>f.it.forEach(i=>{if(i.sub&&sb&&i.sub!==sb)return;const x=r[i.c]||{};cm.push([e.nome,f.nome.split('·')[0].trim(),i.c,i.h?'◆':'',i.v,i.a,x.r||'',x.o||'',br(x.d)])}))});const wc=XLSX.utils.aoa_to_sheet(cm);wc['!cols']=[14,10,5,5,60,40,8,22,11].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,wc,'Comissionamento');
  XLSX.utils.book_append_sheet(wb,ws,'Componentes');
  return new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 async function img(u){try{const b=await (await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){return null}}
@@ -265,9 +269,9 @@ async function pdf(){const {jsPDF}=window.jspdf;const d=new jsPDF({orientation:'
  try{R.render(S,cam);const sh=cv.toDataURL('image/jpeg',.85);const ar=cv.height/cv.width;const w=118;d.addImage(sh,'JPEG',10,y,w,w*ar);
   d.setFontSize(10);d.text('Avanço: '+pctC()+'%',166,y+5);d.setFontSize(8);let yy=y+11;C.pend.forEach(p=>{const t=d.splitTextToSize('• '+p[0]+': '+p[1],120);d.text(t,166,yy);yy+=t.length*3.6+1});y+=w*ar+4}catch(e){}
  const feitas={};
- d.autoTable({startY:y,head:[['Equipamento','Etapa','Códigos','Montados','Avanço']],body:resumo(),styles:{fontSize:7.5,cellPadding:1.2},headStyles:{fillColor:[29,36,41]},margin:{top:22},didDrawPage:a=>{if(!feitas[a.pageNumber]){feitas[a.pageNumber]=1;if(a.pageNumber>1)topo()}}});
+ d.autoTable({startY:y,head:[['Equipamento','Conjunto','Na maquete','Montados','Avanço']],body:resumo(),styles:{fontSize:7.5,cellPadding:1.2},headStyles:{fillColor:[29,36,41]},margin:{top:22},didDrawPage:a=>{if(!feitas[a.pageNumber]){feitas[a.pageNumber]=1;if(a.pageNumber>1)topo()}}});
  d.addPage();topo();feitas[d.getNumberOfPages()]=1;
- d.autoTable({startY:22,head:[CAB],body:linhasRel(),styles:{fontSize:6.5,cellPadding:1},headStyles:{fillColor:[29,36,41]},columnStyles:{4:{cellWidth:70}},margin:{top:22},didDrawPage:a=>{if(!feitas[a.pageNumber]){feitas[a.pageNumber]=1;topo()}}});
+ d.autoTable({startY:22,head:[CAB],body:linhasRel(),styles:{fontSize:6.5,cellPadding:1},headStyles:{fillColor:[29,36,41]},columnStyles:{4:{cellWidth:60},8:{cellWidth:80}},margin:{top:22},didDrawPage:a=>{if(!feitas[a.pageNumber]){feitas[a.pageNumber]=1;topo()}}});
  d.addPage();topo();feitas[d.getNumberOfPages()]=1;d.setFontSize(9);d.text('Comissionamento — ficha FC-COR (banco de check lists) · '+pctComC()+'%',10,21);
  const cb=[];C.eqs.forEach(e=>{const r=D.k[kk(e)]||{},sb=D.sub[kk(e)]||'';K.fases.forEach(f=>f.it.forEach(i=>{if(i.sub&&sb&&i.sub!==sb)return;const x=r[i.c]||{};cb.push([e.nome,f.nome.startsWith('A FRIO')?'A frio':'A quente',(i.h?'◆ ':'')+i.c,i.v,i.a,x.r||'',x.o||'',br(x.d)])}))});
  d.autoTable({startY:24,head:[['Equipamento','Fase','Nº','Verificação','Critério de aceite','Result.','Valor / obs.','Data']],body:cb,styles:{fontSize:6.3,cellPadding:0.9},headStyles:{fillColor:[29,36,41]},columnStyles:{3:{cellWidth:95},4:{cellWidth:60}},margin:{top:22},didDrawPage:a=>{if(!feitas[a.pageNumber]){feitas[a.pageNumber]=1;topo()}}});
