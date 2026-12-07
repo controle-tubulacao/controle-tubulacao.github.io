@@ -1455,7 +1455,7 @@ function targets(x){
     boxEls(use);out.how="peça";return out;
   }
   const pm=x.r[14];
-  if(pm&&pm.near&&TB[pm.near]&&!GI[x.b]){boxEls(TB[pm.near]);out.how="pidnear";out.pm=pm;return out}
+  if(pm&&pm.near&&TB[pm.near]&&!GI[x.b]){const nl=TB[pm.near],np=pm.nearT?nl.filter(t=>nz(t[7]).startsWith(nz(pm.nearT))):[];boxEls(np.length?np:nl);out.how="pidnear";out.pm=pm;return out}
   if(pm&&((pm.near&&GI[pm.near])||pm.gname)&&!GI[x.b]){
     if(pm.near&&GI[pm.near]){for(const [c,gi] of GI[pm.near]){const a=AC[c];if(!a||!a.loaded)continue;for(let i=0;i<a.n;i++)if(a.grp[i]===gi)out.els.push([a,i])}}
     else for(const a of A){if(!a.loaded||!a.g)continue;const gs=new Set();a.g.forEach((g,gi)=>{if(g.includes(pm.gname))gs.add(gi)});if(gs.size)for(let i=0;i<a.n;i++)if(gs.has(a.grp[i]))out.els.push([a,i])}
@@ -1486,7 +1486,7 @@ function applyHL(){
   if(!cur)return;const x=cur,t=targets(x),col=x.vq?STC["s-vio"]:STC[status(x.r)[1]];const fzv=t.how==="pidnear"?FZ[x.r[0]]:null;
   A.forEach(a=>{if(a.loaded){a.ct.set(a.col0);}});
   if(!hiHit&&!fzv)for(const [a,i] of t.els){a.ct[i*4]=col[0];a.ct[i*4+1]=col[1];a.ct[i*4+2]=col[2];a.ct[i*4+3]=1}
-  hqHide();if(fzv&&t.bb&&t.bb[0]<1e8)fzHide(t.bb);A.forEach(a=>{if(a.loaded)a.colT.needsUpdate=true});
+  hqHide();if((fzv||t.how==="pidnear")&&t.bb&&t.bb[0]<1e8)fzHide(t.bb);A.forEach(a=>{if(a.loaded)a.colT.needsUpdate=true});
   const exact=["vq","semnum","peça","pidnear"].includes(t.how)&&t.bb&&t.bb[0]<1e8;
   UHL.value=(t.els.length||exact||t.how==="area")?1:0;
   hiFor(t,fzv?null:col,x);
@@ -1502,7 +1502,7 @@ function applyHL(){
     fzE.forEach((m,k)=>{m.position.set(cx,cy,zc+(k?bh/2:-bh/2));m.scale.set(r,r,1);m.visible=true});
     const fb=H>10?[b[0],b[1],Math.max(b[2],zc-5),b[3],b[4],Math.min(b[5],zc+5)]:b,fp=2.2;fitBox(fb,fp,fzDir(new THREE.Vector3(cx,cy,zc),fb,fp));
     box.box.set(new THREE.Vector3(b[0],b[1],b[2]),new THREE.Vector3(b[3],b[4],b[5]));box.material.color.setRGB(1,1,1);box.visible=true;b=null}
-  if(b){fitBox(b,t.how==="linha"||t.how==="area"?0.9:t.how==="semnum"||t.how==="vq"||t.how==="pidnear"?2.0:3.4);box.box.set(new THREE.Vector3(b[0],b[1],b[2]),new THREE.Vector3(b[3],b[4],b[5]));box.material.color.setRGB(col[0]/255,col[1]/255,col[2]/255);box.visible=t.how!=="area"}
+  if(b){const fpp=t.how==="linha"||t.how==="area"?0.9:t.how==="semnum"||t.how==="vq"||t.how==="pidnear"?2.0:3.4;fitBox(b,fpp,t.how==="pidnear"?fzDir(new THREE.Vector3((b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2),b,fpp):undefined);box.box.set(new THREE.Vector3(b[0],b[1],b[2]),new THREE.Vector3(b[3],b[4],b[5]));box.material.color.setRGB(col[0]/255,col[1]/255,col[2]/255);box.visible=t.how!=="area"}
   const st=status(x.r)[0],sup=x.r[4]||"sem fornecedor";
   let msg,ln;
   const pmx=x.r&&x.r[14];const pdl=pmx?` (${pidTxt(pmx)}${pmx.line?", linha "+pmx.line:""}${pmx.near?", junto de "+(pmx.nearT||pmx.near):""})`:"";
@@ -1689,4 +1689,4 @@ let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261207075048';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261207081205';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
