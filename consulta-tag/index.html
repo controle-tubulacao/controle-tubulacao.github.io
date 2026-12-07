@@ -1463,7 +1463,7 @@ function targets(x){
   if(!GI[x.b]){const vi=vqFor(x);if(vi.length){boxEls(vi.map(i=>VQ[i]));out.how="semnum";out.n=vi.length;out.lines=[...new Set(vi.map(i=>VQ[i][8]))];out.ics=[...new Set(vi.map(i=>VQ[i][9]).filter(Boolean))];return out}}
   // 2) equipamento (arquivo próprio na maquete)
   const gs=GI[x.b]||[];
-  if(gs.length){for(const [c,gi] of gs){const a=AC[c];if(!a.loaded)continue;for(let i=0;i<a.n;i++)if(a.grp[i]===gi)out.els.push([a,i])}out.how="equip";return out}
+  if(gs.length){for(const [c,gi] of gs){const a=AC[c];if(!a.loaded)continue;for(let i=0;i<a.n;i++)if(a.grp[i]===gi)out.els.push([a,i])}out.how="equip";letraSo(x,gs,out);return out}
   // 3) linha associada
   const lk=lineStr(x).split(/\s*[|;]\s*/).map(lineKey).filter(Boolean);
   const li=new Set();lk.forEach(k=>(LI[k]||[]).forEach(i=>li.add(i)));
@@ -1474,6 +1474,21 @@ function targets(x){
   if(ori&&ori[0]&&GN[normF(ori[0])]){for(const [c,gi] of GN[normF(ori[0])]){const a=AC[c];if(!a||!a.loaded)continue;for(let i=0;i<a.n;i++)if(a.grp[i]===gi)out.els.push([a,i])}out.how="arquivo";out.arq=ori[0];return out}
   out.how="area";return out;
 }
+function letraSo(x,gs,out){
+  const m=(x.r[0]||"").match(/\d([A-Z])(?:-\d+)?$/);if(!m||out.els.length<2)return;const L=m[1];
+  const nm=gs.map(([c,gi])=>(AC[c]&&AC[c].g&&AC[c].g[gi])||"").join(" ");
+  let ls=null;const r1=nm.match(/\d([A-Z])_([A-Z])\b/),r2=nm.match(/\d([A-Z]{2,6})\b/);
+  if(r1){ls="";for(let k=r1[1].charCodeAt(0);k<=r1[2].charCodeAt(0);k++)ls+=String.fromCharCode(k)}else if(r2)ls=r2[1];
+  if(!ls||ls.indexOf(L)<0)return;
+  const B=elBB(out.els),ax=(B[3]-B[0])>=(B[4]-B[1])?0:1,cen=([a,i])=>(a.mn[i*3+ax]+a.mx[i*3+ax])/2;
+  const s=[...out.els].sort((p,q)=>cen(p)-cen(q)),cl=[[s[0]]];
+  for(let k=1;k<s.length;k++){if(cen(s[k])-cen(s[k-1])>1.5)cl.push([]);cl[cl.length-1].push(s[k])}
+  if(cl.length!==ls.length)return;
+  const re=new RegExp("\\d"+L+"(?![A-Z0-9])|\\d_"+L+"(?![A-Z])"),p=[];
+  for(const T of Object.values(TB))for(const t of T){const c0=(t[1]+t[4])/2,c1=(t[2]+t[5])/2;if(c0>=B[0]-3&&c0<=B[3]+3&&c1>=B[1]-3&&c1<=B[4]+3&&re.test(t[7]))p.push(ax?c1:c0)}
+  let pick;if(p.length>=2){const mu=p.reduce((u,v)=>u+v,0)/p.length;pick=cl.reduce((b,c)=>{const cc=c.reduce((u,e)=>u+cen(e),0)/c.length,bc=b.reduce((u,e)=>u+cen(e),0)/b.length;return Math.abs(cc-mu)<Math.abs(bc-mu)?c:b})}
+  else return;
+  out.els=pick;out.letra=L;out.grupo=nm}
 function elBB(els){const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const [a,i] of els){const e=i*3;for(let k=0;k<3;k++){b[k]=Math.min(b[k],a.mn[e+k]);b[k+3]=Math.max(b[k+3],a.mx[e+k])}}return b}
 function fitBox(b,pad,dv){
   const c=new THREE.Vector3((b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2),s=Math.max(b[3]-b[0],b[4]-b[1],b[5]-b[2],0.3),d=s*pad+(s<0.6?0.45:s<2?1.6:3.5);
@@ -1486,7 +1501,7 @@ function applyHL(){
   if(!cur)return;const x=cur,t=targets(x),col=x.vq?STC["s-vio"]:STC[status(x.r)[1]];const fzv=t.how==="pidnear"?FZ[x.r[0]]:null;
   A.forEach(a=>{if(a.loaded){a.ct.set(a.col0);}});
   if(!hiHit&&!fzv)for(const [a,i] of t.els){a.ct[i*4]=col[0];a.ct[i*4+1]=col[1];a.ct[i*4+2]=col[2];a.ct[i*4+3]=1}
-  hqHide();if((fzv||t.how==="pidnear")&&t.bb&&t.bb[0]<1e8)fzHide(t.bb);A.forEach(a=>{if(a.loaded)a.colT.needsUpdate=true});
+  hqHide();if((fzv||t.how==="pidnear")&&t.bb&&t.bb[0]<1e8)fzHide(t.bb);else if(t.letra&&t.els.length)fzHide(elBB(t.els));A.forEach(a=>{if(a.loaded)a.colT.needsUpdate=true});
   const exact=["vq","semnum","peça","pidnear"].includes(t.how)&&t.bb&&t.bb[0]<1e8;
   UHL.value=(t.els.length||exact||t.how==="area")?1:0;
   hiFor(t,fzv?null:col,x);
@@ -1502,7 +1517,7 @@ function applyHL(){
     fzE.forEach((m,k)=>{m.position.set(cx,cy,zc+(k?bh/2:-bh/2));m.scale.set(r,r,1);m.visible=true});
     const fb=H>10?[b[0],b[1],Math.max(b[2],zc-5),b[3],b[4],Math.min(b[5],zc+5)]:b,fp=2.2;fitBox(fb,fp,fzDir(new THREE.Vector3(cx,cy,zc),fb,fp));
     box.box.set(new THREE.Vector3(b[0],b[1],b[2]),new THREE.Vector3(b[3],b[4],b[5]));box.material.color.setRGB(1,1,1);box.visible=true;b=null}
-  if(b){const fpp=t.how==="linha"||t.how==="area"?0.9:t.how==="semnum"||t.how==="vq"||t.how==="pidnear"?2.0:3.4;fitBox(b,fpp,t.how==="pidnear"?fzDir(new THREE.Vector3((b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2),b,fpp):undefined);box.box.set(new THREE.Vector3(b[0],b[1],b[2]),new THREE.Vector3(b[3],b[4],b[5]));box.material.color.setRGB(col[0]/255,col[1]/255,col[2]/255);box.visible=t.how!=="area"}
+  if(b){const fpp=t.how==="linha"||t.how==="area"?0.9:t.how==="semnum"||t.how==="vq"||t.how==="pidnear"?2.0:3.4;fitBox(b,fpp,(t.how==="pidnear"||t.letra)?fzDir(new THREE.Vector3((b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2),b,fpp):undefined);box.box.set(new THREE.Vector3(b[0],b[1],b[2]),new THREE.Vector3(b[3],b[4],b[5]));box.material.color.setRGB(col[0]/255,col[1]/255,col[2]/255);box.visible=t.how!=="area"}
   const st=status(x.r)[0],sup=x.r[4]||"sem fornecedor";
   let msg,ln;
   const pmx=x.r&&x.r[14];const pdl=pmx?` (${pidTxt(pmx)}${pmx.line?", linha "+pmx.line:""}${pmx.near?", junto de "+(pmx.nearT||pmx.near):""})`:"";
@@ -1513,7 +1528,7 @@ function applyHL(){
   else if(t.how==="vq"){msg=`${x.r[0]} · ${x.vq.length} peça(s) sem número na linha ${x.r[6]||"-"}`;ln="Na maquete: válvula sem número, localizada pelo item code e pela linha."}
   else if(t.how==="semnum"){msg=`${x.r[0]} não tem TAG na maquete. Destaquei as ${t.n} válvulas sem número da linha ${t.lines.join(", ")}${t.ics.length?" (item code "+t.ics.slice(0,4).join(", ")+")":""}: uma delas deve ser esta. · ${st} · ${sup}`;ln="Na maquete: provável. Válvulas sem número na mesma linha (o TAG não está preenchido no modelo)."}
   else if(t.how==="peça"){msg=t.els.length?`${x.r[0]} · ${st} · ${sup}`:`${x.r[0]}: posição achada; carregando a geometria…`;ln="Na maquete: peça localizada pelo TAG do Navisworks."}
-  else if(t.how==="equip"){msg=t.els.length?`${x.r[0]} · ${st} · ${sup}`:`${x.r[0]}: carregando a área…`;ln="Na maquete: equipamento localizado pelo arquivo dele no modelo."}
+  else if(t.how==="equip"){msg=t.els.length?`${x.r[0]} · ${st} · ${sup}`:`${x.r[0]}: carregando a área…`;ln=t.letra?`Na maquete: o arquivo ${t.grupo} traz todas as letras juntas; destaquei só a ${t.letra}, pela posição das peças vizinhas da mesma letra.`:"Na maquete: equipamento localizado pelo arquivo dele no modelo."}
   else if(t.how==="linha"){msg=t.els.length?`${x.r[0]} não tem TAG próprio nesta maquete; destaquei a linha ${t.lines.join(", ")}, onde ele está. · ${st} · ${sup}`:`${x.r[0]}: carregando a linha…`;ln="Na maquete: destacada a linha associada (o TAG desta peça ainda não foi exportado do Navisworks)."}
   else if(pmx&&pmx.pg){msg=`${x.r[0]} não está na maquete. No ${pidTxt(pmx)}${pmx.note?": "+pmx.note:" aparece só a folha, sem linha nem equipamento identificável"}. · ${st} · ${sup}`;
     ln=`${x.r[0]} não está na maquete; localizado no ${pidTxt(pmx)}${pmx.note?" ("+pmx.note+")":""}.${pmx.res==="Conferir"?" Conferir no desenho.":""}`}
@@ -1689,4 +1704,4 @@ let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261207081205';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261207081620';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
