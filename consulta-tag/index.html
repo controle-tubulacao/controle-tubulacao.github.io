@@ -1350,6 +1350,7 @@ new ResizeObserver(rs).observe(cv.parentElement);rs();
 let anim=null;(function loop(){requestAnimationFrame(loop);if(anim&&anim()===false)anim=null;OC.update();RD.render(SC,CAM)})();
 const box=new THREE.Box3Helper(new THREE.Box3(),0xffffff);box.visible=false;box.material.depthTest=false;box.renderOrder=998;SC.add(box);
 const mk=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55,depthTest:false}));mk.renderOrder=999;mk.visible=false;SC.add(mk);
+const FZ={"OG-507-6":0.99,"OG-507-7":0.99,"TI-507-5":0.86,"OG-507-5":0.65,"OG-507-4":0.65,"TI-507-3":0.58,"PI-507-1":0.55,"OG-507-3":0.52,"OG-507-2":0.52,"TI-507-1":0.48,"OG-507-1":0.3,"TI-516":0.25,"OG-720":0.1,"OG-302":0.95,"TI-302-2":0.5,"TI-302-3":0.15,"OG-346-1":0.75,"OG-346-2":0.75,"OG-307-1":0.97,"OG-307-2":0.97,"OG-505-1":0.9,"OG-505-2":0.9,"OG-505-3":0.35,"OG-505-4":0.35,"OG-505-5":0.15,"TI-505-1":0.27,"PI-505-1":0.21,"PI-591":0.95,"LG-591":[0.2,0.35],"PI-702-2":0.91,"OG-702-4":0.36,"OG-702-2":0.25,"OG-702-3":0.25,"OG-702-1":0.15,"OG-706-4":0.45,"OG-706-2":0.25,"OG-706-3":0.25,"OG-706-1":0.12,"OG-533-5":0.98,"OG-533-6":0.98,"OG-533-1":0.19,"OG-533-2":0.19,"LG-533":[0.04,0.15],"TI-533-1":0.06,"PI-533-2":0.22,"OG-708-3":0.58,"OG-708-2":0.48,"OG-708-1":0.43,"LG-708":[0.38,0.52],"OG-709-2":0.7,"OG-709-4":0.7,"OG-709-3":0.65,"OG-709-1":0.58,"OG-712-2":0.71,"OG-712-4":0.71,"OG-712-3":0.67,"OG-712-1":0.62,"OG-715-3":0.31,"OG-715-2":0.21,"OG-715-1":0.11,"OG-716-3":0.66,"OG-716-2":0.57,"OG-716-1":0.53,"OG-552-3":0.31,"OG-552-2":0.31,"OG-552-1":0.19,"LG-552":[0.12,0.24],"LG-514":[0.3,0.74],"LG-550":[0.3,0.83],"TI-550":0.27,"OG-535-1":0.74,"OG-535-2":0.41,"LG-585":[0.12,0.38],"LG-739":[0.31,0.57],"LSH-721":0.85,"LSL-721":0.15,"VT-474":0.98,"PSE-401A-2":0.98,"PSE-401A-1":0.98,"PSE-401C-1":0.98,"PSE-401C-2":0.98,"PSE-401B-1":0.98,"PSE-401B-2":0.98,"PSE-401D-1":0.98,"PSE-401D-2":0.98,"PSE-501-2":0.98,"PSV-501-1":0.98,"PSE-501-1":0.98,"PSV-501-2":0.98,"PSE-803-2":0.98,"PSE-803-1":0.98,"PSE-806A-1":0.98};const fzR=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,64,1,true).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({transparent:true,opacity:.8,depthTest:false,side:THREE.DoubleSide}));fzR.renderOrder=1001;fzR.visible=false;SC.add(fzR);const fzE=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.TorusGeometry(1,.035,8,64),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false}));m.renderOrder=1002;m.visible=false;SC.add(m);return m});function fzOff(){fzR.visible=false;fzE.forEach(m=>m.visible=false)}
 let mkT=0;const mkPulse=()=>{if(mk.visible){mkT+=0.06;mk.material.opacity=.35+.3*Math.abs(Math.sin(mkT))}requestAnimationFrame(mkPulse)};mkPulse();
 // --- carga ---
 async function gun(buf){const u=new Uint8Array(buf);if(u[0]===0x1f&&u[1]===0x8b){return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()}return buf}
@@ -1482,26 +1483,31 @@ function fitBox(b,pad){
 let selKey=null;
 function applyHL(){
   if(MULTI){applyMulti();return}
-  if(!cur)return;const x=cur,t=targets(x),col=x.vq?STC["s-vio"]:STC[status(x.r)[1]];
+  if(!cur)return;const x=cur,t=targets(x),col=x.vq?STC["s-vio"]:STC[status(x.r)[1]];const fzv=t.how==="pidnear"?FZ[x.r[0]]:null;
   A.forEach(a=>{if(a.loaded){a.ct.set(a.col0);}});
-  if(!hiHit)for(const [a,i] of t.els){a.ct[i*4]=col[0];a.ct[i*4+1]=col[1];a.ct[i*4+2]=col[2];a.ct[i*4+3]=1}
+  if(!hiHit&&!fzv)for(const [a,i] of t.els){a.ct[i*4]=col[0];a.ct[i*4+1]=col[1];a.ct[i*4+2]=col[2];a.ct[i*4+3]=1}
   hqHide();A.forEach(a=>{if(a.loaded)a.colT.needsUpdate=true});
   const exact=["vq","semnum","peça","pidnear"].includes(t.how)&&t.bb&&t.bb[0]<1e8;
   UHL.value=(t.els.length||exact||t.how==="area")?1:0;
-  hiFor(t,col,x);
-  if(exact&&!t.els.length&&!hiHit){const B=t.bb,sx=Math.max(B[3]-B[0],.15),sy=Math.max(B[4]-B[1],.15),sz=Math.max(B[5]-B[2],.15);mk.position.set((B[0]+B[3])/2,(B[1]+B[4])/2,(B[2]+B[5])/2);mk.scale.set(sx+.08,sy+.08,sz+.08);mk.material.color.setRGB(col[0]/255,col[1]/255,col[2]/255);mk.visible=true}else mk.visible=false;
+  hiFor(t,fzv?null:col,x);
+  if(exact&&!t.els.length&&!hiHit&&!fzv){const B=t.bb,sx=Math.max(B[3]-B[0],.15),sy=Math.max(B[4]-B[1],.15),sz=Math.max(B[5]-B[2],.15);mk.position.set((B[0]+B[3])/2,(B[1]+B[4])/2,(B[2]+B[5])/2);mk.scale.set(sx+.08,sy+.08,sz+.08);mk.material.color.setRGB(col[0]/255,col[1]/255,col[2]/255);mk.visible=true}else mk.visible=false;
   const key=x.k+"|"+t.els.length;if(key===selKey)return;selKey=key;
   let b=t.els.length?elBB(t.els):t.bb;
   const ar=x.r[13]&&AC[x.r[13]];
   if(t.how==="area"){b=null;box.visible=false;fitBox(allBB(),0.55)}
+  fzOff();
+  if(fzv&&(b||t.bb)){if(t.bb&&t.bb[0]<1e8)b=t.bb;const H=b[5]-b[2],f=Array.isArray(fzv)?fzv:[fzv,fzv],z0=b[2]+f[0]*H,z1=b[2]+f[1]*H,bh=Math.max(z1-z0,Math.min(.6,Math.max(.3,.025*H))),zc=(z0+z1)/2,r=Math.max(b[3]-b[0],b[4]-b[1])/2*1.06,cx=(b[0]+b[3])/2,cy=(b[1]+b[4])/2;
+    fzR.position.set(cx,cy,zc);fzR.scale.set(r,r,bh);fzR.material.color.setRGB(col[0]/255,col[1]/255,col[2]/255);fzR.visible=true;
+    fzE.forEach((m,k)=>{m.position.set(cx,cy,zc+(k?bh/2:-bh/2));m.scale.set(r,r,1);m.visible=true});
+    fitBox([b[0],b[1],zc-bh/2-1,b[3],b[4],zc+bh/2+1],2.6);box.visible=false;b=null}
   if(b){fitBox(b,t.how==="linha"||t.how==="area"?0.9:t.how==="semnum"||t.how==="vq"||t.how==="pidnear"?2.0:3.4);box.box.set(new THREE.Vector3(b[0],b[1],b[2]),new THREE.Vector3(b[3],b[4],b[5]));box.material.color.setRGB(col[0]/255,col[1]/255,col[2]/255);box.visible=t.how!=="area"}
   const st=status(x.r)[0],sup=x.r[4]||"sem fornecedor";
   let msg,ln;
   const pmx=x.r&&x.r[14];const pdl=pmx?` (${pidTxt(pmx)}${pmx.line?", linha "+pmx.line:""}${pmx.near?", junto de "+(pmx.nearT||pmx.near):""})`:"";
   if(t.how==="arquivo"){msg=t.els.length?`${x.r[0]} está na maquete dentro do arquivo ${t.arq}; destaquei as peças desse arquivo. · ${st} · ${sup}`:`${x.r[0]}: carregando o arquivo ${t.arq}…`;ln="Na maquete: localizado pelo arquivo de origem informado na EAP ("+t.arq+")."}
   else if(t.how==="pidnear"&&pmx.how==="epu"){msg=`${x.r[0]}: ${pmx.note}. Destaquei a ${pmx.gname} na maquete (reservatório do gerador). · ${st} · ${sup}`;ln=`Na maquete: posição aproximada pela sala elétrica ${pmx.gname} (o equipamento não está modelado).`}
-  else if(t.how==="pidnear"&&pmx.how==="equip"){msg=`${x.r[0]} não está em tubulação: faz parte do equipamento ${pmx.nearT||pmx.near} (mesmo número de malha), que está destacado. · ${st} · ${sup}`;ln=`Na maquete: posição do equipamento ${pmx.nearT||pmx.near}, do qual o instrumento faz parte.`}
-  else if(t.how==="pidnear"){const nm=pmx.nearT||((TB[pmx.near]&&TB[pmx.near][0])||[])[7]||pmx.near;msg=`${x.r[0]} não tem peça própria na maquete. Pelo ${pidTxt(pmx)} ele fica ${pmx.how==="nota"?"montado em":"junto de"} ${nm}, que está destacado. · ${st} · ${sup}`;ln="Na maquete: posição aproximada pelo fluxograma"+pdl+(pmx.note?". "+pmx.note:"")+(pmx.res==="Conferir"?" Conferir no desenho.":"")+"."}
+  else if(t.how==="pidnear"&&pmx.how==="equip"){msg=`${x.r[0]} não está em tubulação: faz parte do equipamento ${pmx.nearT||pmx.near} (mesmo número de malha), que está destacado. · ${st} · ${sup}`;ln=`Na maquete: posição do equipamento ${pmx.nearT||pmx.near}, do qual o instrumento faz parte.`;if(fzv){msg=msg.replace(", que está destacado."," — a faixa colorida marca a altura.");ln+=" Faixa = altura no fluxograma, aproximada."}}
+  else if(t.how==="pidnear"){const nm=pmx.nearT||((TB[pmx.near]&&TB[pmx.near][0])||[])[7]||pmx.near;msg=`${x.r[0]} não tem peça própria na maquete. Pelo ${pidTxt(pmx)} ele fica ${pmx.how==="nota"?"montado em":"junto de"} ${nm}, que está destacado. · ${st} · ${sup}`;ln="Na maquete: posição aproximada pelo fluxograma"+pdl+(pmx.note?". "+pmx.note:"")+(pmx.res==="Conferir"?" Conferir no desenho.":"")+".";if(fzv){msg=msg.replace(", que está destacado."," — a faixa colorida no equipamento marca a altura dele.");ln+=" Faixa = altura no fluxograma, aproximada (o P&ID não é em escala)."}}
   else if(t.how==="vq"){msg=`${x.r[0]} · ${x.vq.length} peça(s) sem número na linha ${x.r[6]||"-"}`;ln="Na maquete: válvula sem número, localizada pelo item code e pela linha."}
   else if(t.how==="semnum"){msg=`${x.r[0]} não tem TAG na maquete. Destaquei as ${t.n} válvulas sem número da linha ${t.lines.join(", ")}${t.ics.length?" (item code "+t.ics.slice(0,4).join(", ")+")":""}: uma delas deve ser esta. · ${st} · ${sup}`;ln="Na maquete: provável. Válvulas sem número na mesma linha (o TAG não está preenchido no modelo)."}
   else if(t.how==="peça"){msg=t.els.length?`${x.r[0]} · ${st} · ${sup}`:`${x.r[0]}: posição achada; carregando a geometria…`;ln="Na maquete: peça localizada pelo TAG do Navisworks."}
@@ -1531,7 +1537,7 @@ const ptsM=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial(
 function endMulti(){if(!MULTI)return;clearHi();MULTI=null;mkI.visible=false;ptsM.visible=false;UHL.value=0;A.forEach(a=>{if(a.loaded){a.ct.set(a.col0);a.colT.needsUpdate=true}});Object.values(LISTS).forEach(L=>$(L.btn).classList.remove("on"));vmsg("")}
 function startList(key,cat){
   const all=R.filter(LISTS[key].f),list=cat?all.filter(x=>x.r[2]===cat):all;
-  cur=null;selKey=null;box.visible=false;mk.visible=false;
+  cur=null;selKey=null;box.visible=false;mk.visible=false;fzOff();
   const bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];
   list.forEach(x=>{x._bb=null;const tb=TB[x.b]||[],pref=tb.filter(t=>nz(t[7]).startsWith(x.k));x._use=pref.length?pref:tb;x._col=STC[status(x.r)[1]];
     x._pos=x._use.length?"peça":GI[x.b]?"equip":"";
@@ -1661,7 +1667,7 @@ async function hiFor(t,col,x){
     if(hiHit)mk.visible=false;
   }catch(e){console.warn("geometria detalhada",e)}
 }
-$("#vclr").onclick=()=>{clearHi();endMulti();cur=null;selKey=null;UHL.value=0;box.visible=false;mk.visible=false;A.forEach(a=>{if(a.loaded){a.ct.set(a.col0);a.colT.needsUpdate=true}});vmsg("")};
+$("#vclr").onclick=()=>{clearHi();endMulti();cur=null;selKey=null;UHL.value=0;box.visible=false;mk.visible=false;fzOff();A.forEach(a=>{if(a.loaded){a.ct.set(a.col0);a.colT.needsUpdate=true}});vmsg("")};
 // clique numa peça -> ficha
 let down=null;cv.addEventListener("pointerdown",e=>down=[e.clientX,e.clientY]);
 cv.addEventListener("pointerup",e=>{
@@ -1681,4 +1687,4 @@ let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261204114855';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261207072927';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
