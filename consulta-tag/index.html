@@ -1273,7 +1273,7 @@ function pidShow(r){
   const cv=el.querySelector("canvas"),draw=img=>{if(el.dataset.k!==tag||!cv.isConnected)return;const g=cv.getContext("2d");
     let x0,y0,cw,ch;
     if(e[1].length){let a=1e9,b=1e9,c=-1e9,d=-1e9;e[1].forEach(q=>{a=Math.min(a,q[0]*s);b=Math.min(b,q[1]*s);c=Math.max(c,q[2]*s);d=Math.max(d,q[3]*s)});
-      cw=Math.min(W,Math.max(760,c-a+260));ch=Math.min(H,cw*470/760);x0=Math.max(0,Math.min(W-cw,(a+c)/2-cw/2));y0=Math.max(0,Math.min(H-ch,(b+d)/2-ch/2))}
+      cw=Math.min(W,Math.max(isW?470:760,c-a+(isW?200:260)));ch=Math.min(H,cw*470/760);x0=Math.max(0,Math.min(W-cw,(a+c)/2-cw/2));y0=Math.max(0,Math.min(H-ch,(b+d)/2-ch/2))}
     else{x0=0;y0=0;cw=W;ch=H}
     cv.height=Math.round(760*ch/cw);const k=760/cw;g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);g.drawImage(img,x0,y0,cw,ch,0,0,760,cv.height);
     e[1].forEach(q=>{const cx=((q[0]+q[2])/2*s-x0)*k,cy=((q[1]+q[3])/2*s-y0)*k,rr=Math.max(q[2]-q[0],q[3]-q[1])/2*s*k+7;
@@ -1731,4 +1731,4 @@ let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261208102508';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261208103247';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
