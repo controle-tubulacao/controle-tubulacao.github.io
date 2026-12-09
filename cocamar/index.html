@@ -333,6 +333,35 @@ J.correias.filter(c=>!c.conf).forEach(c=>{const eqP=c.eqs.map(e=>{const l=e.conj
  document.getElementById('ccp-'+c.id).textContent=p+'%';document.getElementById('ccb-'+c.id).style.width=p+'%';
  document.getElementById('ccn-'+c.id).textContent=n+' códigos Kepler · '+mod.join(' + ')+' módulos de corpo · elétrica '+avg(c.eqs.map(e=>{const l=e.conj.filter(j=>j.et==='ELE');return avg(l.map(j=>Math.round(100*Math.min(x(j.k),j.q)/j.q)))}))+'% · comissionamento '+avg(cm)+'%'})}catch(e){}})();</script>
 </div></section>
+<script>
+window.LBX=(function(){
+ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const ch=t=>String(t||'').toUpperCase().replace(/^\s*\d+(\s*\d*\/\d+)?\s*"?\s*[-X]?\s*/,'').replace(/[^A-Z0-9]/g,'').replace(/(^|[^0-9])0+(?=[0-9])/g,'$1');
+ const ET=[['Não iniciado',0],['Linha montada até o limite',25],['Válvula ou flange de limite instalada',50],['Raquete/flange cego e bloqueio (LOTO) no limite',75],['Testado e liberado',100]];
+ let C=null;const comp=async()=>{if(!C)C=await (await fetch('m3d/limites_comp.json',{cache:'no-store'})).json();return C};
+ const key=p=>p.pos+'|'+ch(p.nossa||p.linha||p.tie||'');
+ const get=(sb,p)=>{try{return window.AV&&window.AV.lbGet?window.AV.lbGet(sb,key(p)):0}catch(e){return 0}};
+ function pct(sb,P){if(!P.length)return 0;return Math.round(P.reduce((a,p)=>a+ET[Math.min(get(sb,p),4)][1],0)/P.length)}
+ function av(sb,P,lin){const tot=pct(sb,P);
+  return '<p class="sub" style="margin:0 0 6px">Avanço de cada ponto de limite: da linha montada até o limite liberado. Grava no mesmo servidor do avanço das utilidades.</p>'
+  +'<div class="avtop"><div><b>'+tot+'%</b><small>avanço dos '+P.length+' pontos</small></div></div><span class="avb" style="max-width:420px"><i style="width:'+tot+'%"></i></span>'
+  +'<table class="lbt" style="margin-top:10px"><thead><tr><th>Nº</th><th>Linha</th><th>Limite com</th><th>Etapa</th><th>%</th><th>Avanço da linha no sistema</th></tr></thead><tbody>'
+  +P.map(p=>{const v=Math.min(get(sb,p),4);const ln=p.nossa||p.linha||'';let la='–';try{const sy=(p.sis||ln.replace(/^[\d\/ ]+"-/,'').split('-')[0]).replace('ACI','ACC');const m=window.AV.pctTags(sy);for(const t in m)if(ch(t)===ch(ln)){la=m[t]+'%';break}}catch(e){}
+   return '<tr><td>'+esc(p.pos)+'</td><td><code>'+esc(ln||'—')+'</code></td><td>'+esc(lin(p))+'</td><td><select data-lbk="'+esc(sb)+'" data-lbp="'+esc(key(p))+'">'+ET.map((e,i)=>'<option value="'+i+'"'+(i===v?' selected':'')+'>'+e[0]+'</option>').join('')+'</select></td><td class="pp"><b>'+ET[v][1]+'%</b></td><td>'+la+'</td></tr>'}).join('')+'</tbody></table>'}
+ async function cp(P,lin){const C=await comp();let h='<p class="sub" style="margin:0 0 10px">Componentes de cada ponto de limite, tirados do nosso fluxograma: a linha, as válvulas e os instrumentos que ela tem. O que não está no fluxograma não aparece aqui.</p>';
+  for(const p of P){const ln=p.nossa||p.linha||'';const c=C[ch(ln)]||C[ch((p.flux||'').split(' ')[0])];
+   h+='<details class="avtp" open><summary><b>'+esc(p.pos)+' · '+esc(ln||'sem linha nossa')+'</b><small>'+esc(lin(p))+'</small></summary>';
+   if(!c){h+='<p class="sub">Linha sem registro no plano/fluxograma.'+(p.lado_desmet?' Lado DESMET: '+esc(p.lado_desmet):'')+'</p></details>';continue}
+   h+='<table class="lbt"><thead><tr><th>Tipo</th><th>TAG</th><th>Descrição</th><th>DN</th><th>Posição no fluxograma</th></tr></thead><tbody>'
+    +'<tr><td>Linha</td><td><code>'+esc(c.tag)+'</code></td><td>'+esc(c.desc||'')+(c.serv?' · '+esc(c.serv):'')+'<br><small>'+esc(c.de||'—')+' → '+esc(c.para||'—')+' · folha '+esc(c.folha||'')+' · '+esc(c.sis)+' '+esc(c.sub||'')+'</small></td><td>'+esc(c.dn||'')+'</td><td></td></tr>'
+    +c.v.map(v=>'<tr><td>Válvula</td><td>'+esc(v[0]||'s/ TAG')+'</td><td>'+esc(v[1])+'</td><td>'+esc(v[2])+'</td><td>'+esc(v[3])+'</td></tr>').join('')
+    +c.i.map(v=>'<tr><td>Instrumento</td><td>'+esc(v[0]||'s/ TAG')+'</td><td>'+esc(v[1])+'</td><td></td><td>'+esc(v[2])+'</td></tr>').join('')
+    +'</tbody></table>'+(p.lado_desmet?'<p class="sub" style="margin:6px 0 0"><b>Lado DESMET:</b> '+esc(p.lado_desmet)+'</p>':'')+'</details>'}
+  return h}
+ document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.lbk!=null&&window.AV&&window.AV.lbSet){window.AV.lbSet(t.dataset.lbk,t.dataset.lbp,+t.value);const td=t.closest('tr').querySelector('.pp b');if(td)td.textContent=ET[+t.value][1]+'%';const tb=t.closest('table'),tp=tb&&tb.previousElementSibling&&tb.previousElementSibling.previousElementSibling;if(tb&&tp){const v=[...tb.querySelectorAll('select[data-lbk]')].map(x=>ET[+x.value][1]);const m=Math.round(v.reduce((a,b)=>a+b,0)/v.length);const bb=tp.querySelector('b');if(bb)bb.textContent=m+'%';const bar=tb.previousElementSibling.querySelector('i');if(bar)bar.style.width=m+'%'}document.dispatchEvent(new Event('lbmudou'))}});
+ return {av,cp,pct};
+})();
+</script>
 <section class="blk" id="limareas"><div class="wrap"><h2>Limite de bateria entre áreas</h2><p class="sub">Regra: o pipe rack leva todas as linhas; ao sair do rack começa a área. O limite é a primeira válvula de bloqueio na entrada da área; sem válvula, a flange de limite de fornecimento. Cada ponto abaixo é onde a linha da área encosta na linha do pipe rack ou de outra área na maquete 3D, com as válvulas que o nosso fluxograma mostra nessa linha.</p>
 <div class="avsec" id="lagrid"></div><p class="sub" id="lares" style="margin-top:10px"></p></div></section>
 <script>
@@ -341,7 +370,8 @@ J.correias.filter(c=>!c.conf).forEach(c=>{const eqP=c.eqs.map(e=>{const l=e.conj
  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  async function dados(){if(!LA)LA=await (await fetch('m3d/limites_areas.json',{cache:'no-store'})).json();return LA}
  dados().then(d=>{const P=d.pontos,n=s=>P.filter(p=>p.status===s).length;
-  $('#lagrid').innerHTML=Object.entries(d.meta).map(([k,m])=>{const L=P.filter(p=>p.area===k);return '<button type="button" class="avbtn pri" data-la="'+k+'">'+esc(m.nome)+' · '+L.length+' ponto'+(L.length===1?'':'s')+'</button>'}).join('');
+  const rot=()=>{$('#lagrid').innerHTML=Object.entries(d.meta).map(([k,m])=>{const L=P.filter(p=>p.area===k);return '<button type="button" class="avbtn pri" data-la="'+k+'">'+esc(m.nome)+' · '+L.length+' ponto'+(L.length===1?'':'s')+' · '+window.LBX.pct('A:'+k,L)+'%</button>'}).join('')};
+  rot();document.addEventListener('lbmudou',rot);setInterval(rot,15000);
   $('#lares').innerHTML='<b>'+P.length+'</b> pontos de limite entre áreas: <b>'+n('confere')+'</b> conferem, <b>'+n('verificar')+'</b> a verificar. "Confere" = ponto de contato achado no 3D e linha com o limite definido no fluxograma (uma válvula de bloqueio, ou nenhuma e então a flange).'}).catch(()=>{});
  function tabela(d){const M=d.meta[cur],P=d.pontos.filter(p=>p.area===cur);const cls={'confere':'ok','verificar':'ver'};
   return '<p class="sub" style="margin:0 0 12px"><b>Fonte:</b> '+esc(M.doc)+'. Limite pela regra: primeira válvula de bloqueio na entrada da área; sem válvula, flange de limite de fornecimento.</p>'
@@ -350,7 +380,10 @@ J.correias.filter(c=>!c.conf).forEach(c=>{const eqP=c.eqs.map(e=>{const l=e.conj
  async function mostra(){const d=await dados();const M=d.meta[cur];$('#lbtit').textContent='Limite de bateria · '+M.nome;
   document.querySelectorAll('#lbtabs [data-lt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.lt===tab));
   const B=$('#lbbody');
+  const P=d.pontos.filter(p=>p.area===cur),lin=p=>p.outra+(p.vizinha?' · '+p.vizinha:'');
   if(tab==='tab')B.innerHTML=tabela(d);
+  else if(tab==='av')B.innerHTML=window.LBX.av('A:'+cur,P,lin);
+  else if(tab==='comp'){B.innerHTML='<p class="sub">carregando…</p>';B.innerHTML=await window.LBX.cp(P,lin)}
   else B.innerHTML='<iframe title="Limite de bateria no 3D" style="width:100%;height:calc(100vh - 230px);min-height:420px;border:0" src="m3d/index.html?area='+encodeURIComponent(M.nome)+'&cor=%23888888&lbf=areas&lb='+encodeURIComponent(cur)+'"></iframe>'}
  document.addEventListener('click',e=>{const b=e.target.closest('[data-la]');if(b){$('#lbmodal').dataset.modo='areas';cur=b.dataset.la;tab='tab';$('#lbmodal').hidden=false;mostra()}
   const t=e.target.closest('#lbtabs [data-lt]');if(t&&$('#lbmodal').dataset.modo==='areas'){tab=t.dataset.lt;mostra()}});
@@ -360,7 +393,7 @@ J.correias.filter(c=>!c.conf).forEach(c=>{const eqP=c.eqs.map(e=>{const l=e.conj
 <div class="avsec"><button type="button" class="avbtn pri" data-lb="EXTR">Limite de bateria · Extração</button><button type="button" class="avbtn pri" data-lb="PREP">Limite de bateria · Preparação</button></div>
 <p class="sub" id="lbres" style="margin-top:10px"></p></div></section>
 <div id="lbmodal" hidden><div class="abox" role="dialog" aria-modal="true"><div class="ahead"><span class="code">LB</span><b id="lbtit"></b><button id="lbclose">Fechar</button></div>
-<div class="atabs" id="lbtabs"><button data-lt="tab" aria-selected="true">Pontos de interligação</button><button data-lt="m3d" aria-selected="false">Ver no 3D</button></div>
+<div class="atabs" id="lbtabs"><button data-lt="tab" aria-selected="true">Pontos de interligação</button><button data-lt="av" aria-selected="false">Avanço</button><button data-lt="comp" aria-selected="false">Componentes</button><button data-lt="m3d" aria-selected="false">Ver no 3D</button></div>
 <div id="lbbody" style="padding:14px 16px;overflow:auto;max-height:calc(100vh - 190px)"></div></div></div>
 <style>#lbmodal{position:fixed;inset:0;z-index:2500;background:rgba(10,20,32,.6);display:flex;align-items:center;justify-content:center;padding:12px}
 #lbmodal[hidden]{display:none}#lbmodal .abox{background:#fff;width:100%;max-width:1700px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
@@ -378,6 +411,8 @@ J.correias.filter(c=>!c.conf).forEach(c=>{const eqP=c.eqs.map(e=>{const l=e.conj
  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  async function dados(){if(!LB)LB=await (await fetch('m3d/limites.json',{cache:'no-store'})).json();return LB}
  dados().then(d=>{const n=s=>d.pontos.filter(p=>p.status===s).length;
+  const rotD=()=>document.querySelectorAll('[data-lb]').forEach(b=>{const k=b.dataset.lb,L=d.pontos.filter(p=>p.area===k);b.textContent='Limite de bateria · '+(k==='EXTR'?'Extração':'Preparação')+' · '+window.LBX.pct('D:'+k,L)+'%'});
+  rotD();document.addEventListener('lbmudou',rotD);setInterval(rotD,15000);
   $('#lbres').innerHTML='<b>'+d.pontos.length+'</b> pontos de interligação: <b>'+n('confere')+'</b> conferem, <b>'+n('verificar')+'</b> a verificar, <b>'+n('sem linha nossa')+'</b> sem linha nossa.'}).catch(()=>{});
  let cur='EXTR',tab='tab';
  function tabela(d){const M=d.meta[cur];const P=d.pontos.filter(p=>p.area===cur);
@@ -388,7 +423,10 @@ J.correias.filter(c=>!c.conf).forEach(c=>{const eqP=c.eqs.map(e=>{const l=e.conj
  async function mostra(){const d=await dados();$('#lbtit').textContent='Limite de bateria · '+d.meta[cur].nome;
   document.querySelectorAll('#lbtabs [data-lt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.lt===tab));
   const B=$('#lbbody');
+  const P=d.pontos.filter(p=>p.area===cur),lin=p=>'DESMET '+(p.tie||'')+' · '+(p.desc||'');
   if(tab==='tab')B.innerHTML=tabela(d);
+  else if(tab==='av')B.innerHTML=window.LBX.av('D:'+cur,P,lin);
+  else if(tab==='comp'){B.innerHTML='<p class="sub">carregando…</p>';B.innerHTML=await window.LBX.cp(P,lin)}
   else B.innerHTML='<iframe title="Limite de bateria no 3D" style="width:100%;height:calc(100vh - 230px);min-height:420px;border:0" src="m3d/index.html?area='+encodeURIComponent(AREA[cur])+'&cor=%23888888&lb='+cur+'"></iframe>'}
  document.addEventListener('click',e=>{const b=e.target.closest('[data-lb]');if(b){$('#lbmodal').dataset.modo='desmet';cur=b.dataset.lb;tab='tab';$('#lbmodal').hidden=false;mostra()}
   const t=e.target.closest('#lbtabs [data-lt]');if(t&&$('#lbmodal').dataset.modo!=='areas'){tab=t.dataset.lt;mostra()}});
@@ -746,7 +784,7 @@ setInterval(function(){if(filaLer().length)enviar(false)},60000);
 window.addEventListener('load',function(){puxar();pend()});
 window.addEventListener('beforeunload',function(e){if(urlSync()&&filaLer().length){e.preventDefault();e.returnValue=''}});
 
-window.AV={panel:panel,board:openBoard,overall:overall,pctTags:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){m[it.tag]=pctItem(sy,it)})})});return m},estado:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){var p=pctItem(sy,it);m[it.tag]=p>=100?'ok':(p>0?'andamento':'nao')})})});return m}};
+window.AV={lbGet:function(sb,k){return raw('LB',sb,k)||0},lbSet:function(sb,k,v){setRaw('LB',sb,k,v)},panel:panel,board:openBoard,overall:overall,pctTags:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){m[it.tag]=pctItem(sy,it)})})});return m},estado:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){var p=pctItem(sy,it);m[it.tag]=p>=100?'ok':(p>0?'andamento':'nao')})})});return m}};
 window.addEventListener('load',sum);setTimeout(sum,300);setTimeout(sum,1500);
 })();
 </script>
