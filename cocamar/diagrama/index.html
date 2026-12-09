@@ -57,7 +57,7 @@
     <div class="fxzb">
       <button class="fxbt" data-fxz="0" aria-pressed="true">Ajustar à tela</button>
       <button class="fxbt" data-fxz="1" aria-pressed="false">Tamanho real</button>
-      <button class="fxbt" data-fxzone="1" aria-pressed="false">Ver subsistemas</button>
+      <button class="fxbt" data-fxzone="1" aria-pressed="false">Ver subsistemas</button><button class="fxbt" id="dgprint" style="margin-left:auto;background:#10263f;color:#fff;border-color:#10263f">Imprimir / salvar PDF</button>
     </div>
     <div class="fxw" id="fxw"><div class="fxc" id="fxc"></div></div>
     <div class="fxleg" id="fxleg"></div>
@@ -269,5 +269,54 @@ function tudo(){
 fetch('diag.json').then(r => r.json()).then(d => { DATA = d; if (embed) { $('#lead').style.display = 'none'; } tudo(); })
   .catch(e => { $('#fxc').innerHTML = '<div class="vazio">Não consegui carregar diag.json (' + esc(e.message) + ').</div>'; });
 </script>
+<script>
+/* ===== imprimir / salvar o diagrama: escolhe o que sai, PDF A3 no padrão MSE/Cocamar ===== */
+(function(){
+ const lib=src=>new Promise((ok,er)=>{if(document.querySelector('script[data-l="'+src+'"]'))return ok();const s=document.createElement('script');s.src=src;s.dataset.l=src;s.onload=ok;s.onerror=()=>er(new Error('não carregou '+src));document.head.appendChild(s)});
+ const img=src=>fetch(src).then(r=>r.blob()).then(b=>new Promise(ok=>{const f=new FileReader();f.onload=()=>{const i=new Image();i.onload=()=>ok({d:f.result,w:i.width,h:i.height});i.onerror=()=>ok(null);i.src=f.result};f.readAsDataURL(b)})).catch(()=>null);
+ const cz=x=>String(x==null?'':x).replace(/→/g,'->').replace(/←/g,'<-').replace(/[^\x00-\xff–—·]/g,'');
+ const espera=ms=>new Promise(r=>setTimeout(r,ms));
+ function ov(html){let o=document.getElementById('dgov');if(!o){o=document.createElement('div');o.id='dgov';document.body.appendChild(o);
+  o.addEventListener('click',e=>{if(e.target.closest('[data-x="fechar"]')||e.target===o){o.hidden=true;o.innerHTML=''}})}
+  o.innerHTML='<div class="dgbox">'+html+'</div>';o.hidden=false;return o}
+ function opcoes(){const o=[];
+  if(st.sy&&DATA.sis[st.sy]){o.push({t:st.sy+' · sistema completo',s:{sy:st.sy,sb:'',area:''}});Object.keys(DATA.sis[st.sy].subs).forEach(k=>o.push({t:st.sy+' · subsistema '+k,s:{sy:st.sy,sb:k,area:''}}))}
+  else{o.push({t:'Diagrama geral · todas as áreas',s:{sy:'',sb:'',area:''}});DATA.areas.forEach(a=>o.push({t:'Área · '+a,s:{sy:'',sb:'',area:a}}))}
+  return o}
+ async function gera(sel){const o=ov('<div class="dghd"><b>Gerando o PDF...</b><button data-x="fechar">Fechar</button></div><p class="dgw" id="dgw">Montando as páginas, aguarde.</p>');
+  const guarda={sy:st.sy,sb:st.sb,area:st.area,fl:st.fl};
+  try{await lib('../vendor/exporta/jspdf.umd.min.js');await lib('../vendor/exporta/html2canvas.min.js');
+   const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a3'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+   const mse=await img('../marcas/MSE.png'),coc=await img('../marcas/Cocamar.png');let pg=0;
+   const topo=(t)=>{if(pg++)doc.addPage();if(mse)doc.addImage(mse.d,'PNG',12,7,12*mse.w/mse.h,12);if(coc)doc.addImage(coc.d,'PNG',W-12-11*coc.w/coc.h,7.5,11*coc.w/coc.h,11);
+    doc.setDrawColor(226,35,42);doc.setLineWidth(.9);doc.line(12,22,W-12,22);doc.setTextColor(19,38,59);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text(cz(t),W/2,15,{align:'center'});
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120);doc.text('Diagrama de comissionamento · Cocamar · utilidades · emitido em '+new Date().toLocaleString('pt-BR'),12,H-6);doc.text('Página '+pg,W-12,H-6,{align:'right'})};
+   for(let n=0;n<sel.length;n++){const op=sel[n];document.getElementById('dgw').textContent='Página '+(n+1)+' de '+sel.length+': '+op.t;
+    Object.assign(st,op.s,{fl:''});tudo();await espera(900);
+    const el=document.getElementById('host');const sc=Math.min(1.6,30000/Math.max(el.scrollHeight,1));
+    const cv=await html2canvas(el,{scale:sc,backgroundColor:'#ffffff',useCORS:true,windowWidth:el.scrollWidth,ignoreElements:x=>x.classList&&x.classList.contains('fxzb')});
+    const Wc=W-24,Hc=H-34,ppm=cv.width/Wc,sh=Math.floor(Hc*ppm);let y=0,k=0;
+    while(y<cv.height){const h=Math.min(sh,cv.height-y);const c2=document.createElement('canvas');c2.width=cv.width;c2.height=h;c2.getContext('2d').drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+     topo(op.t+(cv.height>sh?' · parte '+(++k)+' de '+Math.ceil(cv.height/sh):''));doc.addImage(c2.toDataURL('image/jpeg',0.9),'JPEG',12,25,Wc,h/ppm);y+=h}}
+   Object.assign(st,guarda);tudo();
+   const b=doc.output('blob'),u=URL.createObjectURL(b),nome='Diagrama_'+cz(sel.length===1?sel[0].t:(guarda.sy||'geral')).normalize('NFD').replace(/[^\w]+/g,'_').replace(/_+$/,'')+'.pdf';
+   o.querySelector('.dgbox').innerHTML='<div class="dghd"><b>Diagrama · PDF pronto</b><a class="pri" href="'+u+'" download="'+nome+'">Salvar PDF</a><a href="'+u+'" target="_blank" rel="noopener">Abrir em outra aba / imprimir</a><button data-x="fechar">Fechar</button></div><iframe title="PDF do diagrama" src="'+u+'"></iframe>'}
+  catch(e){Object.assign(st,guarda);tudo();const w=document.getElementById('dgw');if(w)w.textContent='Não foi possível gerar o PDF ('+e.message+').'}}
+ window.DIAGPRINT=function(){if(!DATA)return;const L=opcoes();
+  const o=ov('<div class="dghd"><b>Imprimir / salvar diagrama · escolha o que sai</b><button data-x="fechar">Fechar</button></div><div class="dgl"><div style="display:flex;gap:8px;margin-bottom:8px"><button data-y="1">Marcar todos</button><button data-y="0">Desmarcar todos</button></div>'+
+   L.map((x,i)=>'<label><input type="checkbox" data-i="'+i+'"'+(i===0?' checked':'')+'> '+x.t.replace(/[&<>]/g,'')+'</label>').join('')+'</div><div class="dgft"><button class="pri" data-x="ok">Gerar PDF</button></div>');
+  o.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>o.querySelectorAll('input[data-i]').forEach(c=>c.checked=b.dataset.y==='1'));
+  o.querySelector('[data-x="ok"]').onclick=()=>{const sel=[...o.querySelectorAll('input[data-i]:checked')].map(c=>L[+c.dataset.i]);if(sel.length)gera(sel)}};
+ document.getElementById('dgprint').onclick=()=>window.DIAGPRINT();
+})();
+</script>
+<style>#dgov{position:fixed;inset:0;z-index:5000;background:rgba(6,12,20,.8);display:flex;align-items:center;justify-content:center;padding:12px}#dgov[hidden]{display:none}
+.dgbox{background:#fff;width:100%;max-width:1300px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+.dghd{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #dde3ea}.dghd b{margin-right:auto}
+.dghd a,.dghd button,.dgl button,.dgft button{border:1px solid #cdd8e3;background:#fff;color:#10263f;padding:7px 12px;font:600 13px system-ui;cursor:pointer;text-decoration:none}
+.dghd .pri,.dgft .pri{background:#10263f;color:#fff;border-color:#10263f}
+.dgl{padding:12px 16px;overflow:auto;max-height:60vh}.dgl label{display:flex;gap:8px;padding:6px 0;border-top:1px solid #edf1f5;cursor:pointer;font-size:14px}
+.dgft{padding:10px 16px;border-top:1px solid #dde3ea;display:flex;justify-content:flex-end}.dgw{padding:20px 16px;margin:0}
+.dgbox iframe{border:0;width:100%;height:calc(100vh - 120px)}</style>
 </body>
 </html>

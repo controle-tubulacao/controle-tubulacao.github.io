@@ -277,7 +277,7 @@ body{padding-bottom:72px}
 <article class="dcard" data-dk="TRQ"><img src="cards/desmet_TRQ.jpg" alt="Área da torre de resfriamento e químicos destacada na maquete" loading="lazy"><div class="dci"><h3>Torre de resfriamento e químicos</h3><p class="dcn" id="dcn-TRQ">carregando…</p><div class="dpb"><span class="avb"><i id="dcb-TRQ" style="width:0%"></i></span><b id="dcp-TRQ">0%</b></div><div class="acts"><button class="primary" data-dk="TRQ" data-dt="av">Avanço</button><button class="ghost" data-dk="TRQ" data-dt="comp">Componentes</button></div></div></article>
 
 </div></div></section>
-<div id="dmodal" hidden><div class="abox" role="dialog" aria-modal="true"><div class="ahead"><span class="code" id="dmcode"></span><b id="dmtit"></b><button id="dmclose">Fechar</button></div>
+<div id="dmodal" hidden><div class="abox" role="dialog" aria-modal="true"><div class="ahead"><span class="code" id="dmcode"></span><b id="dmtit"></b><button type="button" class="impbtn" data-imp="frente">Imprimir</button><button id="dmclose" style="margin-left:8px">Fechar</button></div>
 <div class="atabs" id="dmtabs"><button data-dt2="av" aria-selected="true">Avanço</button><button data-dt2="comp" aria-selected="false">Componentes</button></div>
 <div id="dmbody" style="padding:14px 16px;overflow:auto;max-height:calc(100vh - 190px)"></div></div></div>
 <style>.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:16px;margin-top:12px}
@@ -321,8 +321,25 @@ body{padding-bottom:72px}
   setTimeout(()=>{const B=$('#dmbody');const op=[...B.querySelectorAll('details')].map(d=>d.open),sc=B.scrollTop;
    B.innerHTML=window.AV.panel(cur);B.querySelectorAll('details').forEach((d,i)=>{if(op[i]!=null)d.open=op[i]});B.scrollTop=sc;resumo()},50)});
  $('#dmclose').onclick=()=>{$('#dmodal').hidden=true;$('#dmbody').innerHTML='';resumo()};
+ document.addEventListener('click',e=>{if(!e.target.closest('[data-imp="frente"]')||!window.AV)return;const d=DD[cur];
+  if(tab==='av'){window.AV.imprimirEl(d.nome+' · Avanço','Avanço item por item',$('#dmbody'),d.nome+'_Avanco');return}
+  let m={};try{m=window.AV.pctTags(cur)}catch(e){}const head=['Tipo','TAG','Diâm.','Serviço','Spec','Descrição / de','Linha / para','Avanço'];
+  const secs=d.sd.map(x=>({t:x[0],head,body:d.comp.filter(c=>c[4]===x[0]).map(c=>[c[0],c[1],c[2],c[3],c[5],c[6],c[7],c[1] in m?m[c[1]]+'%':'–'])})).filter(x=>x.body.length);
+  window.AV.escolhe(d.nome+' · Componentes',secs.map(x=>x.t+' ('+x.body.length+' itens)'),sel=>window.AV.pdfSecs(d.nome+' · Componentes',d.doc||'',sel.map(i=>secs[i]),d.nome+'_Componentes'))});
 })();
 </script>
+<script>
+document.addEventListener('click',function(e){var b=e.target.closest('[data-imp]');if(!b||!window.AV)return;var k=b.dataset.imp;
+ if(k==='sis'){var tb=document.querySelector('#modal [data-tabb][aria-selected="true"]'),t=tb?tb.dataset.tabb:'diag',tit=document.getElementById('mtitle').textContent;
+  if(t==='diag'){var f=document.querySelector('#pd iframe');if(f&&f.contentWindow&&f.contentWindow.DIAGPRINT)f.contentWindow.DIAGPRINT();return}
+  if(t==='m3d'){alert('O modelo 3D não tem impressão: use as abas Avanço, Componentes ou Diagrama.');return}
+  var el={proc:'pp',fora:'pf',flux:'px',av:'pav',comp:'pc'}[t];window.AV.imprimirEl('Sistema '+tit+' · '+tb.textContent,'Comissionamento das utilidades Cocamar',document.getElementById(el),'Sistema_'+tit+'_'+tb.textContent);return}
+ if(k==='area'){var ta=document.querySelector('#amodal [data-at][aria-selected="true"]'),ti=document.getElementById('amtit').textContent,at=ta?ta.dataset.at:'';
+  if(at==='diag'){var fr=document.getElementById('amfr');if(fr&&fr.contentWindow&&fr.contentWindow.DIAGPRINT)fr.contentWindow.DIAGPRINT();return}
+  if(at==='m3d'){alert('O modelo 3D não tem impressão: use as abas Avanço, Componentes ou Diagrama.');return}
+  window.AV.imprimirEl('Área '+ti+' · '+(ta?ta.textContent:''),'Comissionamento das utilidades Cocamar',document.getElementById('amsis'),'Area_'+ti+'_'+(ta?ta.textContent:''))}});
+</script>
+<style>.impbtn{cursor:pointer}#amodal .ahead .impbtn{margin-left:auto}#dmodal .ahead .impbtn{margin-left:auto;background:#fff;border:1px solid #cdd8e3;padding:6px 12px;font-weight:600}</style>
 <!--LIMITE-BATERIA-->
 <section class="blk" id="correias"><div class="wrap"><h2>Correias transportadoras</h2><p class="sub">As três correias de farelo fora da área da Kepler (CTF-10 → CTF-11 → CTF-12, fluxograma Kepler 7900501932-G-FL-01): 3D da maquete, plano de montagem, avanço por componente (códigos Kepler) e ficha de comissionamento a frio e a quente do nosso banco de check lists. Onde a correia entra na Kepler é o nosso limite.</p>
 <div class="dgrid"><article class="dcard"><img src="cards/correia_C1.jpg" alt="Correia 1 destacada na maquete" loading="lazy"><div class="dci"><h3>Correia 1 · CTF-12 (GM-10)</h3><p class="dcn" id="ccn-C1">carregando…</p><div class="dpb"><span class="avb"><i id="ccb-C1" style="width:0%"></i></span><b id="ccp-C1">0%</b></div><div class="acts"><a class="primary" href="correias/index.html#C1/3d">3D</a><a class="primary" href="correias/index.html#C1">Avanço</a><a class="ghost" href="correias/index.html#C1/comp">Componentes</a><a class="ghost" href="correias/index.html#C1/com">Comissionamento</a></div></div></article><article class="dcard"><img src="cards/correia_C2.jpg" alt="Correia 2 destacada na maquete" loading="lazy"><div class="dci"><h3>Correia 2 · CTF-11 (GM-07)</h3><p class="dcn" id="ccn-C2">carregando…</p><div class="dpb"><span class="avb"><i id="ccb-C2" style="width:0%"></i></span><b id="ccp-C2">0%</b></div><div class="acts"><a class="primary" href="correias/index.html#C2/3d">3D</a><a class="primary" href="correias/index.html#C2">Avanço</a><a class="ghost" href="correias/index.html#C2/comp">Componentes</a><a class="ghost" href="correias/index.html#C2/com">Comissionamento</a></div></div></article><article class="dcard"><img src="cards/correia_C3.jpg" alt="Correia 3 destacada na maquete" loading="lazy"><div class="dci"><h3>Correia 3 · CTF-10 (GM-5)</h3><p class="dcn" id="ccn-C3">carregando…</p><div class="dpb"><span class="avb"><i id="ccb-C3" style="width:0%"></i></span><b id="ccp-C3">0%</b></div><div class="acts"><a class="primary" href="correias/index.html#C3/3d">3D</a><a class="primary" href="correias/index.html#C3">Avanço</a><a class="ghost" href="correias/index.html#C3/comp">Componentes</a><a class="ghost" href="correias/index.html#C3/com">Comissionamento</a></div></div></article></div>
@@ -368,15 +385,17 @@ window.LBX=(function(){
     +'</tbody></table>'+(p.lado_desmet?'<p class="sub" style="margin:6px 0 0"><b>Lado DESMET:</b> '+esc(p.lado_desmet)+'</p>':'')+'</details>'}}
   return h}
  document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.lbk!=null&&window.AV&&window.AV.lbSet){window.AV.lbSet(t.dataset.lbk,t.dataset.lbp,+t.value);const td=t.closest('tr').querySelector('.pp b');if(td)td.textContent=ET[+t.value][1]+'%';const mm=els=>{const v=[...els].map(x=>ET[+x.value][1]);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0};const g=t.closest('details.lbg');if(g){const gp=g.querySelector('.lbgp');if(gp)gp.textContent=mm(g.querySelectorAll('select[data-lbk]'))+'%'}const B=t.closest('#lbbody');if(B){const m=mm(B.querySelectorAll('select[data-lbk]'));const tb=B.querySelector('.lbtot b');if(tb)tb.textContent=m+'%';const bar=B.querySelector('.lbtotb i');if(bar)bar.style.width=m+'%'}document.dispatchEvent(new Event('lbmudou'))}});
- async function imprimir(){const L=document.getElementById('lbmodal')._lb;if(!L||!window.AV||!window.AV.lbPDF)return;const C=await comp();
-  const pts=L.P.map(p=>{const v=Math.min(get(L.sb,p),4);return{pos:p.n||p.pos,linha:p.nossa||p.linha||'—',com:L.lin(p),limite:p.limite||p.flux||p.tipo||'—',etapa:ET[v][0],pct:ET[v][1],status:p.status||'',obs:p.obs||''}});
+ function imprimirEsc(){const L=document.getElementById('lbmodal')._lb;if(!L||!window.AV)return;const G=grupos(L.P);
+  window.AV.escolhe('Limite de bateria · '+L.nome,G.map(([k,P])=>gnome(k)+' ('+P.length+' ponto'+(P.length===1?'':'s')+')'),sel=>{const keep=new Set();sel.forEach(i=>G[i][1].forEach(p=>keep.add(p)));imprimir(L.P.filter(p=>keep.has(p)))})}
+ async function imprimir(SEL){const L0=document.getElementById('lbmodal')._lb;if(!L0||!window.AV||!window.AV.lbPDF)return;const L=Object.assign({},L0,{P:grupos(SEL||L0.P).flatMap(g=>g[1])});const C=await comp();
+  const pts=L.P.map(p=>{const v=Math.min(get(L.sb,p),4);return{pos:p.n||p.pos,linha:p.nossa||p.linha||'—',com:gnome(syOf(p)||'~')+' · '+L.lin(p),limite:p.limite||p.flux||p.tipo||'—',etapa:ET[v][0],pct:ET[v][1],status:p.status||'',obs:p.obs||''}});
   const cps=L.P.map(p=>{const ln=p.nossa||p.linha||'';const c=C[ch(ln)]||C[ch((p.flux||'').split(' ')[0])];let rows=[];
    if(c){rows.push(['Linha',c.tag,(c.desc||'')+(c.serv?' · '+c.serv:'')+' · '+(c.de||'—')+' → '+(c.para||'—')+' · folha '+(c.folha||''),c.dn||'','']);c.v.forEach(v=>rows.push(['Válvula',v[0]||'s/ TAG',v[1],v[2],v[3]]));c.i.forEach(v=>rows.push(['Instrumento',v[0]||'s/ TAG',v[1],'',v[2]]))}
    return{pos:p.n||p.pos,linha:ln||'sem linha nossa',rows}});
   const tit='Limite de bateria · '+L.nome;
   window.AV.lbPDF({titulo:tit,sub:'Comissionamento das utilidades Cocamar · avanço '+(L.sis?'do sistema ':'da área ')+pct(L.sb,L.P)+'% em '+L.P.length+' pontos · '+L.doc,pts,comp:cps,
    nomeArq:'LimiteBateria_'+String(L.nome).normalize('NFD').replace(/[^\w]+/g,'_').replace(/_+$/,'')+'_'+(window.AV.stamp?window.AV.stamp():'')})}
- document.addEventListener('click',e=>{if(e.target.closest('#lbpdf'))imprimir();else if(e.target.closest('#lbsav')&&window.AV&&window.AV.sync)window.AV.sync()});
+ document.addEventListener('click',e=>{if(e.target.closest('#lbpdf'))imprimirEsc();else if(e.target.closest('#lbsav')&&window.AV&&window.AV.sync)window.AV.sync()});
  const gmap=(P,n,f)=>grupos(P).map(([k,L])=>'<tr class="lbgr"><td colspan="'+n+'"><b>'+esc(gnome(k))+'</b> · '+L.length+' ponto'+(L.length===1?'':'s')+'</td></tr>'+L.map(f).join('')).join('');
  return {av,cp,pct,ch,gmap};
 })();
@@ -490,7 +509,7 @@ window.LBX=(function(){
  $('#lbclose').onclick=()=>{$('#lbmodal').hidden=true;$('#lbbody').innerHTML=''};
 })();
 </script>
-<div id="amodal" hidden><div class="abox" role="dialog" aria-modal="true"><div class="ahead"><span class="code" id="amcode"></span><b id="amtit"></b><button id="amclose">Fechar</button></div>
+<div id="amodal" hidden><div class="abox" role="dialog" aria-modal="true"><div class="ahead"><span class="code" id="amcode"></span><b id="amtit"></b><button type="button" class="impbtn" data-imp="area">Imprimir</button><button id="amclose" style="margin-left:8px">Fechar</button></div>
 <div class="atabs"><button data-at="m3d" aria-selected="true">Modelo 3D</button><button data-at="diag" aria-selected="false">Diagrama</button><button data-at="proc" aria-selected="false">Procedimento</button><button data-at="av" aria-selected="false">Avanço</button><button data-at="flux" aria-selected="false">Fluxograma</button><button data-at="comp" aria-selected="false">Componentes</button><button data-at="sis" aria-selected="false">Sistemas da área</button></div>
 <iframe id="amfr" title="Área"></iframe><div class="asis" id="amsis" hidden></div></div></div>
 <script>
@@ -542,7 +561,7 @@ render();setInterval(()=>{if($('#amodal').hidden)render()},8000);
 })();
 </script>
 <!--/NOVO-AREAS-->
-<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle" hidden><div class="box"><div class="mhead"><h3 id="mtitle"></h3><button data-close>Fechar</button></div>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle" hidden><div class="box"><div class="mhead"><h3 id="mtitle"></h3><button type="button" class="impbtn" data-imp="sis" style="margin-left:auto">Imprimir</button><button data-close>Fechar</button></div>
 <div class="tabs" role="tablist"><button role="tab" data-tabb="diag" aria-selected="true">Diagrama</button><button role="tab" data-tabb="m3d" aria-selected="false">Modelo 3D</button><button role="tab" data-tabb="proc" aria-selected="false">Procedimento</button><button role="tab" data-tabb="av" aria-selected="false">Avanço</button><button role="tab" data-tabb="flux" aria-selected="false">Fluxograma</button><button role="tab" data-tabb="comp" aria-selected="false">Componentes</button><button role="tab" data-tabb="fora" aria-selected="false">Não modelado</button></div>
 <div id="pd"><iframe id="mdiag" title="Diagrama do sistema" style="width:100%;height:78vh;border:0;border-radius:10px;background:#f2f5f8"></iframe><p style="margin:6px 0 0;font-size:12.5px"><a id="mdiaglink" target="_blank" rel="noopener">Abrir o diagrama em tela cheia</a></p></div>
 <div id="pp" hidden></div>
@@ -844,6 +863,57 @@ setInterval(function(){if(filaLer().length)enviar(false)},60000);
 window.addEventListener('load',function(){puxar();pend()});
 window.addEventListener('beforeunload',function(e){if(urlSync()&&filaLer().length){e.preventDefault();e.returnValue=''}});
 
+/* ===== impressão genérica: escolhe as seções e gera o PDF no padrão MSE/Cocamar ===== */
+function escolhe(titulo,opts,cb){
+ var o=caixa('<div class="exbox"><div class="exhd"><b>'+esc(titulo)+' · escolha o que imprimir</b><button type="button" class="avbtn" data-x="fechar">Fechar</button></div>'+
+  '<div style="padding:12px 16px;overflow:auto;max-height:60vh"><div style="display:flex;gap:8px;margin-bottom:10px"><button type="button" class="avbtn" data-x="todos">Marcar todos</button><button type="button" class="avbtn" data-x="nenhum">Desmarcar todos</button></div>'+
+  opts.map(function(t,i){return '<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid #edf1f5;cursor:pointer"><input type="checkbox" data-i="'+i+'" checked style="margin-top:3px"><span>'+esc(t)+'</span></label>'}).join('')+
+  '</div><div style="padding:10px 16px;border-top:1px solid #dde3ea;display:flex;justify-content:flex-end"><button type="button" class="avbtn pri" data-x="ok">Gerar PDF</button></div></div>');
+ o.querySelector('[data-x="todos"]').onclick=function(){o.querySelectorAll('input[data-i]').forEach(function(c){c.checked=true})};
+ o.querySelector('[data-x="nenhum"]').onclick=function(){o.querySelectorAll('input[data-i]').forEach(function(c){c.checked=false})};
+ o.querySelector('[data-x="ok"]').onclick=function(){var sel=[].slice.call(o.querySelectorAll('input[data-i]:checked')).map(function(c){return +c.dataset.i});if(!sel.length){toast('Marque ao menos um item');return}cb(sel)}}
+function txt(el){if(!el)return '';var c=el.cloneNode(true);c.querySelectorAll('select').forEach(function(x){var src=null;x.replaceWith(document.createTextNode(''))});return (c.textContent||'').replace(/\s+/g,' ').trim()}
+function celTxt(td){var sel=td.querySelector('select');if(sel){var o=sel.options[sel.selectedIndex];return o?o.text:''}return (td.textContent||'').replace(/\s+/g,' ').trim()}
+function antes(el,stop){var e=el;while(e&&e!==stop){var p=e.previousElementSibling;while(p){if(/^H[1-6]$/.test(p.tagName)||p.classList.contains('lbgh'))return txt(p);var h=p.querySelector&&p.querySelector('h3,h4,h5');if(h&&p.tagName!=='TABLE')return txt(h);p=p.previousElementSibling}e=e.parentElement;if(e&&e.tagName==='DETAILS'){var sm=e.querySelector('summary');if(sm)return txt(sm)}}return ''}
+function domSecs(el){var out=[];
+ var subs=el.querySelectorAll('.avsub');
+ if(subs.length){subs.forEach(function(sb){var av=sb.closest('.av'),sy=av?txt(av.querySelector('.ptitle')).replace('Avanço da montagem · ',''):'';
+   var body=[];sb.querySelectorAll('.avit').forEach(function(it){var d=it.closest('details');var sel=it.querySelector('select'),op=sel&&sel.options[sel.selectedIndex];
+    body.push([d?txt(d.querySelector('summary b')):'',txt(it.querySelector('.avtag b')),txt(it.querySelector('.avtag small')),op?op.text:'',txt(it.querySelector('.avip'))])});
+   var ob=sb.querySelector('textarea.avobs');
+   out.push({t:(sy?sy+' · ':'')+txt(sb.querySelector('.avh b'))+' · '+txt(sb.querySelector('.avh .avpct')),head:['Tipo','TAG','Descrição','Etapa','%'],body:body,obs:ob&&ob.value?ob.value:''})});return out}
+ el.querySelectorAll('table').forEach(function(tb){if(tb.closest('[hidden]'))return;
+  var head=[].slice.call(tb.querySelectorAll('thead th')).map(function(th){return txt(th)});
+  var rows=[].slice.call(tb.querySelectorAll('tbody tr')),t=antes(tb,el)||'';
+  if(head[0]==='Sistema'&&tb.querySelectorAll('tbody tr').length>0){var G={},ord=[];rows.forEach(function(r){var k=celTxt(r.cells[0]);if(!G[k]){G[k]=[];ord.push(k)}G[k].push([].slice.call(r.cells).map(celTxt))});
+   ord.forEach(function(k){out.push({t:(t?t+' · ':'Sistema ')+k,head:head,body:G[k]})});return}
+  var cur=null;rows.forEach(function(r){if(r.cells.length===1||r.classList.contains('lbgr')){cur={t:(t?t+' · ':'')+celTxt(r.cells[0]),head:head,body:[]};out.push(cur);return}
+   if(!cur){cur={t:t||'Itens',head:head,body:[]};out.push(cur)}cur.body.push([].slice.call(r.cells).map(celTxt))})});
+ return out}
+async function pdfSecs(titulo,sub,secs,nomeArq){
+ var o=caixa('<div class="exbox"><div class="exhd"><b>Gerando o PDF...</b><button type="button" class="avbtn" data-x="fechar">Fechar</button></div><div class="exwait">Montando o relatório, aguarde.</div></div>');
+ try{await carrega(L_JSPDF);await carrega(L_AUTOT);
+ var doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+ var cz=function(x){return String(x==null?'':x).replace(/→/g,'->').replace(/←/g,'<-').replace(/↔/g,'<->').replace(/[^\x00-\xff–—·]/g,'')};
+ var mse=await imgData('marcas/MSE.png'),coc=await imgData('marcas/Cocamar.png');
+ var feitas={};function topo(){var pg=doc.internal.getNumberOfPages();if(feitas[pg])return;feitas[pg]=1;if(mse)doc.addImage(mse.d,'PNG',12,7,10*mse.w/mse.h,10);if(coc)doc.addImage(coc.d,'PNG',W-12-9*coc.w/coc.h,7.5,9*coc.w/coc.h,9);
+  doc.setDrawColor(226,35,42);doc.setLineWidth(.8);doc.line(12,19.5,W-12,19.5);
+  doc.setFontSize(8);doc.setTextColor(120);doc.text('Emitido em '+new Date().toLocaleString('pt-BR'),12,H-6);doc.text('Página '+doc.internal.getNumberOfPages(),W-12,H-6,{align:'right'})}
+ topo();doc.setTextColor(19,38,59);doc.setFontSize(17);doc.setFont('helvetica','bold');doc.text(cz(titulo),12,29);
+ doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(doc.splitTextToSize(cz(sub),W-24),12,35);var y=42;
+ secs.forEach(function(sc){if(y>H-30){doc.addPage();topo();y=28}
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(226,35,42);doc.text(doc.splitTextToSize(cz(sc.t),W-24),12,y);doc.setTextColor(19,38,59);doc.setFont('helvetica','normal');
+  doc.autoTable({startY:y+2,margin:{left:12,right:12,top:24,bottom:12},head:[sc.head.map(cz)],body:(sc.body.length?sc.body:[['(sem itens)']]).map(function(r){return r.map(cz)}),
+   styles:{fontSize:7.5,cellPadding:1.2,overflow:'linebreak'},headStyles:{fillColor:[19,38,59]},alternateRowStyles:{fillColor:[243,246,249]},didDrawPage:function(){topo()}});
+  y=doc.lastAutoTable.finalY+(sc.obs?4:8);
+  if(sc.obs){doc.setFontSize(8.5);var ls=doc.splitTextToSize('Observações: '+cz(sc.obs),W-24);if(y+ls.length*4>H-14){doc.addPage();topo();y=28}doc.text(ls,12,y);y+=ls.length*4+6}});
+ var b=doc.output('blob'),u=URL.createObjectURL(b);
+ o.innerHTML='<div class="exbox"><div class="exhd"><b>'+esc(titulo)+'</b><button type="button" class="avbtn pri" data-x="salvar">Salvar na pasta</button><a class="avbtn" href="'+u+'" target="_blank" rel="noopener">Abrir em outra aba / imprimir</a><button type="button" class="avbtn" data-x="fechar">Fechar</button></div>'+
+  '<iframe class="expdf" title="PDF" data-u="'+u+'" src="'+u+'"></iframe></div>';
+ o.querySelector('[data-x="salvar"]').onclick=function(){guardar(b,String(nomeArq).normalize('NFD').replace(/[^\w]+/g,'_').replace(/_+$/,'')+'_'+stamp()+'.pdf','Documento PDF','application/pdf','.pdf')}}
+ catch(e){var w=o.querySelector('.exwait');if(w)w.textContent='Não foi possível gerar o PDF ('+e.message+'). Verifique a internet e tente de novo.'}}
+function imprimirEl(titulo,sub,el,nomeArq){var secs=domSecs(el);if(!secs.length){toast('Nada para imprimir nesta aba');return}
+ escolhe(titulo,secs.map(function(s){return s.t+' ('+s.body.length+' itens)'}),function(sel){pdfSecs(titulo,sub,sel.map(function(i){return secs[i]}),nomeArq)})}
 async function lbPDF(R){
  var cz=function(x){return String(x==null?'':x).replace(/→/g,'->').replace(/↔/g,'<->').replace(/[^\x00-\xff–—·]/g,'')};R=JSON.parse(JSON.stringify(R),function(k,v){return typeof v==='string'?cz(v):v});
  var o=caixa('<div class="exbox"><div class="exhd"><b>Gerando o PDF...</b><button type="button" class="avbtn" data-x="fechar">Fechar</button></div><div class="exwait">Montando o relatório da área, aguarde.</div></div>');
@@ -872,7 +942,7 @@ async function lbPDF(R){
   '<iframe class="expdf" title="PDF do limite de bateria" data-u="'+u+'" src="'+u+'"></iframe></div>';
  o.querySelector('[data-x="salvar"]').onclick=function(){guardar(b,R.nomeArq+'.pdf','Documento PDF','application/pdf','.pdf')}}
  catch(e){var w=o.querySelector('.exwait');if(w)w.textContent='Não foi possível gerar o PDF ('+e.message+'). Verifique a internet e tente de novo.'}}
-window.AV={lbPDF:lbPDF,sync:function(){try{enviar(true)}catch(e){}},stamp:function(){return stamp()},lbGet:function(sb,k){return raw('LB',sb,k)||0},lbSet:function(sb,k,v){setRaw('LB',sb,k,v)},panel:panel,board:openBoard,overall:overall,pctTags:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){m[it.tag]=pctItem(sy,it)})})});return m},estado:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){var p=pctItem(sy,it);m[it.tag]=p>=100?'ok':(p>0?'andamento':'nao')})})});return m}};
+window.AV={lbPDF:lbPDF,escolhe:escolhe,pdfSecs:pdfSecs,imprimirEl:imprimirEl,sync:function(){try{enviar(true)}catch(e){}},stamp:function(){return stamp()},lbGet:function(sb,k){return raw('LB',sb,k)||0},lbSet:function(sb,k,v){setRaw('LB',sb,k,v)},panel:panel,board:openBoard,overall:overall,pctTags:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){m[it.tag]=pctItem(sy,it)})})});return m},estado:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){var p=pctItem(sy,it);m[it.tag]=p>=100?'ok':(p>0?'andamento':'nao')})})});return m}};
 window.addEventListener('load',sum);setTimeout(sum,300);setTimeout(sum,1500);
 })();
 </script>
