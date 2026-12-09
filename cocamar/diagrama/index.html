@@ -303,10 +303,10 @@ fetch('diag.json').then(r => r.json()).then(d => { DATA = d; if (embed) { $('#le
    o.querySelector('.dgbox').innerHTML='<div class="dghd"><b>Diagrama · PDF pronto</b><a class="pri" href="'+u+'" download="'+nome+'">Salvar PDF</a><a href="'+u+'" target="_blank" rel="noopener">Abrir em outra aba / imprimir</a><button data-x="fechar">Fechar</button></div><iframe title="PDF do diagrama" src="'+u+'"></iframe>'}
   catch(e){Object.assign(st,guarda);tudo();const w=document.getElementById('dgw');if(w)w.textContent='Não foi possível gerar o PDF ('+e.message+').'}}
  window.DIAGPRINT=function(){if(!DATA)return;const L=opcoes();
-  const o=ov('<div class="dghd"><b>Imprimir / salvar diagrama · escolha o que sai</b><button data-x="fechar">Fechar</button></div><div class="dgl"><div style="display:flex;gap:8px;margin-bottom:8px"><button data-y="1">Marcar todos</button><button data-y="0">Desmarcar todos</button></div>'+
-   L.map((x,i)=>'<label><input type="checkbox" data-i="'+i+'"'+(i===0?' checked':'')+'> '+x.t.replace(/[&<>]/g,'')+'</label>').join('')+'</div><div class="dgft"><button class="pri" data-x="ok">Gerar PDF</button></div>');
+  const o=ov('<div class="dghd"><b>Imprimir / salvar diagrama · marque só o que quer imprimir</b><button data-x="fechar">Fechar</button></div><div class="dgl"><div style="display:flex;gap:8px;margin-bottom:8px"><button data-y="1">Marcar todos</button><button data-y="0">Desmarcar todos</button></div>'+
+   L.map((x,i)=>'<label><input type="checkbox" data-i="'+i+'"'+(i===0&&(st.sy||st.area)?' checked':'')+'> '+x.t.replace(/[&<>]/g,'')+'</label>').join('')+'</div><div class="dgft"><button class="pri" data-x="ok">Gerar PDF</button></div>');
   o.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>o.querySelectorAll('input[data-i]').forEach(c=>c.checked=b.dataset.y==='1'));
-  o.querySelector('[data-x="ok"]').onclick=()=>{const sel=[...o.querySelectorAll('input[data-i]:checked')].map(c=>L[+c.dataset.i]);if(sel.length)gera(sel)}};
+  o.querySelector('[data-x="ok"]').onclick=()=>{const sel=[...o.querySelectorAll('input[data-i]:checked')].map(c=>L[+c.dataset.i]);if(sel.length)gera(sel);else alert('Marque pelo menos um item da lista.')}};
  document.getElementById('dgprint').onclick=()=>window.DIAGPRINT();
  const fb=document.createElement('button');fb.id='dgfab';fb.type='button';fb.textContent='Imprimir / salvar PDF';fb.onclick=()=>window.DIAGPRINT();document.body.appendChild(fb);
 })();
