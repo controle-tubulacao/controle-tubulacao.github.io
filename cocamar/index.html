@@ -187,7 +187,7 @@ dd{margin:0;font:700 21px var(--hd);font-variant-numeric:tabular-nums}
 @media(max-width:520px){.avit{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 38px}}
 
 /* barra fixa: avanco, salvar e PDF ao alcance em qualquer ponto da pagina */
-#expov{position:fixed;inset:0;background:rgba(6,12,20,.86);z-index:1300;display:flex;align-items:center;justify-content:center;padding:12px}#expov[hidden]{display:none}
+#expov{position:fixed;inset:0;background:rgba(6,12,20,.86);z-index:3000;display:flex;align-items:center;justify-content:center;padding:12px}#expov[hidden]{display:none}
 .exbox{background:var(--surface,#fff);color:var(--fg,#13263b);width:min(1100px,100%);height:min(92vh,100%);display:flex;flex-direction:column;border-top:4px solid #e2232a}
 .exbox.exsm{height:auto;width:min(520px,100%);padding-bottom:14px}
 .exhd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--rule,#d5dce3)}.exhd b{flex:1;font:700 20px var(--hd,"Bahnschrift",sans-serif);min-width:160px}
@@ -359,6 +359,15 @@ window.LBX=(function(){
     +'</tbody></table>'+(p.lado_desmet?'<p class="sub" style="margin:6px 0 0"><b>Lado DESMET:</b> '+esc(p.lado_desmet)+'</p>':'')+'</details>'}
   return h}
  document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.lbk!=null&&window.AV&&window.AV.lbSet){window.AV.lbSet(t.dataset.lbk,t.dataset.lbp,+t.value);const td=t.closest('tr').querySelector('.pp b');if(td)td.textContent=ET[+t.value][1]+'%';const tb=t.closest('table'),tp=tb&&tb.previousElementSibling&&tb.previousElementSibling.previousElementSibling;if(tb&&tp){const v=[...tb.querySelectorAll('select[data-lbk]')].map(x=>ET[+x.value][1]);const m=Math.round(v.reduce((a,b)=>a+b,0)/v.length);const bb=tp.querySelector('b');if(bb)bb.textContent=m+'%';const bar=tb.previousElementSibling.querySelector('i');if(bar)bar.style.width=m+'%'}document.dispatchEvent(new Event('lbmudou'))}});
+ async function imprimir(){const L=document.getElementById('lbmodal')._lb;if(!L||!window.AV||!window.AV.lbPDF)return;const C=await comp();
+  const pts=L.P.map(p=>{const v=Math.min(get(L.sb,p),4);return{pos:p.pos,linha:p.nossa||p.linha||'—',com:L.lin(p),limite:p.limite||p.flux||p.tipo||'—',etapa:ET[v][0],pct:ET[v][1],status:p.status||'',obs:p.obs||''}});
+  const cps=L.P.map(p=>{const ln=p.nossa||p.linha||'';const c=C[ch(ln)]||C[ch((p.flux||'').split(' ')[0])];let rows=[];
+   if(c){rows.push(['Linha',c.tag,(c.desc||'')+(c.serv?' · '+c.serv:'')+' · '+(c.de||'—')+' → '+(c.para||'—')+' · folha '+(c.folha||''),c.dn||'','']);c.v.forEach(v=>rows.push(['Válvula',v[0]||'s/ TAG',v[1],v[2],v[3]]));c.i.forEach(v=>rows.push(['Instrumento',v[0]||'s/ TAG',v[1],'',v[2]]))}
+   return{pos:p.pos,linha:ln||'sem linha nossa',rows}});
+  const tit='Limite de bateria · '+L.nome;
+  window.AV.lbPDF({titulo:tit,sub:'Comissionamento das utilidades Cocamar · avanço da área '+pct(L.sb,L.P)+'% em '+L.P.length+' pontos · '+L.doc,pts,comp:cps,
+   nomeArq:'LimiteBateria_'+String(L.nome).normalize('NFD').replace(/[^\w]+/g,'_').replace(/_+$/,'')+'_'+(window.AV.stamp?window.AV.stamp():'')})}
+ document.addEventListener('click',e=>{if(e.target.closest('#lbpdf'))imprimir();else if(e.target.closest('#lbsav')&&window.AV&&window.AV.sync)window.AV.sync()});
  return {av,cp,pct};
 })();
 </script>
@@ -380,7 +389,7 @@ window.LBX=(function(){
  async function mostra(){const d=await dados();const M=d.meta[cur];$('#lbtit').textContent='Limite de bateria · '+M.nome;
   document.querySelectorAll('#lbtabs [data-lt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.lt===tab));
   const B=$('#lbbody');
-  const P=d.pontos.filter(p=>p.area===cur),lin=p=>p.outra+(p.vizinha?' · '+p.vizinha:'');
+  const P=d.pontos.filter(p=>p.area===cur),lin=p=>p.outra+(p.vizinha?' · '+p.vizinha:'');$('#lbmodal')._lb={nome:M.nome,id:cur,sb:'A:'+cur,P,lin,doc:M.doc};
   if(tab==='tab')B.innerHTML=tabela(d);
   else if(tab==='av')B.innerHTML=window.LBX.av('A:'+cur,P,lin);
   else if(tab==='comp'){B.innerHTML='<p class="sub">carregando…</p>';B.innerHTML=await window.LBX.cp(P,lin)}
@@ -392,12 +401,12 @@ window.LBX=(function(){
 <section class="blk" id="limites"><div class="wrap"><h2>Limite de bateria com a DESMET</h2><p class="sub">Onde termina o nosso escopo e começa o da DESMET (Fábrica 5). Cada ponto foi tirado do documento de limite de bateria da DESMET e conferido com o nosso fluxograma e com a maquete 3D, no ponto exato onde a nossa linha termina.</p>
 <div class="avsec"><button type="button" class="avbtn pri" data-lb="EXTR">Limite de bateria · Extração</button><button type="button" class="avbtn pri" data-lb="PREP">Limite de bateria · Preparação</button></div>
 <p class="sub" id="lbres" style="margin-top:10px"></p></div></section>
-<div id="lbmodal" hidden><div class="abox" role="dialog" aria-modal="true"><div class="ahead"><span class="code">LB</span><b id="lbtit"></b><button id="lbclose">Fechar</button></div>
+<div id="lbmodal" hidden><div class="abox" role="dialog" aria-modal="true"><div class="ahead"><span class="code">LB</span><b id="lbtit"></b><span style="margin-left:auto;display:flex;gap:6px"><button type="button" id="lbsav" class="avbtn">Salvar avanço</button><button type="button" id="lbpdf" class="avbtn pri">Imprimir PDF desta área</button><button id="lbclose" class="avbtn">Fechar</button></span></div>
 <div class="atabs" id="lbtabs"><button data-lt="tab" aria-selected="true">Pontos de interligação</button><button data-lt="av" aria-selected="false">Avanço</button><button data-lt="comp" aria-selected="false">Componentes</button><button data-lt="m3d" aria-selected="false">Ver no 3D</button></div>
 <div id="lbbody" style="padding:14px 16px;overflow:auto;max-height:calc(100vh - 190px)"></div></div></div>
 <style>#lbmodal{position:fixed;inset:0;z-index:2500;background:rgba(10,20,32,.6);display:flex;align-items:center;justify-content:center;padding:12px}
 #lbmodal[hidden]{display:none}#lbmodal .abox{background:#fff;width:100%;max-width:1700px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
-#lbmodal .ahead{display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid #dde3ea}#lbmodal .ahead button{margin-left:auto}
+#lbmodal .ahead{display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid #dde3ea}
 #lbmodal .atabs{display:flex;gap:6px;padding:8px 16px;border-bottom:1px solid #dde3ea}#lbmodal .atabs button{padding:7px 12px;border:1px solid #cdd8e3;background:#fff;cursor:pointer}
 #lbmodal .atabs button[aria-selected=true]{background:#10263f;color:#fff}
 .lbt{width:100%;border-collapse:collapse;font-size:13px}.lbt th,.lbt td{border-bottom:1px solid #e3e8ee;padding:6px 8px;text-align:left;vertical-align:top}
@@ -423,7 +432,7 @@ window.LBX=(function(){
  async function mostra(){const d=await dados();$('#lbtit').textContent='Limite de bateria · '+d.meta[cur].nome;
   document.querySelectorAll('#lbtabs [data-lt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.lt===tab));
   const B=$('#lbbody');
-  const P=d.pontos.filter(p=>p.area===cur),lin=p=>'DESMET '+(p.tie||'')+' · '+(p.desc||'');
+  const P=d.pontos.filter(p=>p.area===cur),lin=p=>'DESMET '+(p.tie||'')+' · '+(p.desc||'');$('#lbmodal')._lb={nome:d.meta[cur].nome,id:cur,sb:'D:'+cur,P,lin,doc:'Documento DESMET: '+d.meta[cur].doc,desmet:1};
   if(tab==='tab')B.innerHTML=tabela(d);
   else if(tab==='av')B.innerHTML=window.LBX.av('D:'+cur,P,lin);
   else if(tab==='comp'){B.innerHTML='<p class="sub">carregando…</p>';B.innerHTML=await window.LBX.cp(P,lin)}
@@ -784,7 +793,35 @@ setInterval(function(){if(filaLer().length)enviar(false)},60000);
 window.addEventListener('load',function(){puxar();pend()});
 window.addEventListener('beforeunload',function(e){if(urlSync()&&filaLer().length){e.preventDefault();e.returnValue=''}});
 
-window.AV={lbGet:function(sb,k){return raw('LB',sb,k)||0},lbSet:function(sb,k,v){setRaw('LB',sb,k,v)},panel:panel,board:openBoard,overall:overall,pctTags:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){m[it.tag]=pctItem(sy,it)})})});return m},estado:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){var p=pctItem(sy,it);m[it.tag]=p>=100?'ok':(p>0?'andamento':'nao')})})});return m}};
+async function lbPDF(R){
+ var cz=function(x){return String(x==null?'':x).replace(/→/g,'->').replace(/↔/g,'<->').replace(/[^\x00-\xff–—·]/g,'')};R=JSON.parse(JSON.stringify(R),function(k,v){return typeof v==='string'?cz(v):v});
+ var o=caixa('<div class="exbox"><div class="exhd"><b>Gerando o PDF...</b><button type="button" class="avbtn" data-x="fechar">Fechar</button></div><div class="exwait">Montando o relatório da área, aguarde.</div></div>');
+ try{await carrega(L_JSPDF);await carrega(L_AUTOT);
+ var doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+ var mse=await imgData('marcas/MSE.png'),coc=await imgData('marcas/Cocamar.png');
+ var feitas={};function topo(){var pg=doc.internal.getNumberOfPages();if(feitas[pg])return;feitas[pg]=1;if(mse)doc.addImage(mse.d,'PNG',12,7,10*mse.w/mse.h,10);if(coc)doc.addImage(coc.d,'PNG',W-12-9*coc.w/coc.h,7.5,9*coc.w/coc.h,9);
+  doc.setDrawColor(226,35,42);doc.setLineWidth(.8);doc.line(12,19.5,W-12,19.5);
+  doc.setFontSize(8);doc.setTextColor(120);doc.text('Emitido em '+new Date().toLocaleString('pt-BR'),12,H-6);doc.text('Página '+doc.internal.getNumberOfPages(),W-12,H-6,{align:'right'})}
+ topo();doc.setTextColor(19,38,59);doc.setFontSize(17);doc.setFont('helvetica','bold');doc.text(R.titulo,12,29);
+ doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(R.sub,12,35);
+ doc.autoTable({startY:40,margin:{left:12,right:12,top:24,bottom:12},head:[['Nº','Linha','Limite com','Limite (fluxograma)','Etapa atual','%','Situação','Observação']],
+  body:R.pts.map(function(p){return[p.pos,p.linha,p.com,p.limite,p.etapa,p.pct+'%',p.status,p.obs]}),
+  styles:{fontSize:8,cellPadding:1.4,overflow:'linebreak'},headStyles:{fillColor:[19,38,59]},alternateRowStyles:{fillColor:[243,246,249]},
+  columnStyles:{0:{cellWidth:9},1:{cellWidth:34},2:{cellWidth:38},3:{cellWidth:44},4:{cellWidth:38},5:{cellWidth:11},6:{cellWidth:18}},didDrawPage:function(){topo()}});
+ var y=doc.lastAutoTable.finalY+8;
+ R.comp.forEach(function(c){if(y>H-30){doc.addPage();topo();y=28}
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(226,35,42);doc.text('Componentes · '+c.pos+' · '+c.linha,12,y);doc.setTextColor(19,38,59);doc.setFont('helvetica','normal');
+  doc.autoTable({startY:y+2,margin:{left:12,right:12,top:24,bottom:12},head:[['Tipo','TAG','Descrição','DN','Posição no fluxograma']],
+   body:c.rows.length?c.rows:[['–','–','Linha sem registro no plano/fluxograma','','']],
+   styles:{fontSize:7.5,cellPadding:1.2,overflow:'linebreak'},headStyles:{fillColor:[86,104,122]},alternateRowStyles:{fillColor:[246,248,250]},
+   columnStyles:{0:{cellWidth:24},1:{cellWidth:40},3:{cellWidth:16},4:{cellWidth:60}},didDrawPage:function(){topo()}});
+  y=doc.lastAutoTable.finalY+8});
+ var b=doc.output('blob'),u=URL.createObjectURL(b);
+ o.innerHTML='<div class="exbox"><div class="exhd"><b>'+esc(R.titulo)+'</b><button type="button" class="avbtn pri" data-x="salvar">Salvar na pasta</button><a class="avbtn" href="'+u+'" target="_blank" rel="noopener">Abrir em outra aba / imprimir</a><button type="button" class="avbtn" data-x="fechar">Fechar</button></div>'+
+  '<iframe class="expdf" title="PDF do limite de bateria" data-u="'+u+'" src="'+u+'"></iframe></div>';
+ o.querySelector('[data-x="salvar"]').onclick=function(){guardar(b,R.nomeArq+'.pdf','Documento PDF','application/pdf','.pdf')}}
+ catch(e){var w=o.querySelector('.exwait');if(w)w.textContent='Não foi possível gerar o PDF ('+e.message+'). Verifique a internet e tente de novo.'}}
+window.AV={lbPDF:lbPDF,sync:function(){try{enviar(true)}catch(e){}},stamp:function(){return stamp()},lbGet:function(sb,k){return raw('LB',sb,k)||0},lbSet:function(sb,k,v){setRaw('LB',sb,k,v)},panel:panel,board:openBoard,overall:overall,pctTags:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){m[it.tag]=pctItem(sy,it)})})});return m},estado:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){var p=pctItem(sy,it);m[it.tag]=p>=100?'ok':(p>0?'andamento':'nao')})})});return m}};
 window.addEventListener('load',sum);setTimeout(sum,300);setTimeout(sum,1500);
 })();
 </script>
