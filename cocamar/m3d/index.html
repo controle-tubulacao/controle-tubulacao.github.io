@@ -715,7 +715,7 @@ function montaArea(chave, linhas, areas){
 
 // ---------------------------------------------------------------- limite de bateria
 async function mostraLimites(k){
-  const L = await (await fetch('limites.json', {cache:'no-store'})).json(), M = L.meta[k]; if (!M) return;
+  const L = await (await fetch(new URLSearchParams(location.search).get('lbf') === 'areas' ? 'limites_areas.json' : 'limites.json', {cache:'no-store'})).json(), M = L.meta[k]; if (!M) return;
   document.getElementById('rots').innerHTML = ''; ROT.length = 0;
   document.body.classList.add('lb');
   const P = L.pontos.filter(p => p.area === k);
