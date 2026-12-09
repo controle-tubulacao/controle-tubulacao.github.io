@@ -58,10 +58,10 @@
    "desmet": "WDS-1 1/2\"-C2AAEWN-L70958-C00",
    "desc": "Água de alimentação de caldeira",
    "pid": "100409181",
-   "nossa": "3\"-AA-028-ET.10",
-   "flux": "AA-028-ET.04 · UT.00.411",
-   "status": "verificar",
-   "obs": "Diâmetro diferente (nosso 3\" × DESMET 1 1/2\") e ET diferente (maquete ET.10 × fluxograma ET.04)",
+   "nossa": "3\"-AA-028-ET.04",
+   "flux": "3\" AA-047-ET.10 (BOM-5412 → FÁBRICA 5) · UT.00.704; no rack segue AA-029 → AA-026 → AA-027 → AA-079 → AA-028",
+   "status": "confere",
+   "obs": "Resolvido. A AA-028 é o ramal da 3\"-AA-079-ET.04 (tê em x -413,5 / y 189,3) e continua a 3\" AA-047-ET.10 do fluxograma UT.00.704 (BOM-5412 → FÁBRICA 5). ET correta = ET.04: o plano traz AA-028-ET.04 (aço carbono A-106), as conexões dessa linha na maquete são de aço carbono A-234 e ela nasce na AA-079-ET.04. O \"ET.10\" no número da linha da maquete (arquivo AA_PREP) não bate com o material (ET.10 é inox 304). Diâmetro: nosso 3\" × tie-in T707 da DESMET 1 1/2\" — levar à DESMET.",
    "ponto": [
     -450.74,
     191.91,
@@ -198,17 +198,18 @@
    "desmet": "CBN-1\"-C2AANCX-L50762-C00",
    "desc": "Soda cáustica para 534NA",
    "pid": "100408963",
-   "nossa": "1 1/2\"-SD-004-ET.17",
-   "flux": "SD-004-ET.05 (→ 534-NA) · UT.06.701/411",
-   "status": "verificar",
-   "obs": "Destino bate (534NA); diâmetro nosso 1 1/2\" × DESMET 1\"",
+   "nossa": "1\" SD-004-ET.05",
+   "flux": "1\" SD-004-ET.05 (derivação da 1.1/2\" SD-004 → 534-NA) · UT.06.701",
+   "status": "confere",
+   "obs": "Resolvido pelo fluxograma UT.06.701: a 1\" SD-004-ET.05 vai para 534-NA (mesmo texto da DESMET) e o limite é a válvula esfera 1\" sem TAG antes do TIE-IN EXTRAÇÃO. Diâmetro do fluxograma 1\" = DESMET 1\". A maquete leva até o tie-in 1 1/2\"-SD-004-ET.17 (diâmetro e ET diferentes do fluxograma; vale o fluxograma).",
    "ponto": [
     -423.2,
     109.81,
     -9.72
    ],
    "tipo": "ponta de tubo (sem flange)",
-   "lado_desmet": "Sem válvula na linha; PSV-P534NA1/NA2 nas bombas do 534NA"
+   "lado_desmet": "Sem válvula na linha; PSV-P534NA1/NA2 nas bombas do 534NA",
+   "limite": "Válvula esfera 1\" sem TAG antes do TIE-IN EXTRAÇÃO (UT.06.701)"
   },
   {
    "area": "EXTR",
@@ -217,13 +218,18 @@
    "desmet": "CAC-1\"-S1AANCX-L50851-C00",
    "desc": "Ácido cítrico para 534AC",
    "pid": "100408963",
-   "nossa": "",
-   "flux": "—",
-   "status": "sem linha nossa",
-   "obs": "Não há linha nossa neste ponto",
-   "ponto": null,
-   "tipo": "",
-   "lado_desmet": "Sem válvula na linha; PSV-P534AC na bomba do 534AC"
+   "nossa": "1 1/2\"-ACI-004-ET.16",
+   "flux": "1.1/2\" ACC-004-ET.17 (BOM-0604 → 534-AC) · UT.06.701",
+   "status": "confere",
+   "obs": "Resolvido. Esta linha estava ligada por engano à posição 8 (ar). No fluxograma UT.06.701 a 1.1/2\" ACC-004-ET.17 (ácido cítrico, BOM-0604) vai para 534-AC, o mesmo destino do tie-in T510 da DESMET. Na maquete o ácido cítrico tem a sigla ACI (1 1/2\"-ACI-004-ET.16). No limite o fluxograma mostra redução concêntrica (DN de saída não indicado) e NÃO tem válvula de bloqueio antes do limite: limite na flange. DESMET 1\".",
+   "ponto": [
+    -422.88,
+    109.86,
+    -9.72
+   ],
+   "tipo": "ponta de tubo (sem flange)",
+   "lado_desmet": "Sem válvula na linha; PSV-P534AC na bomba do 534AC",
+   "limite": "Sem válvula de bloqueio antes do limite (UT.06.701): limite na flange, depois da redução concêntrica"
   },
   {
    "area": "EXTR",
@@ -232,17 +238,18 @@
    "desmet": "CBN-1/2\"-C2AANCX-L50854-C00",
    "desc": "Soda cáustica para 578X-V",
    "pid": "100408965",
-   "nossa": "1\"-SD-005-ET.05",
-   "flux": "SD-005-ET.05 · UT.06.701",
-   "status": "verificar",
-   "obs": "Diâmetro nosso 1\" × DESMET 1/2\"",
+   "nossa": "1.1/2\" SD-005-ET.05",
+   "flux": "1.1/2\" SD-005-ET.05 (derivação da 1.1/2\" SD-004 → 578X-V) · UT.06.701",
+   "status": "confere",
+   "obs": "Resolvido pelo fluxograma UT.06.701: a 1.1/2\" SD-005-ET.05 vai para 578X-V (mesmo texto da DESMET) e o limite é a válvula esfera 1.1/2\" sem TAG antes do TIE-IN EXTRAÇÃO. Diâmetro: fluxograma 1.1/2\", maquete 1\", DESMET 1/2\" — diferença a levar à DESMET.",
    "ponto": [
     -423.06,
     110.1,
     -9.74
    ],
    "tipo": "ponta de tubo (sem flange)",
-   "lado_desmet": "Esfera 1/2\" R50913"
+   "lado_desmet": "Esfera 1/2\" R50913",
+   "limite": "Válvula esfera 1.1/2\" sem TAG antes do TIE-IN EXTRAÇÃO (UT.06.701)"
   },
   {
    "area": "EXTR",
@@ -251,16 +258,16 @@
    "desmet": "ACI-1 1/2\"-S1AANGX-L50886-C00",
    "desc": "Ar comprimido 6 barg",
    "pid": "100408966",
-   "nossa": "1 1/2\"-ACI-004-ET.16",
-   "flux": "ACC-004-ET.16 · UT.06.701",
-   "status": "verificar",
-   "obs": "A 3\"-AC-032-ET.86 também termina neste rack com flange; a DESMET prevê só uma linha de ar",
+   "nossa": "3\"-AC-032-ET.86",
+   "flux": "AC-032-ET.05 (plano, folha UT.00.440 + UT.00.411)",
+   "status": "confere",
+   "obs": "Resolvido pela maquete: a 3\"-AC-032-ET.86 é a única linha de ar comprimido que chega neste rack e termina em flange (a outra ponta dela é o tie-in T705 da Preparação). O plano chama a linha de AC-032-ET.05. A folha UT.00.440 (fluxograma do ar) não está na nossa pasta, então a válvula de limite do nosso lado ainda não foi conferida. Diâmetro nosso 3\" × DESMET 1 1/2\".",
    "ponto": [
-    -422.88,
-    109.86,
+    -422.19,
+    109.96,
     -9.72
    ],
-   "tipo": "ponta de tubo (sem flange)",
+   "tipo": "flange",
    "lado_desmet": "Só manômetro (R51001). Sem retenção nem PSV"
   },
   {
@@ -271,9 +278,9 @@
    "desc": "Água de alimentação de caldeira",
    "pid": "100408956",
    "nossa": "3\"-AA-079-ET.04",
-   "flux": "—",
-   "status": "verificar",
-   "obs": "AA-079 não está no fluxograma; diâmetro nosso 3\" × DESMET 2\"",
+   "flux": "3\" AA-047-ET.10 (BOM-5412 → FÁBRICA 5) · UT.00.704; no rack segue AA-029 → AA-026 → AA-027 → AA-079",
+   "status": "confere",
+   "obs": "Resolvido. A AA-079 não tem número no fluxograma porque é a continuação, pelo rack, da 3\" AA-047-ET.10 do fluxograma UT.00.704 (BOM-5412 → FÁBRICA 5): AA-047 → AA-029 → AA-026 → AA-027 → AA-079, todas 3\" na maquete. Sem válvula de bloqueio no nosso lado junto ao tie-in: limite na flange. Diâmetro nosso 3\" × DESMET 2\". A posição 11 (T517, 2\") fica sem linha nossa: só uma AA chega no rack.",
    "ponto": [
     -422.6,
     110.29,
@@ -290,9 +297,9 @@
    "desc": "Água da rede para chuveiro de emergência",
    "pid": "100408966",
    "nossa": "1\"-AP-165-ET.10",
-   "flux": "—",
-   "status": "verificar",
-   "obs": "AP-165 não está no fluxograma; diâmetro nosso 1\" × DESMET 1/2\"",
+   "flux": "3\" AP-223-ET.10 (DISTRIBUIDOR → FÁBRICA 5) · UT.00.703; no rack segue AP-168 → AP-167 → AP-166 → AP-165-ET.02 → AP-165-ET.10",
+   "status": "confere",
+   "obs": "Resolvido. A AP-165 é a ponta, na Extração, da 3\" AP-223-ET.10 do fluxograma UT.00.703 (DISTRIBUIDOR → FÁBRICA 5): AP-223 → AP-168 → AP-167 → AP-166 → 3\"-AP-165-ET.02, que se divide em AP-169 (Preparação) e 1\"-AP-165-ET.10 (este tie-in). Sem válvula no nosso lado junto ao tie-in: limite na flange. Diâmetro nosso 1\" × DESMET 1/2\".",
    "ponto": [
     -422.79,
     110.48,
@@ -324,9 +331,9 @@
    "desc": "Água de processo para header",
    "pid": "100408966",
    "nossa": "3\"-AI-153-ET.05",
-   "flux": "AI-ET.05 (→ Fábrica 5) · UT.00.703",
-   "status": "verificar",
-   "obs": "Diâmetro nosso 3\" × DESMET 2\"",
+   "flux": "6\" AI-ET.05 (AB-067 → FÁBRICA 5) · UT.00.703; no rack segue AI-157 → AI-158 → AI-159 → AI-151 → AI-152 → AI-153",
+   "status": "confere",
+   "obs": "Resolvido. A AI-153 é a ponta, na Extração, da 6\" AI-ET.05 do fluxograma UT.00.703 (deriva da 10\" AB-067 → FÁBRICA 5, com borboleta 6\" e FIT-5009A no início): AI-157 → AI-158 → AI-159 → AI-151 → AI-152 → 3\"-AI-153. Sem válvula no nosso lado junto ao tie-in: limite na flange. Diâmetro nosso 3\" × DESMET 2\".",
    "ponto": [
     -421.99,
     110.55,
