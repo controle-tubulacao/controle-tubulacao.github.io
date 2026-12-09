@@ -787,8 +787,8 @@ function puxar(){
    if(window.__cur)refresh(window.__cur);
    var el=document.getElementById('avlay');if(el&&!el.hidden)openBoard();
    var q=filaLer().length;stat(q?q+' a enviar':'em dia com a planilha','ok');if(q)enviar(false)})
- .catch(function(){stat('sem conexão com o servidor','err')})}
-window.addEventListener('online',function(){enviar(false)});
+ .catch(function(){stat('sem conexão com o servidor · tentando de novo','err');clearTimeout(window.__rp);window.__rp=setTimeout(puxar,20000)})}
+window.addEventListener('online',function(){puxar();enviar(false)});
 setInterval(function(){if(filaLer().length)enviar(false)},60000);
 window.addEventListener('load',function(){puxar();pend()});
 window.addEventListener('beforeunload',function(e){if(urlSync()&&filaLer().length){e.preventDefault();e.returnValue=''}});
