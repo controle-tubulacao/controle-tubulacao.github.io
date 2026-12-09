@@ -714,6 +714,29 @@ function montaArea(chave, linhas, areas){
 }
 
 // ---------------------------------------------------------------- limite de bateria
+async function limitesSis(sy){
+  const sisDe = l => { const m = String(l || '').replace(/^[\d.\/ ]+"?\s*-?\s*/, '').match(/^([A-Z]+)-/); if (!m) return ''; return m[1] === 'ACI' ? 'ACC' : m[1]; };
+  const [A, B] = await Promise.all(['limites_areas.json', 'limites.json'].map(u => fetch(u, {cache:'no-store'}).then(r => r.json()).catch(() => ({pontos:[], meta:{}}))));
+  const P = [];
+  (A.pontos || []).forEach(p => { if ((p.sis || sisDe(p.linha)).replace('ACI', 'ACC') === sy) P.push({p, org:(p.area_nome || (A.meta[p.area] || {}).nome || p.area), lin:p.linha}); });
+  (B.pontos || []).forEach(p => { if (sisDe(p.nossa) === sy) P.push({p, org:'DESMET ' + (p.area === 'EXTR' ? 'Extração' : 'Preparação') + ' · ' + (p.tie || ''), lin:p.nossa}); });
+  if (!P.length) return;
+  const cor = {'confere':'#1d8a43','verificar':'#d98a00','sem linha nossa':'#7a8794'};
+  const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 64; const g = cv2.getContext('2d');
+  g.beginPath(); g.arc(32, 32, 26, 0, 7); g.fillStyle = '#e2232a'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#fff'; g.stroke();
+  const tex = new THREE.CanvasTexture(cv2);
+  P.forEach((x, i) => { x.n = String(i + 1).padStart(2, '0'); const p = x.p; if (!p.ponto) return;
+    const v = new THREE.Vector3(p.ponto[0], p.ponto[2], -p.ponto[1]);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest:false, sizeAttenuation:false}));
+    sp.scale.set(0.016, 0.016, 1); sp.position.copy(v); sp.renderOrder = 20; sc.add(sp);
+    const d = rotulo(x.n, v, 'num'); d.style.background = cor[p.status] || '#e2232a'; d.title = x.lin + ' · ' + p.status; });
+  const pn = document.createElement('div'); pn.id = 'lbpn';
+  pn.innerHTML = '<b>Limites de bateria · ' + sy + '</b><small>entre áreas e com a DESMET</small><ol>' + P.map(x =>
+    '<li><i style="background:' + (cor[x.p.status] || '#e2232a') + '">' + x.n + '</i><span><code>' + (x.lin || '—') + '</code>'
+    + (x.p.ponto ? '' : ' · sem ponto no 3D') + '<em>' + x.org + '</em></span></li>').join('') + '</ol>'
+    + '<div class="lg"><span><i style="background:#1d8a43"></i>confere</span><span><i style="background:#d98a00"></i>verificar</span></div>';
+  document.body.appendChild(pn); tamanho();
+}
 async function mostraLimites(k){
   const L = await (await fetch(new URLSearchParams(location.search).get('lbf') === 'areas' ? 'limites_areas.json' : 'limites.json', {cache:'no-store'})).json(), M = L.meta[k]; if (!M) return;
   document.getElementById('rots').innerHTML = ''; ROT.length = 0;
@@ -919,6 +942,7 @@ async function carregaArea(){
     enquadra(pecas.map(p => p.mesh));
     pinta();
     aviso.hidden = true;
+    if (q.get('lbs')) { try { await limitesSis(SIS); } catch (e) { console.error(e); } }
   } catch (e) {
     aviso.textContent = 'não foi possível carregar ' + SIS + '.wasm';
   }
