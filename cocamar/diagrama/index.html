@@ -281,7 +281,7 @@ fetch('diag.json').then(r => r.json()).then(d => { DATA = d; if (embed) { $('#le
   o.innerHTML='<div class="dgbox">'+html+'</div>';o.hidden=false;return o}
  function opcoes(){const o=[];
   if(st.sy&&DATA.sis[st.sy]){o.push({t:st.sy+' · sistema completo',s:{sy:st.sy,sb:'',area:''}});Object.keys(DATA.sis[st.sy].subs).forEach(k=>o.push({t:st.sy+' · subsistema '+k,s:{sy:st.sy,sb:k,area:''}}))}
-  else{o.push({t:'Diagrama geral · todas as áreas',s:{sy:'',sb:'',area:''}});DATA.areas.forEach(a=>o.push({t:'Área · '+a,s:{sy:'',sb:'',area:a}}))}
+  else{if(st.area)o.push({t:'Área · '+st.area,s:{sy:'',sb:'',area:st.area}});o.push({t:'Diagrama geral · todas as áreas',s:{sy:'',sb:'',area:''}});DATA.areas.forEach(a=>{if(a!==st.area)o.push({t:'Área · '+a,s:{sy:'',sb:'',area:a}})})}
   return o}
  async function gera(sel){const o=ov('<div class="dghd"><b>Gerando o PDF...</b><button data-x="fechar">Fechar</button></div><p class="dgw" id="dgw">Montando as páginas, aguarde.</p>');
   const guarda={sy:st.sy,sb:st.sb,area:st.area,fl:st.fl};
@@ -308,9 +308,11 @@ fetch('diag.json').then(r => r.json()).then(d => { DATA = d; if (embed) { $('#le
   o.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>o.querySelectorAll('input[data-i]').forEach(c=>c.checked=b.dataset.y==='1'));
   o.querySelector('[data-x="ok"]').onclick=()=>{const sel=[...o.querySelectorAll('input[data-i]:checked')].map(c=>L[+c.dataset.i]);if(sel.length)gera(sel)}};
  document.getElementById('dgprint').onclick=()=>window.DIAGPRINT();
+ const fb=document.createElement('button');fb.id='dgfab';fb.type='button';fb.textContent='Imprimir / salvar PDF';fb.onclick=()=>window.DIAGPRINT();document.body.appendChild(fb);
 })();
 </script>
 <style>#dgov{position:fixed;inset:0;z-index:5000;background:rgba(6,12,20,.8);display:flex;align-items:center;justify-content:center;padding:12px}#dgov[hidden]{display:none}
+#dgfab{position:fixed;right:14px;bottom:14px;z-index:4000;background:#e2232a;color:#fff;border:0;padding:10px 16px;font:700 14px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}@media print{#dgfab{display:none}}
 .dgbox{background:#fff;width:100%;max-width:1300px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
 .dghd{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #dde3ea}.dghd b{margin-right:auto}
 .dghd a,.dghd button,.dgl button,.dgft button{border:1px solid #cdd8e3;background:#fff;color:#10263f;padding:7px 12px;font:600 13px system-ui;cursor:pointer;text-decoration:none}
