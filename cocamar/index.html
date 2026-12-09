@@ -733,7 +733,10 @@ var SYNC_URL='https://cocamar-avanco.controle-de-tubulacao.workers.dev';   /* en
 var KNOME='cocamar.nome',KSEN='cocamar.senha',KFILA='cocamar.fila',KURL='cocamar.sync';
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);return v}catch(e){return null}}
 function urlSync(){try{var q=new URLSearchParams(location.search).get('sync');if(q)ls(KURL,q)}catch(e){}
- return ls(KURL)||SYNC_URL}
+ if(window.__via)return window.__via;return ls(KURL)||SYNC_URL}
+/* ponte pelo Google (script.google.com) para redes que bloqueiam workers.dev */
+var RELAY_URL='';
+function trocaVia(){if(RELAY_URL&&window.__via!==RELAY_URL){window.__via=RELAY_URL;return true}return false}
 function filaLer(){try{return JSON.parse(ls(KFILA)||'[]')}catch(e){return[]}}
 function filaGrav(a){ls(KFILA,JSON.stringify(a.slice(-5000)))}
 function stat(t,c){var el=document.getElementById('sstat');if(el){el.textContent=t;el.className=c||''}}
@@ -765,7 +768,7 @@ function enviar(aviso){
    else if(j&&j.erro==='senha'){ls(KSEN,'');stat('senha incorreta','err');
     toast('Senha da obra incorreta. Toque em Salvar e informe de novo.')}
    else{stat(f.length+' a enviar','err');if(aviso)toast('A planilha não aceitou o envio agora. Nada se perdeu: vai de novo mais tarde.')}})
- .catch(function(){stat(filaLer().length+' a enviar · sem conexão','err');
+ .catch(function(){if(trocaVia()){enviar(aviso);return}stat(filaLer().length+' a enviar · sem conexão','err');
    if(aviso)toast('Sem conexão com a planilha. O avanço está guardado neste aparelho e sobe sozinho quando houver rede.')})}
 function puxar(){
  var u=urlSync();if(!u){stat('só neste aparelho','');return}
@@ -787,7 +790,7 @@ function puxar(){
    if(window.__cur)refresh(window.__cur);
    var el=document.getElementById('avlay');if(el&&!el.hidden)openBoard();
    var q=filaLer().length;stat(q?q+' a enviar':'em dia com a planilha','ok');if(q)enviar(false)})
- .catch(function(){stat('sem conexão com o servidor · tentando de novo','err');clearTimeout(window.__rp);window.__rp=setTimeout(puxar,20000)})}
+ .catch(function(){if(trocaVia()){puxar();return}stat('sem conexão com o servidor · tentando de novo','err');clearTimeout(window.__rp);window.__rp=setTimeout(puxar,20000)})}
 window.addEventListener('online',function(){puxar();enviar(false)});
 setInterval(function(){if(filaLer().length)enviar(false)},60000);
 window.addEventListener('load',function(){puxar();pend()});
