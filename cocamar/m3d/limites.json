@@ -29,6 +29,21 @@
     -9.7,
     -109.9
    ]
+  },
+  "TORRE": {
+   "nome": "Torre de resfriamento (DESMET)",
+   "doc": "UT.30.701 R00 — Fluxograma produtos químicos torre de resfriamento (contorno \"FORNECIMENTO DESMET\")",
+   "onde": "Contorno tracejado \"FORNECIMENTO DESMET\" em volta da torre (4 células), da bacia e das 6 bombas",
+   "alvo": [
+    -358.0,
+    -17.5,
+    -143.5
+   ],
+   "dir": [
+    -14,
+    9,
+    -14
+   ]
   }
  },
  "pontos": [
@@ -375,6 +390,111 @@
    "ponto": null,
    "tipo": "",
    "lado_desmet": "Sem válvula na linha"
+  },
+  {
+   "area": "TORRE",
+   "pos": "1",
+   "tie": "bacia da torre",
+   "desmet": "Bacia da torre (FORNECIMENTO DESMET)",
+   "desc": "água clorada — retorno à bacia da torre",
+   "pid": "UT.30.701",
+   "nossa": "1 1/2\" AI-304-ET.39",
+   "tipo": "cruzamento do contorno",
+   "flux": "1 1/2\" AI-304-ET.39 (1.1/2\" AI-303-ET.39 → Bacia da torre de resfriamento) · UT.30.701",
+   "lado_desmet": "Bacia da torre de resfriamento — entrada direta na bacia",
+   "limite": "Sem válvula de bloqueio no limite (UT.30.701): limite no cruzamento do contorno \"FORNECIMENTO DESMET\"",
+   "status": "confere",
+   "obs": "Limite definido no fluxograma UT.30.701: Linha cruza o contorno tracejado rotulado 'FORNECIMENTO DESMET' pelo lado esquerdo. O desenho NÃO mostra válvula de bloqueio no limite de escopo. Ponto no 3D ainda não localizado na maquete."
+  },
+  {
+   "area": "TORRE",
+   "pos": "2",
+   "tie": "bacia da torre",
+   "desmet": "Bacia da torre (FORNECIMENTO DESMET)",
+   "desc": "retorno da amostra da plataforma analítica para a bacia da torre",
+   "pid": "UT.30.701",
+   "nossa": "1/2\" AI-305-ET.39",
+   "tipo": "cruzamento do contorno",
+   "flux": "1/2\" AI-305-ET.39 (PLATAFORMA ANALÍTICA → Bacia da torre de resfriamento — descarga livre em funil aberto) · UT.30.701",
+   "lado_desmet": "Bacia da torre de resfriamento — descarga livre em funil aberto",
+   "limite": "Sem válvula de bloqueio no limite (UT.30.701): limite no cruzamento do contorno \"FORNECIMENTO DESMET\"",
+   "status": "confere",
+   "obs": "Limite definido no fluxograma UT.30.701: Linha cruza o contorno 'FORNECIMENTO DESMET' pelo lado esquerdo. O desenho NÃO mostra válvula de bloqueio no limite de escopo. Ponto no 3D ainda não localizado na maquete."
+  },
+  {
+   "area": "TORRE",
+   "pos": "3",
+   "tie": "bacia da torre",
+   "desmet": "Bacia da torre (FORNECIMENTO DESMET)",
+   "desc": "derivação da água de retorno para a bacia (by-pass medido)",
+   "pid": "UT.30.701",
+   "nossa": "3\" AI-306-ET.05",
+   "tipo": "cruzamento do contorno",
+   "flux": "3\" AI-306-ET.05 (AGUA RETORNO → Bacia da torre de resfriamento — descarga livre em funil aberto) · UT.30.701",
+   "lado_desmet": "Bacia da torre de resfriamento — descarga livre em funil aberto",
+   "limite": "Sem válvula de bloqueio no limite (UT.30.701): limite no cruzamento do contorno \"FORNECIMENTO DESMET\"; bloqueios a montante: borboleta 3\", XV-301",
+   "status": "confere",
+   "obs": "Limite definido no fluxograma UT.30.701: Linha cruza o contorno 'FORNECIMENTO DESMET' pelo lado esquerdo. Não há válvula no limite; os bloqueios (VB 3\" manual e XV-301) ficam bem a montante, na descida junto ao coletor de água de retorno. Ponto no 3D ainda não localizado na maquete."
+  },
+  {
+   "area": "TORRE",
+   "pos": "4",
+   "tie": "bacia da torre",
+   "desmet": "Bacia da torre (FORNECIMENTO DESMET)",
+   "desc": "dosagem de produto químico na bacia da torre",
+   "pid": "UT.30.701",
+   "nossa": "1/2\" PQ-307-ET.39",
+   "tipo": "cruzamento do contorno",
+   "flux": "1/2\" PQ-307-ET.39 (SKID BOMBAS DOSADORAS → Bacia da torre de resfriamento) · UT.30.701",
+   "lado_desmet": "Bacia da torre de resfriamento — entrada direta na bacia",
+   "limite": "Sem válvula de bloqueio no limite (UT.30.701): limite no cruzamento do contorno \"FORNECIMENTO DESMET\"",
+   "status": "confere",
+   "obs": "Limite definido no fluxograma UT.30.701: Linha cruza o contorno 'FORNECIMENTO DESMET' pelo lado direito. O desenho NÃO mostra válvula de bloqueio no limite de escopo nem em nenhum ponto da linha. Ponto no 3D ainda não localizado na maquete."
+  },
+  {
+   "area": "TORRE",
+   "pos": "5",
+   "tie": "bacia da torre",
+   "desmet": "Bacia da torre (FORNECIMENTO DESMET)",
+   "desc": "dosagem de produto químico na bacia da torre",
+   "pid": "UT.30.701",
+   "nossa": "1/2\" PQ-308-ET.39",
+   "tipo": "cruzamento do contorno",
+   "flux": "1/2\" PQ-308-ET.39 (SKID BOMBAS DOSADORAS → Bacia da torre de resfriamento) · UT.30.701",
+   "lado_desmet": "Bacia da torre de resfriamento — entrada direta na bacia",
+   "limite": "Sem válvula de bloqueio no limite (UT.30.701): limite no cruzamento do contorno \"FORNECIMENTO DESMET\"",
+   "status": "confere",
+   "obs": "Limite definido no fluxograma UT.30.701: Linha cruza o contorno 'FORNECIMENTO DESMET' pelo lado direito. Sem válvula de bloqueio em nenhum ponto da linha. Ponto no 3D ainda não localizado na maquete."
+  },
+  {
+   "area": "TORRE",
+   "pos": "6",
+   "tie": "bacia da torre",
+   "desmet": "Bacia da torre (FORNECIMENTO DESMET)",
+   "desc": "dosagem de produto químico na bacia da torre",
+   "pid": "UT.30.701",
+   "nossa": "1/2\" PQ-309-ET.39",
+   "tipo": "cruzamento do contorno",
+   "flux": "1/2\" PQ-309-ET.39 (SKID BOMBAS DOSADORAS → Bacia da torre de resfriamento) · UT.30.701",
+   "lado_desmet": "Bacia da torre de resfriamento — entrada direta na bacia",
+   "limite": "Sem válvula de bloqueio no limite (UT.30.701): limite no cruzamento do contorno \"FORNECIMENTO DESMET\"",
+   "status": "confere",
+   "obs": "Limite definido no fluxograma UT.30.701: Linha cruza o contorno 'FORNECIMENTO DESMET' pelo lado direito. Sem válvula de bloqueio em nenhum ponto da linha. Ponto no 3D ainda não localizado na maquete."
+  },
+  {
+   "area": "TORRE",
+   "pos": "7",
+   "tie": "bacia da torre",
+   "desmet": "Bacia da torre (FORNECIMENTO DESMET)",
+   "desc": "dosagem de produto químico na bacia da torre",
+   "pid": "UT.30.701",
+   "nossa": "1/2\" PQ-310-ET.39",
+   "tipo": "cruzamento do contorno",
+   "flux": "1/2\" PQ-310-ET.39 (SKID BOMBAS DOSADORAS → Bacia da torre de resfriamento) · UT.30.701",
+   "lado_desmet": "Bacia da torre de resfriamento — entrada direta na bacia",
+   "limite": "Sem válvula de bloqueio no limite (UT.30.701): limite no cruzamento do contorno \"FORNECIMENTO DESMET\"",
+   "status": "confere",
+   "obs": "Limite definido no fluxograma UT.30.701: Linha cruza o contorno 'FORNECIMENTO DESMET' pelo lado direito. Sem válvula de bloqueio em nenhum ponto da linha. Ponto no 3D ainda não localizado na maquete."
   }
  ]
 }

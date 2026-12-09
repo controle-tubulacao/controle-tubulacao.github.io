@@ -394,7 +394,7 @@ window.LBX=(function(){
   (A.pontos||[]).forEach(p=>{const sy=(p.sis||sisDe(p.linha)).replace('ACI','ACC');if(!sy)return;
    P.push(Object.assign({},p,{_sb:'A:'+p.area,_sy:sy,_org:'Área: '+(p.area_nome||(A.meta[p.area]||{}).nome||p.area),_com:p.outra+(p.vizinha?' · '+p.vizinha:''),_lim:p.limite||'',_flux:(p.de||'—')+' → '+(p.para||'—'),_folha:p.folha||''}))});
   (B.pontos||[]).forEach(p=>{const sy=sisDe(p.nossa);if(!sy)return;
-   P.push(Object.assign({},p,{_sb:'D:'+p.area,_sy:sy,_org:'DESMET '+(p.area==='EXTR'?'Extração':'Preparação')+' · pos. '+p.pos+' · '+(p.tie||''),_com:'DESMET '+(p.tie||'')+' · '+(p.desc||''),_lim:p.limite||p.tipo||'',_flux:p.flux||'—',_folha:''}))});
+   P.push(Object.assign({},p,{_sb:'D:'+p.area,_sy:sy,_org:'DESMET '+({EXTR:'Extração',PREP:'Preparação',TORRE:'Torre de resfriamento'}[p.area]||p.area)+' · pos. '+p.pos+' · '+(p.tie||''),_com:'DESMET '+(p.tie||'')+' · '+(p.desc||''),_lim:p.limite||p.tipo||'',_flux:p.flux||'—',_folha:''}))});
   const G={};P.forEach(p=>{(G[p._sy]=G[p._sy]||[]).push(p)});
   Object.values(G).forEach(L=>L.forEach((p,i)=>p.n=String(i+1).padStart(2,'0')));
   D={G,S,P};return D}
@@ -446,8 +446,8 @@ window.LBX=(function(){
   const t=e.target.closest('#lbtabs [data-lt]');if(t&&$('#lbmodal').dataset.modo==='areas'){tab=t.dataset.lt;mostra()}});
 })();
 </script>
-<section class="blk" id="limites"><div class="wrap"><h2>Limite de bateria com a DESMET</h2><p class="sub">Onde termina o nosso escopo e começa o da DESMET (Fábrica 5). Cada ponto foi tirado do documento de limite de bateria da DESMET e conferido com o nosso fluxograma e com a maquete 3D, no ponto exato onde a nossa linha termina.</p>
-<div class="avsec"><button type="button" class="avbtn pri" data-lb="EXTR">Limite de bateria · Extração</button><button type="button" class="avbtn pri" data-lb="PREP">Limite de bateria · Preparação</button></div>
+<section class="blk" id="limites"><div class="wrap"><h2>Limite de bateria com a DESMET</h2><p class="sub">Onde termina o nosso escopo e começa o da DESMET (Fábrica 5 e torre de resfriamento). Na Preparação e na Extração, cada ponto foi tirado do documento de limite de bateria da DESMET; na torre, do contorno "FORNECIMENTO DESMET" do nosso fluxograma UT.30.701 e conferido com o nosso fluxograma e com a maquete 3D, no ponto exato onde a nossa linha termina.</p>
+<div class="avsec"><button type="button" class="avbtn pri" data-lb="EXTR">Limite de bateria · Extração</button><button type="button" class="avbtn pri" data-lb="PREP">Limite de bateria · Preparação</button><button type="button" class="avbtn pri" data-lb="TORRE">Limite de bateria · Torre de resfriamento</button></div>
 <p class="sub" id="lbres" style="margin-top:10px"></p></div></section>
 <div id="lbmodal" hidden><div class="abox" role="dialog" aria-modal="true"><div class="ahead"><span class="code">LB</span><b id="lbtit"></b><span style="margin-left:auto;display:flex;gap:6px"><button type="button" id="lbsav" class="avbtn">Salvar avanço</button><button type="button" id="lbpdf" class="avbtn pri">Imprimir PDF desta área</button><button id="lbclose" class="avbtn">Fechar</button></span></div>
 <div class="atabs" id="lbtabs"><button data-lt="tab" aria-selected="true">Pontos de interligação</button><button data-lt="av" aria-selected="false">Avanço</button><button data-lt="comp" aria-selected="false">Componentes</button><button data-lt="m3d" aria-selected="false">Ver no 3D</button></div>
@@ -464,11 +464,11 @@ window.LBX=(function(){
 <script>
 (function(){
  let LB=null;const $=q=>document.querySelector(q);
- const AREA={EXTR:'Extração e Solvent Trap',PREP:'Preparação'};
+ const AREA={EXTR:'Extração e Solvent Trap',PREP:'Preparação',TORRE:'Torre de resfriamento e químicos'};
  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  async function dados(){if(!LB)LB=await (await fetch('m3d/limites.json',{cache:'no-store'})).json();return LB}
  dados().then(d=>{const n=s=>d.pontos.filter(p=>p.status===s).length;
-  const rotD=()=>document.querySelectorAll('[data-lb]').forEach(b=>{const k=b.dataset.lb,L=d.pontos.filter(p=>p.area===k);b.textContent='Limite de bateria · '+(k==='EXTR'?'Extração':'Preparação')+' · '+window.LBX.pct('D:'+k,L)+'%'});
+  const rotD=()=>document.querySelectorAll('[data-lb]').forEach(b=>{const k=b.dataset.lb,L=d.pontos.filter(p=>p.area===k);b.textContent='Limite de bateria · '+({EXTR:'Extração',PREP:'Preparação',TORRE:'Torre de resfriamento'}[k]||k)+' · '+window.LBX.pct('D:'+k,L)+'%'});
   rotD();document.addEventListener('lbmudou',rotD);setInterval(rotD,15000);
   $('#lbres').innerHTML='<b>'+d.pontos.length+'</b> pontos de interligação: <b>'+n('confere')+'</b> conferem, <b>'+n('verificar')+'</b> a verificar, <b>'+n('sem linha nossa')+'</b> sem linha nossa.'}).catch(()=>{});
  let cur='EXTR',tab='tab';

@@ -719,7 +719,7 @@ async function limitesSis(sy){
   const [A, B] = await Promise.all(['limites_areas.json', 'limites.json'].map(u => fetch(u, {cache:'no-store'}).then(r => r.json()).catch(() => ({pontos:[], meta:{}}))));
   const P = [];
   (A.pontos || []).forEach(p => { if ((p.sis || sisDe(p.linha)).replace('ACI', 'ACC') === sy) P.push({p, org:(p.area_nome || (A.meta[p.area] || {}).nome || p.area), lin:p.linha}); });
-  (B.pontos || []).forEach(p => { if (sisDe(p.nossa) === sy) P.push({p, org:'DESMET ' + (p.area === 'EXTR' ? 'Extração' : 'Preparação') + ' · ' + (p.tie || ''), lin:p.nossa}); });
+  (B.pontos || []).forEach(p => { if (sisDe(p.nossa) === sy) P.push({p, org:'DESMET ' + ({EXTR:'Extração',PREP:'Preparação',TORRE:'Torre de resfriamento'}[p.area] || p.area) + ' · ' + (p.tie || ''), lin:p.nossa}); });
   if (!P.length) return;
   const cor = {'confere':'#1d8a43','verificar':'#d98a00','sem linha nossa':'#7a8794'};
   const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 64; const g = cv2.getContext('2d');
