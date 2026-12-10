@@ -181,10 +181,10 @@ dd{margin:0;font:700 21px var(--hd);font-variant-numeric:tabular-nums}
 .avlink{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;text-decoration:underline;cursor:pointer}
 .avsec{background:var(--surface,#fff);border:1px solid var(--rule,#d5dce3);padding:14px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}.avsec b{font:700 34px var(--hd,"Bahnschrift",sans-serif)}
 .avtp{border-top:1px solid var(--rule,#d5dce3);margin-top:8px;padding-top:4px}.avtp summary{cursor:pointer;padding:6px 0;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.avtp summary small{color:var(--steel,#5a6b7c)}
-.avit{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1.1fr) 44px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--rule,#d5dce3)}
+.avit{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1.1fr) 44px auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--rule,#d5dce3)}
 .avtag{min-width:0}.avtag b{display:block;font-size:14px;word-break:break-all}.avtag small{display:block;color:var(--steel,#5a6b7c);font-size:12px;line-height:1.3}
 .avit select{font:inherit;font-size:13.5px;padding:5px 4px;border:1px solid var(--rule,#d5dce3);background:var(--surface,#fff);color:inherit;border-radius:0;width:100%}.avip{font-weight:700;text-align:right;font-size:13px}
-@media(max-width:520px){.avit{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 38px}}
+@media(max-width:520px){.avit{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 38px}.avit .avap{grid-column:1/-1}}
 
 /* barra fixa: avanco, salvar e PDF ao alcance em qualquer ponto da pagina */
 #expov{position:fixed;inset:0;background:rgba(6,12,20,.86);z-index:3000;display:flex;align-items:center;justify-content:center;padding:12px}#expov[hidden]{display:none}
@@ -350,7 +350,7 @@ function compPorSub(el,sy){try{const tabs=[...el.querySelectorAll('h5')].map(h=>
   return '<details class="avtp lbg" open><summary><b>'+sy+' · '+k+'</b><small>'+n+' itens</small></summary>'+Object.keys(S[k]).map(t=>'<h5>'+t+'</h5><div class="tw"><table>'+S[k][t].thead+'<tbody>'+S[k][t].rows.join('')+'</tbody></table></div>').join('')+'</details>'}).join('');
  tabs.forEach(o=>{o.h.remove();o.tw.remove()});el.querySelector('.comp').appendChild(box)}catch(e){console.error(e)}}
 </script>
-<!--LIMITE-BATERIA-->
+<style>.avap{display:flex;gap:4px;flex-wrap:wrap}.avit .avap{min-width:280px;justify-content:flex-end}@media(max-width:700px){.avit .avap{min-width:0;justify-content:flex-start}}.apb{font:600 11px/1 system-ui,sans-serif;padding:5px 7px;border:1px solid #c9d3dd;background:#fff;color:#5b6b7b;cursor:pointer;white-space:nowrap}.apb.on{background:#1d8a43;border-color:#1d8a43;color:#fff}.apb:hover{border-color:#10263f}</style><!--LIMITE-BATERIA-->
 <section class="blk" id="correias"><div class="wrap"><h2>Correias transportadoras</h2><p class="sub">As três correias de farelo fora da área da Kepler (CTF-10 → CTF-11 → CTF-12, fluxograma Kepler 7900501932-G-FL-01): 3D da maquete, plano de montagem, avanço por componente (códigos Kepler) e ficha de comissionamento a frio e a quente do nosso banco de check lists. Onde a correia entra na Kepler é o nosso limite.</p>
 <div class="dgrid"><article class="dcard"><img src="cards/correia_C1.jpg" alt="Correia 1 destacada na maquete" loading="lazy"><div class="dci"><h3>Correia 1 · CTF-12 (GM-10)</h3><p class="dcn" id="ccn-C1">carregando…</p><div class="dpb"><span class="avb"><i id="ccb-C1" style="width:0%"></i></span><b id="ccp-C1">0%</b></div><div class="acts"><a class="primary" href="correias/index.html#C1/3d">3D</a><a class="primary" href="correias/index.html#C1">Avanço</a><a class="ghost" href="correias/index.html#C1/comp">Componentes</a><a class="ghost" href="correias/index.html#C1/com">Comissionamento</a></div></div></article><article class="dcard"><img src="cards/correia_C2.jpg" alt="Correia 2 destacada na maquete" loading="lazy"><div class="dci"><h3>Correia 2 · CTF-11 (GM-07)</h3><p class="dcn" id="ccn-C2">carregando…</p><div class="dpb"><span class="avb"><i id="ccb-C2" style="width:0%"></i></span><b id="ccp-C2">0%</b></div><div class="acts"><a class="primary" href="correias/index.html#C2/3d">3D</a><a class="primary" href="correias/index.html#C2">Avanço</a><a class="ghost" href="correias/index.html#C2/comp">Componentes</a><a class="ghost" href="correias/index.html#C2/com">Comissionamento</a></div></div></article><article class="dcard"><img src="cards/correia_C3.jpg" alt="Correia 3 destacada na maquete" loading="lazy"><div class="dci"><h3>Correia 3 · CTF-10 (GM-5)</h3><p class="dcn" id="ccn-C3">carregando…</p><div class="dpb"><span class="avb"><i id="ccb-C3" style="width:0%"></i></span><b id="ccp-C3">0%</b></div><div class="acts"><a class="primary" href="correias/index.html#C3/3d">3D</a><a class="primary" href="correias/index.html#C3">Avanço</a><a class="ghost" href="correias/index.html#C3/comp">Componentes</a><a class="ghost" href="correias/index.html#C3/com">Comissionamento</a></div></div></article></div>
 <style>#correias .acts a{text-decoration:none;display:inline-block}#correias .acts a.ghost{color:#13263b}</style>
@@ -378,11 +378,11 @@ window.LBX=(function(){
  function pct(sb,P){if(!P.length)return 0;return Math.round(P.reduce((a,p)=>a+ET[Math.min(get(sb,p),4)][1],0)/P.length)}
  function av(sb,P,lin){const tot=pct(sb,P);
   const linha=p=>{const v=Math.min(get(sb,p),4);const ln=p.nossa||p.linha||'';let la='–';try{const sy=syOf(p);const m=window.AV.pctTags(sy);for(const t in m)if(ch(t)===ch(ln)){la=m[t]+'%';break}}catch(e){}
-   return '<tr><td>'+esc(p.n||p.pos)+'</td><td><code>'+esc(ln||'—')+'</code></td><td>'+esc(lin(p))+'</td><td><select data-lbk="'+esc(p._sb||sb)+'" data-lbp="'+esc(key(p))+'">'+ET.map((e,i)=>'<option value="'+i+'"'+(i===v?' selected':'')+'>'+e[0]+'</option>').join('')+'</select></td><td class="pp"><b>'+ET[v][1]+'%</b></td><td>'+la+'</td></tr>'};
+   return '<tr><td>'+esc(p.n||p.pos)+'</td><td><code>'+esc(ln||'—')+'</code></td><td>'+esc(lin(p))+'</td><td><select data-lbk="'+esc(p._sb||sb)+'" data-lbp="'+esc(key(p))+'">'+ET.map((e,i)=>'<option value="'+i+'"'+(i===v?' selected':'')+'>'+e[0]+'</option>').join('')+'</select></td><td class="pp"><b>'+ET[v][1]+'%</b></td><td>'+la+'</td><td>'+(window.AV&&window.AV.aprHtml?window.AV.aprHtml('LB',p._sb||sb,key(p)):'')+'</td></tr>'};
   return '<p class="sub" style="margin:0 0 6px">Avanço de cada ponto de limite, separado por sistema (fluido): da linha montada até o limite liberado. Grava no mesmo servidor do avanço das utilidades.</p>'
   +'<div class="avtop lbtot"><div><b>'+tot+'%</b><small>avanço dos '+P.length+' pontos</small></div></div><span class="avb lbtotb" style="max-width:420px"><i style="width:'+tot+'%"></i></span>'
   +grupos(P).map(([k,L])=>{const g=pct(sb,L);return '<details class="avtp lbg" open><summary><b>'+esc(gnome(k))+'</b><small>'+L.length+' ponto'+(L.length===1?'':'s')+'</small><span class="lbgp" style="margin-left:auto;font-weight:700">'+g+'%</span></summary>'
-   +'<table class="lbt"><thead><tr><th>Nº</th><th>Linha</th><th>Limite com</th><th>Etapa</th><th>%</th><th>Avanço da linha no sistema</th></tr></thead><tbody>'+L.map(linha).join('')+'</tbody></table></details>'}).join('')}
+   +'<table class="lbt"><thead><tr><th>Nº</th><th>Linha</th><th>Limite com</th><th>Etapa</th><th>%</th><th>Avanço da linha no sistema</th><th>Aprovação</th></tr></thead><tbody>'+L.map(linha).join('')+'</tbody></table></details>'}).join('')}
  async function cp(P,lin){const C=await comp();let h='<p class="sub" style="margin:0 0 10px">Componentes de cada ponto de limite, separados por sistema (fluido), tirados do nosso fluxograma: a linha, as válvulas e os instrumentos que ela tem. O que não está no fluxograma não aparece aqui.</p>';
   for(const [gk,GL] of grupos(P)){h+='<details class="avtp lbg" open><summary><b>'+esc(gnome(gk))+'</b><small>'+GL.length+' ponto'+(GL.length===1?'':'s')+'</small></summary>';
   for(const p of GL){const ln=p.nossa||p.linha||'';const c=C[ch(ln)]||C[ch((p.flux||'').split(' ')[0])];
@@ -399,7 +399,7 @@ window.LBX=(function(){
   const tb=document.querySelector('#lbtabs [aria-selected="true"]');window.AV.escolhe('Limite de bateria · '+L.nome+' · '+(tb?tb.textContent:''),G.map(([k,P])=>gnome(k)+' ('+P.length+' ponto'+(P.length===1?'':'s')+')'),sel=>{const keep=new Set();sel.forEach(i=>G[i][1].forEach(p=>keep.add(p)));imprimir(L.P.filter(p=>keep.has(p)))})}
  async function imprimir(SEL){const L0=document.getElementById('lbmodal')._lb;if(!L0||!window.AV||!window.AV.lbPDF)return;const L=Object.assign({},L0,{P:grupos(SEL||L0.P).flatMap(g=>g[1])});const C=await comp();
   const tb=document.querySelector('#lbtabs [aria-selected="true"]'),MO=tb&&tb.dataset.lt==='av'?'av':(tb&&tb.dataset.lt==='comp'?'comp':'tab'),MN={tab:'Pontos de interligação',av:'Avanço',comp:'Componentes'}[MO];
-  const pts=L.P.map(p=>{const v=Math.min(get(L.sb,p),4);return{pos:p.n||p.pos,linha:p.nossa||p.linha||'—',com:gnome(syOf(p)||'~')+' · '+L.lin(p),limite:p.limite||p.flux||p.tipo||'—',etapa:ET[v][0],pct:ET[v][1],status:p.status||'',obs:p.obs||''}});
+  const pts=L.P.map(p=>{const v=Math.min(get(L.sb,p),4),ap=window.AV.aprTxt('LB',p._sb||L.sb,key(p));return{ap,pos:p.n||p.pos,linha:p.nossa||p.linha||'—',com:gnome(syOf(p)||'~')+' · '+L.lin(p),limite:p.limite||p.flux||p.tipo||'—',etapa:ET[v][0],pct:ET[v][1],status:p.status||'',obs:p.obs||''}});
   const cps=L.P.map(p=>{const ln=p.nossa||p.linha||'';const c=C[ch(ln)]||C[ch((p.flux||'').split(' ')[0])];let rows=[];
    if(c){rows.push(['Linha',c.tag,(c.desc||'')+(c.serv?' · '+c.serv:'')+' · '+(c.de||'—')+' → '+(c.para||'—')+' · folha '+(c.folha||''),c.dn||'','']);c.v.forEach(v=>rows.push(['Válvula',v[0]||'s/ TAG',v[1],v[2],v[3]]));c.i.forEach(v=>rows.push(['Instrumento',v[0]||'s/ TAG',v[1],'',v[2]]))}
    return{pos:p.n||p.pos,linha:ln||'sem linha nossa',rows}});
@@ -629,6 +629,16 @@ function sysIds(){return Object.keys(S()).filter(function(k){return !S()[k].ext}
 function overall(){var l=[];sysIds().forEach(function(s){l.push(sysPct(s))});return avg(l)}
 function bar(p){return '<span class="avb"><i style="width:'+p+'%"></i></span>'}
 function badge(st){return '<span class="avs '+st[1]+'">'+st[0]+'</span>'}
+/* ===== aprovação de cada atividade: Montadora, MSE e Cocamar (grava a data no servidor do avanço) ===== */
+var APR=[['M','Montadora'],['S','MSE'],['C','Cocamar']];
+function hojeN(){var d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function dtN(v){v=String(v);return v.length===8?v.slice(6,8)+'/'+v.slice(4,6)+'/'+v.slice(2,4):''}
+function aprHtml(sy,sb,k){return '<span class="avap">'+APR.map(function(a){var v=raw(sy,sb,k+'|A:'+a[0]);
+ return '<button type="button" class="apb'+(v?' on':'')+'" data-apr="'+a[0]+'" data-sy="'+esc(sy)+'" data-sb="'+esc(sb)+'" data-k="'+esc(k)+'" title="Aprovação '+a[1]+(v?' em '+dtN(v):' pendente')+'">'+a[1]+(v?' ✓ '+dtN(v):'')+'</button>'}).join('')+'</span>'}
+function aprTxt(sy,sb,k){return APR.map(function(a){var v=raw(sy,sb,k+'|A:'+a[0]);return v?dtN(v):'—'})}
+document.addEventListener('click',function(e){var b=e.target.closest('.apb');if(!b)return;var a=APR.filter(function(x){return x[0]===b.dataset.apr})[0],key=b.dataset.k+'|A:'+a[0],v=raw(b.dataset.sy,b.dataset.sb,key);
+ if(v){if(!confirm('Retirar a aprovação '+a[1]+' desta atividade?'))return;setRaw(b.dataset.sy,b.dataset.sb,key,0);b.classList.remove('on');b.textContent=a[1];b.title='Aprovação '+a[1]+' pendente'}
+ else{var n=hojeN();setRaw(b.dataset.sy,b.dataset.sb,key,n);b.classList.add('on');b.textContent=a[1]+' ✓ '+dtN(n);b.title='Aprovação '+a[1]+' em '+dtN(n)}});
 function selHtml(sy,it){var v=raw(sy,it.sb,it.key),h='<select data-av="i" data-sy="'+sy+'" data-sb="'+esc(it.sb)+'" data-k="'+esc(it.key)+'">';
  if(it.cnt){for(var n=0;n<=it.q;n++)h+='<option value="'+n+'"'+(n===v?' selected':'')+'>'+n+' de '+it.q+' instaladas</option>'}
  else ST[it.tp].forEach(function(s,i){h+='<option value="'+i+'"'+(i===v?' selected':'')+'>'+s[0]+'</option>'});return h+'</select>'}
@@ -644,7 +654,7 @@ function panel(sy,FS){
   TIPOS.forEach(function(tp){var l=listOf(sy,sb,tp);if(!l.length)return;var tpct=subPct(sy,sb,tp);
    h+='<details class="avtp"'+(tp==='Linha'?' open':'')+'><summary><b>'+TLAB[tp]+'</b> <small>'+l.length+' itens</small> <span class="avpct">'+tpct+'%</span></summary>';
    h+='<div class="avrow"><button type="button" class="avbtn" data-av="tipo" data-sy="'+sy+'" data-sb="'+esc(sb)+'" data-tp="'+tp+'" data-v="max">Todos concluídos</button><button type="button" class="avbtn" data-av="tipo" data-sy="'+sy+'" data-sb="'+esc(sb)+'" data-tp="'+tp+'" data-v="min">Zerar todos</button></div>';
-   l.forEach(function(it){h+='<div class="avit"><div class="avtag"><b>'+esc(it.tag)+'</b><small>'+esc(it.desc)+(it.cnt?'':'')+'</small></div>'+selHtml(sy,it)+'<span class="avip">'+pctItem(sy,it)+'%</span></div>'});
+   l.forEach(function(it){h+='<div class="avit"><div class="avtag"><b>'+esc(it.tag)+'</b><small>'+esc(it.desc)+(it.cnt?'':'')+'</small></div>'+selHtml(sy,it)+'<span class="avip">'+pctItem(sy,it)+'%</span>'+aprHtml(sy,it.sb,it.key)+'</div>'});
    h+='</details>'});
   h+='<textarea class="avobs" placeholder="Observações, pendências, responsável..." data-av="o" data-sy="'+sy+'" data-sb="'+esc(sb)+'">'+esc(x.o||'')+'</textarea>'+(x.d?'<small class="avd">atualizado em '+br(x.d)+'</small>':'')+'</div>'});
  return h+'</div>'}
@@ -715,7 +725,7 @@ function dadosRel(only){
  ids.forEach(function(sy){var s=S()[sy],a=sysPct(sy),e=sysExp(sy),st=status(a,e);
   res.push({sy:sy,nome:s.nome,marco:s.iso?br(s.iso):'–',itens:sysCount(sy),real:a,prev:e,sit:st[0],cls:st[1]});
   sysSubs(sy).forEach(function(sd){if(typeof FS!=='undefined'&&FS&&!FS[sd[0]])return;var sb=sd[0],m=subMarco(sy,sd),x=D.sys[sy]&&D.sys[sy][sb]||{};
-   TIPOS.forEach(function(tp){listOf(sy,sb,tp).forEach(function(it){det.push({sy:sy,nome:s.nome,sb:sb,marco:m?br(m):'',tipo:TLAB[tp]||tp,tag:it.tag,desc:it.desc,q:it.q,etapa:stageName(sy,it),pct:pctItem(sy,it),obs:x.o||'',d:x.d?br(x.d):''})})})})});
+   TIPOS.forEach(function(tp){listOf(sy,sb,tp).forEach(function(it){det.push({sy:sy,nome:s.nome,sb:sb,marco:m?br(m):'',tipo:TLAB[tp]||tp,tag:it.tag,desc:it.desc,q:it.q,etapa:stageName(sy,it),pct:pctItem(sy,it),ap:aprTxt(sy,it.sb,it.key),obs:x.o||'',d:x.d?br(x.d):''})})})})});
  return{only:only,ids:ids,res:res,det:det,geral:only?sysPct(only):overall(),
   titulo:only?('Avanço da montagem · '+only+' · '+S()[only].nome):'Relatório de avanço da montagem',
   nomeArq:'Avanco_Cocamar_'+(only?only+'_':'')+stamp()}}
@@ -731,8 +741,8 @@ async function gerarXLSX(R){
  var r1=[['Sistema','Nome','Marco','Itens','Realizado %','Previsto hoje %','Situação']].concat(R.res.map(function(r){return[r.sy,r.nome,r.marco,r.itens,r.real,r.prev==null?'':r.prev,r.sit]}));
  r1.unshift([R.titulo],['Comissionamento das utilidades Cocamar · emitido em '+new Date().toLocaleString('pt-BR')],['Avanço geral: '+R.geral+'%'],[]);
  var s1=X.utils.aoa_to_sheet(r1);s1['!cols']=[{wch:10},{wch:32},{wch:12},{wch:8},{wch:12},{wch:15},{wch:14}];X.utils.book_append_sheet(wb,s1,'Resumo');
- var r2=[['Sistema','Nome do sistema','Subsistema','Marco','Tipo','TAG / item','Descrição','Qtd','Etapa atual','Avanço %','Observações','Atualizado em']].concat(R.det.map(function(d){return[d.sy,d.nome,d.sb,d.marco,d.tipo,d.tag,d.desc,d.q,d.etapa,d.pct,d.obs,d.d]}));
- var s2=X.utils.aoa_to_sheet(r2);s2['!cols']=[{wch:9},{wch:26},{wch:12},{wch:11},{wch:20},{wch:30},{wch:40},{wch:6},{wch:24},{wch:10},{wch:30},{wch:13}];s2['!autofilter']={ref:'A1:L'+r2.length};X.utils.book_append_sheet(wb,s2,'Detalhe por item');
+ var r2=[['Sistema','Nome do sistema','Subsistema','Marco','Tipo','TAG / item','Descrição','Qtd','Etapa atual','Avanço %','Aprov. Montadora','Aprov. MSE','Aprov. Cocamar','Observações','Atualizado em']].concat(R.det.map(function(d){return[d.sy,d.nome,d.sb,d.marco,d.tipo,d.tag,d.desc,d.q,d.etapa,d.pct].concat(d.ap||['—','—','—'],[d.obs,d.d])}));
+ var s2=X.utils.aoa_to_sheet(r2);s2['!cols']=[{wch:9},{wch:26},{wch:12},{wch:11},{wch:20},{wch:30},{wch:40},{wch:6},{wch:24},{wch:10},{wch:14},{wch:12},{wch:13},{wch:30},{wch:13}];s2['!autofilter']={ref:'A1:O'+r2.length};X.utils.book_append_sheet(wb,s2,'Detalhe por item');
  var buf=X.write(wb,{bookType:'xlsx',type:'array'});
  return new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 function imgData(src){return fetch(src).then(function(r){return r.blob()}).then(function(b){return new Promise(function(ok){var f=new FileReader();f.onload=function(){var i=new Image();i.onload=function(){ok({d:f.result,w:i.width,h:i.height})};i.src=f.result};f.readAsDataURL(b)})}).catch(function(){return null})}
@@ -755,10 +765,10 @@ async function gerarPDF(R){
  R.ids.forEach(function(sy){var rows=R.det.filter(function(d){return d.sy===sy});if(!rows.length)return;
   if(y>H-30){doc.addPage();topo();y=28}
   doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(226,35,42);doc.text(sy+' · '+S()[sy].nome+' ('+sysPct(sy)+'%)',12,y);doc.setTextColor(19,38,59);
-  doc.autoTable({startY:y+2,margin:{left:12,right:12,top:24,bottom:12},head:[['Subsistema','Tipo','TAG / item','Descrição','Qtd','Etapa atual','%']],
-   body:rows.map(function(d){return[d.sb,d.tipo,d.tag,d.desc,d.q,d.etapa,d.pct+'%']}),
+  doc.autoTable({startY:y+2,margin:{left:12,right:12,top:24,bottom:12},head:[['Subsistema','Tipo','TAG / item','Descrição','Qtd','Etapa atual','%','Montadora','MSE','Cocamar']],
+   body:rows.map(function(d){return[d.sb,d.tipo,d.tag,d.desc,d.q,d.etapa,d.pct+'%'].concat(d.ap||['—','—','—'])}),
    styles:{fontSize:7.5,cellPadding:1.2,overflow:'linebreak'},headStyles:{fillColor:[86,104,122]},alternateRowStyles:{fillColor:[246,248,250]},
-   columnStyles:{0:{cellWidth:24},1:{cellWidth:34},2:{cellWidth:48},4:{cellWidth:12},5:{cellWidth:40},6:{cellWidth:14}},didDrawPage:function(){topo()}});
+   columnStyles:{0:{cellWidth:22},1:{cellWidth:28},2:{cellWidth:42},4:{cellWidth:10},5:{cellWidth:34},6:{cellWidth:12},7:{cellWidth:20},8:{cellWidth:16},9:{cellWidth:18}},didDrawPage:function(){topo()}});
   y=doc.lastAutoTable.finalY+8});
  return doc.output('blob')}
 function caixa(html){var o=document.getElementById('expov');if(!o){o=document.createElement('div');o.id='expov';document.body.appendChild(o);
@@ -892,9 +902,9 @@ function domSecs(el){var out=[];
  var subs=el.querySelectorAll('.avsub');
  if(subs.length){subs.forEach(function(sb){var av=sb.closest('.av'),sy=av?txt(av.querySelector('.ptitle')).replace('Avanço da montagem · ',''):'';
    var body=[];sb.querySelectorAll('.avit').forEach(function(it){var d=it.closest('details');var sel=it.querySelector('select'),op=sel&&sel.options[sel.selectedIndex];
-    body.push([d?txt(d.querySelector('summary b')):'',txt(it.querySelector('.avtag b')),txt(it.querySelector('.avtag small')),op?op.text:'',txt(it.querySelector('.avip'))])});
+    var ap=[].slice.call(it.querySelectorAll('.apb')).map(function(x){return x.classList.contains('on')?(x.textContent.split('✓')[1]||'').trim():'—'});body.push([d?txt(d.querySelector('summary b')):'',txt(it.querySelector('.avtag b')),txt(it.querySelector('.avtag small')),op?op.text:'',txt(it.querySelector('.avip'))].concat(ap))});
    var ob=sb.querySelector('textarea.avobs');
-   out.push({t:(sy?sy+' · ':'')+txt(sb.querySelector('.avh b'))+' · '+txt(sb.querySelector('.avh .avpct')),head:['Tipo','TAG','Descrição','Etapa','%'],body:body,obs:ob&&ob.value?ob.value:''})});return out}
+   out.push({t:(sy?sy+' · ':'')+txt(sb.querySelector('.avh b'))+' · '+txt(sb.querySelector('.avh .avpct')),head:['Tipo','TAG','Descrição','Etapa','%','Montadora','MSE','Cocamar'],body:body,obs:ob&&ob.value?ob.value:''})});return out}
  el.querySelectorAll('table').forEach(function(tb){if(tb.closest('[hidden]'))return;
   var head=[].slice.call(tb.querySelectorAll('thead th')).map(function(th){return txt(th)});
   var rows=[].slice.call(tb.querySelectorAll('tbody tr')),t=antes(tb,el)||'';var dd=tb.closest('details.lbg');if(dd){var sbn=txt(dd.querySelector('summary b'));if(sbn&&t!==sbn&&t.indexOf(sbn.split(' · ')[0]+' · ')!==0)t=sbn+(t?' · '+t:'')}
@@ -939,9 +949,9 @@ async function lbPDF(R){
  topo();doc.setTextColor(19,38,59);doc.setFontSize(17);doc.setFont('helvetica','bold');doc.text(R.titulo,12,29);
  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(R.sub,12,35);
   var MO=R.modo||'tudo',y=40;
- if(MO!=='comp'){var HD=MO==='av'?['Nº','Linha','Limite com','Etapa atual','%']:(MO==='tab'?['Nº','Linha','Limite com','Limite (fluxograma)','Situação','Observação']:['Nº','Linha','Limite com','Limite (fluxograma)','Etapa atual','%','Situação','Observação']);
+ if(MO!=='comp'){var HD=MO==='av'?['Nº','Linha','Limite com','Etapa atual','%','Montadora','MSE','Cocamar']:(MO==='tab'?['Nº','Linha','Limite com','Limite (fluxograma)','Situação','Observação']:['Nº','Linha','Limite com','Limite (fluxograma)','Etapa atual','%','Situação','Observação']);
   doc.autoTable({startY:40,margin:{left:12,right:12,top:24,bottom:12},head:[HD],
-  body:R.pts.map(function(p){return MO==='av'?[p.pos,p.linha,p.com,p.etapa,p.pct+'%']:(MO==='tab'?[p.pos,p.linha,p.com,p.limite,p.status,p.obs]:[p.pos,p.linha,p.com,p.limite,p.etapa,p.pct+'%',p.status,p.obs])}),
+  body:R.pts.map(function(p){return MO==='av'?[p.pos,p.linha,p.com,p.etapa,p.pct+'%'].concat(p.ap||[]):(MO==='tab'?[p.pos,p.linha,p.com,p.limite,p.status,p.obs]:[p.pos,p.linha,p.com,p.limite,p.etapa,p.pct+'%',p.status,p.obs])}),
   styles:{fontSize:8,cellPadding:1.4,overflow:'linebreak'},headStyles:{fillColor:[19,38,59]},alternateRowStyles:{fillColor:[243,246,249]},didDrawPage:function(){topo()}});y=doc.lastAutoTable.finalY+8}
  if(MO==='comp'||MO==='tudo')R.comp.forEach(function(c){if(y>H-30){doc.addPage();topo();y=28}
   doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(226,35,42);doc.text('Componentes · '+c.pos+' · '+c.linha,12,y);doc.setTextColor(19,38,59);doc.setFont('helvetica','normal');
@@ -955,7 +965,7 @@ async function lbPDF(R){
   '<iframe class="expdf" title="PDF do limite de bateria" data-u="'+u+'" src="'+u+'"></iframe></div>';
  o.querySelector('[data-x="salvar"]').onclick=function(){guardar(b,R.nomeArq+'.pdf','Documento PDF','application/pdf','.pdf')}}
  catch(e){var w=o.querySelector('.exwait');if(w)w.textContent='Não foi possível gerar o PDF ('+e.message+'). Verifique a internet e tente de novo.'}}
-window.AV={lbPDF:lbPDF,escolhe:escolhe,pdfSecs:pdfSecs,imprimirEl:imprimirEl,sync:function(){try{enviar(true)}catch(e){}},stamp:function(){return stamp()},lbGet:function(sb,k){return raw('LB',sb,k)||0},lbSet:function(sb,k,v){setRaw('LB',sb,k,v)},panel:panel,board:openBoard,overall:overall,pctTags:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){m[it.tag]=pctItem(sy,it)})})});return m},estado:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){var p=pctItem(sy,it);m[it.tag]=p>=100?'ok':(p>0?'andamento':'nao')})})});return m}};
+window.AV={aprHtml:aprHtml,aprTxt:aprTxt,lbPDF:lbPDF,escolhe:escolhe,pdfSecs:pdfSecs,imprimirEl:imprimirEl,sync:function(){try{enviar(true)}catch(e){}},stamp:function(){return stamp()},lbGet:function(sb,k){return raw('LB',sb,k)||0},lbSet:function(sb,k,v){setRaw('LB',sb,k,v)},panel:panel,board:openBoard,overall:overall,pctTags:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){m[it.tag]=pctItem(sy,it)})})});return m},estado:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){var p=pctItem(sy,it);m[it.tag]=p>=100?'ok':(p>0?'andamento':'nao')})})});return m}};
 window.addEventListener('load',sum);setTimeout(sum,300);setTimeout(sum,1500);
 })();
 </script>
