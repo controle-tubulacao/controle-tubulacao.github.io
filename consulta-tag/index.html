@@ -90,6 +90,33 @@ ul.rast{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;fo
 .chip:hover,.chip:focus-visible{border-color:var(--accent)}
 .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
 @media (max-width:520px){dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:8px}.tag{font-size:22px}}
+.cabsec{grid-column:1/-1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px 22px}
+.cabsec[hidden]{display:none}
+.cabsec h2{grid-column:1/-1;margin:0;font-size:17px}
+.cabch{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}
+.cabch .n{display:inline-flex;flex-direction:column;background:var(--navy2);color:#fff;border-radius:8px;padding:5px 9px;line-height:1.25}
+.cabch .n b{font-family:var(--mono);font-size:13px}.cabch .n small{color:var(--onnavy2);font-size:11px}
+.cabch .arw{color:var(--accent);font-weight:700}
+.cabnum{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 8px}
+.cabnum div{border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-width:110px}
+.cabnum b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.cabnum span{font-size:12px;color:var(--mute)}
+.cabnum .bad{background:var(--badbg);border-color:transparent}.cabnum .bad b{color:var(--bad)}
+.cabnum .ok{background:var(--okbg);border-color:transparent}.cabnum .ok b{color:var(--ok)}
+.obs.alert{background:var(--badbg);color:var(--bad)}
+.cabbtns{display:flex;gap:8px;flex-wrap:wrap}
+.cabpr{margin:4px 0 6px;font-size:14px}.cabpr span{display:inline-block;background:var(--infobg);color:var(--info);font:600 12.5px var(--mono);padding:2px 8px;border-radius:6px;margin:2px 4px 2px 0}
+.cabseq{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 0;font-size:13px}
+.cabseq li{display:inline-flex;align-items:center;gap:5px;color:var(--mute)}.cabseq li b{color:var(--fg);font-weight:600}
+.cabseq li+li::before{content:"→";color:var(--accent);font-weight:700;margin:0 6px}
+.cabseq li.pr b{color:var(--info)}
+.cabsec .vbtn{color:var(--fg);border-color:var(--line)}
+#cabwrap{position:relative;background:var(--navy);border-radius:10px;overflow:hidden;min-height:340px;height:44vh}
+#cabwrap[hidden]{display:none}
+#cabcv{display:block;width:100%;height:100%;cursor:grab}
+#cablab span{position:absolute;transform:translate(-50%,-100%);background:rgba(8,31,46,.85);color:#fff;font:600 11px var(--mono);padding:2px 6px;border-radius:4px;pointer-events:none;white-space:nowrap}
+.cableg{position:absolute;left:8px;top:6px;right:8px;font-size:11px;color:var(--onnavy2);display:flex;gap:10px;flex-wrap:wrap}
+.cableg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
+@media (max-width:900px){.cabsec{grid-template-columns:1fr}}
 </style></head><body>
 <div class="band"><div class="in">
   <header class="brand"><span class="mk"></span><div>
@@ -115,6 +142,10 @@ ul.rast{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;fo
       <span><i style="background:#9b6bd6"></i>Fora da EAP</span><span><i style="background:#8a9aa3"></i>Ignorado</span>
     </div>
   </section>
+<section class="cabsec" id="cabsec" hidden aria-label="Caminho do cabo"><h2 id="cabtit">Caminho do cabo</h2><div id="cabbody"></div>
+  <div id="cabwrap" hidden><canvas id="cabcv" aria-label="Rota do cabo pela eletrocalha"></canvas><div id="cablab"></div>
+  <div class="cableg"><span><i style="background:#2fbf63"></i>subestação</span><span><i style="background:#ff7a00"></i>rota do cabo</span><span><i style="background:#e5483d"></i>TAG</span><span><i style="background:#f2c740"></i>calha de força</span><span><i style="background:#59bff2"></i>calha de instrumentação</span><span><i style="background:#e65a5a"></i>média tensão</span></div></div>
+</section>
 </div>
 <script>/**
  * @license
@@ -1302,7 +1333,7 @@ function card(x){setTimeout(()=>pidShow(x.r),0);
   </div>`;
 }
 function run(){
-  endMulti();
+  endMulti();cabHide();
   const raw=$("#q").value.trim(),q=nz(raw),out=$("#out");
   try{history.replaceState(null,"",raw?"#"+encodeURIComponent(raw.toUpperCase()):location.pathname)}catch(e){}
   if(!q){out.innerHTML='<div class="empty">Digite um TAG ou um item code para ver o status.</div>';return}
@@ -1539,7 +1570,7 @@ function applyHL(){
   UHL.value=(t.els.length||exact||t.how==="area")?1:0;
   hiFor(t,fzv?null:col,x);
   if(exact&&!t.els.length&&!hiHit&&!fzv){const B=t.bb,sx=Math.max(B[3]-B[0],.15),sy=Math.max(B[4]-B[1],.15),sz=Math.max(B[5]-B[2],.15);mk.position.set((B[0]+B[3])/2,(B[1]+B[4])/2,(B[2]+B[5])/2);mk.scale.set(sx+.08,sy+.08,sz+.08);mk.material.color.setRGB(col[0]/255,col[1]/255,col[2]/255);mk.visible=true}else mk.visible=false;
-  const key=x.k+"|"+t.els.length;if(key===selKey)return;selKey=key;
+  const key=x.k+"|"+t.els.length;if(key===selKey)return;selKey=key;try{cabShow(x,t.els.length?elBB(t.els):(t.bb&&t.bb[0]<1e8?t.bb:null))}catch(e){console.warn("cabo",e)}
   let b=t.els.length?elBB(t.els):t.bb;
   const ar=x.r[13]&&AC[x.r[13]];
   if(t.how==="area"){b=null;box.visible=false;fitBox(allBB(),0.55)}
@@ -1587,7 +1618,7 @@ let MULTI=null;
 const mkI=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({transparent:true,opacity:.8}),4000);mkI.count=0;mkI.visible=false;mkI.renderOrder=3;SC.add(mkI);
 const ptsM=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({size:7,sizeAttenuation:false,vertexColors:true,depthTest:false,transparent:true,opacity:.95}));ptsM.renderOrder=1000;ptsM.visible=false;SC.add(ptsM);
 function endMulti(){if(!MULTI)return;clearHi();MULTI=null;mkI.visible=false;ptsM.visible=false;UHL.value=0;A.forEach(a=>{if(a.loaded){a.ct.set(a.col0);a.colT.needsUpdate=true}});Object.values(LISTS).forEach(L=>$(L.btn).classList.remove("on"));vmsg("")}
-function startList(key,cat){
+function startList(key,cat){cabHide();
   const all=R.filter(LISTS[key].f),list=cat?all.filter(x=>x.r[2]===cat):all;
   cur=null;selKey=null;box.visible=false;mk.visible=false;fzOff();
   const bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];
@@ -1735,8 +1766,108 @@ cv.addEventListener("pointerup",e=>{
 });
 
 $("#q").addEventListener("input",run);
+﻿/* ================= caminho do cabo: EPU -> remota/CCM -> eletrocalha -> TAG ================= */
+const CAB={g:null,p:null,info:null,cur:null,mini:null};
+const cnz=s=>String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const CABT={1:"força",2:"instrumentação",3:"média tensão"};
+async function cabLoad(){
+  if(CAB.p)return CAB.p;
+  return CAB.p=(async()=>{
+    const [buf,info,rot]=await Promise.all([GET.bin("cab/calhas.bin"),GET.json("cab/rotas.json"),GET.json("cab/rotulos.json")]);
+    const dv=new DataView(buf),n=dv.getInt32(0,true),ox=dv.getFloat32(4,true),oy=dv.getFloat32(8,true),oz=dv.getFloat32(12,true),V=dv.getFloat32(16,true);
+    let o=20;const ijk=new Int16Array(buf.slice(o,o+n*6));o+=n*6;const ty=new Uint8Array(buf.slice(o,o+n));o+=n;o+=(4-o%4)%4;
+    const m=dv.getInt32(o,true);o+=4;const br=new Int32Array(buf.slice(o,o+m*8));o+=m*8;const lb=o+n<=buf.byteLength?new Uint8Array(buf.slice(o,o+n)):new Uint8Array(n);
+    const P=new Float32Array(n*3);for(let i=0;i<n;i++){P[i*3]=ox+(ijk[i*3]+.5)*V;P[i*3+1]=oy+(ijk[i*3+1]+.5)*V;P[i*3+2]=oz+(ijk[i*3+2]+.5)*V}
+    const K=(a,b,c)=>a+b*4096+c*16777216,M=new Map();for(let i=0;i<n;i++)M.set(K(ijk[i*3],ijk[i*3+1],ijk[i*3+2]),i);
+    const st=new Int32Array(n+1),tmp=[];
+    for(let i=0;i<n;i++){st[i]=tmp.length;const x=ijk[i*3],y=ijk[i*3+1],z=ijk[i*3+2];
+      for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){if(!dx&&!dy&&!dz)continue;const j=M.get(K(x+dx,y+dy,z+dz));if(j!==undefined)tmp.push(j)}}
+    st[n]=tmp.length;const nb=Int32Array.from(tmp),ex=new Map();
+    for(let k=0;k<m;k++){const a=br[k*2],b=br[k*2+1];(ex.get(a)||ex.set(a,[]).get(a)).push(b);(ex.get(b)||ex.set(b,[]).get(b)).push(a)}
+    CAB.g={n,P,ty,st,nb,ex,lb,rot};CAB.info=info;return CAB.g;
+  })();
+}
+function cabNear(p,pref){const {n,P,ty}=CAB.g;let bi=-1,bd=1e18,bt=1e18;for(let i=0;i<n;i++){const dx=P[i*3]-p[0],dy=P[i*3+1]-p[1],dz=P[i*3+2]-p[2],d=Math.sqrt(dx*dx+dy*dy+dz*dz),s=d+(ty[i]===pref?0:3);if(s<bt){bt=s;bd=d;bi=i}}return [bi,bd]}
+function cabRoute(a,b,pen){
+  const {n,P,ty,st,nb,ex}=CAB.g,D=new Float64Array(n).fill(Infinity),PR=new Int32Array(n).fill(-1);D[a]=0;
+  const H=[[0,a]],push=e=>{H.push(e);let i=H.length-1;while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}},
+  pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){const a2=2*i+1,b2=a2+1;let s=i;if(a2<H.length&&H[a2][0]<H[s][0])s=a2;if(b2<H.length&&H[b2][0]<H[s][0])s=b2;if(s===i)break;[H[s],H[i]]=[H[i],H[s]];i=s}}return t};
+  const rel=(u,v,d)=>{const dx=P[u*3]-P[v*3],dy=P[u*3+1]-P[v*3+1],dz=P[u*3+2]-P[v*3+2],w=d+Math.sqrt(dx*dx+dy*dy+dz*dz)*pen[ty[v]];if(w<D[v]){D[v]=w;PR[v]=u;push([w,v])}};
+  while(H.length){const [d,u]=pop();if(u===b)break;if(d>D[u])continue;for(let k=st[u];k<st[u+1];k++)rel(u,nb[k],d);const e=ex.get(u);if(e)for(const v of e)rel(u,v,d)}
+  if(!isFinite(D[b]))return null;const path=[b];while(path[path.length-1]!==a)path.push(PR[path[path.length-1]]);path.reverse();
+  let L=0;const len={1:0,2:0,3:0};for(let k=1;k<path.length;k++){const u=path[k-1],v=path[k],dx=P[u*3]-P[v*3],dy=P[u*3+1]-P[v*3+1],dz=P[u*3+2]-P[v*3+2],s=Math.sqrt(dx*dx+dy*dy+dz*dz);L+=s;len[ty[v]]+=s}
+  const seq=[];for(let k=1;k<path.length;k++){const u=path[k-1],v=path[k],dx=P[u*3]-P[v*3],dy=P[u*3+1]-P[v*3+1],dz=P[u*3+2]-P[v*3+2],s=Math.sqrt(dx*dx+dy*dy+dz*dz),nm=CAB.g.rot[CAB.g.lb[v]]||"calha";
+    if(seq.length&&seq[seq.length-1][0]===nm)seq[seq.length-1][1]+=s;else seq.push([nm,s])}
+  const sq=[];for(const x of seq){if(x[1]<3&&sq.length){sq[sq.length-1][1]+=x[1];continue}if(sq.length&&sq[sq.length-1][0]===x[0])sq[sq.length-1][1]+=x[1];else sq.push([...x])}
+  return {path,L,len,seq:sq};
+}
+function cabPts(path){const {P}=CAB.g,o=[];for(const i of path){const v=new THREE.Vector3(P[i*3],P[i*3+1],P[i*3+2]);
+  if(o.length>=2){const a=o[o.length-2],b=o[o.length-1],d1=b.clone().sub(a).normalize(),d2=v.clone().sub(b).normalize();if(d1.dot(d2)>.995){o[o.length-1]=v;continue}}o.push(v)}return o}
+function cabObjs(R,big){
+  const g=new THREE.Group(),r=big?.35:.22;
+  const tube=pts=>{const cp=new THREE.CurvePath();for(let k=1;k<pts.length;k++)cp.add(new THREE.LineCurve3(pts[k-1],pts[k]));return new THREE.Mesh(new THREE.TubeGeometry(cp,Math.max(8,pts.length*6),r,8,false),new THREE.MeshBasicMaterial({color:0xff7a00}))};
+  if(R.pts.length>1){g.add(tube(R.pts));const top=new THREE.Line(new THREE.BufferGeometry().setFromPoints(R.pts),new THREE.LineBasicMaterial({color:0xffb347,transparent:true,opacity:.55,depthTest:false}));top.renderOrder=1002;g.add(top)}
+  const dash=(a,b)=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineDashedMaterial({color:0xffffff,dashSize:.6,gapSize:.4,depthTest:false}));l.computeLineDistances();l.renderOrder=1003;g.add(l)};
+  if(R.pts.length){dash(R.src,R.pts[0]);dash(R.pts[R.pts.length-1],R.dst)}
+  const ball=(p,c,s)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(s,20,14),new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true,opacity:.9}));m.position.copy(p);m.renderOrder=1004;g.add(m)};
+  ball(R.src,0x2fbf63,big?1.6:1.1);ball(R.dst,0xe5483d,big?1.0:.7);return g;
+}
+let cabMain=null;
+function cabHide(){const s=$("#cabsec");if(s)s.hidden=true;if(cabMain){SC.remove(cabMain);cabMain=null}CAB.cur=null}
+async function cabShow(x,bb){
+  const sec=$("#cabsec");if(!sec||!x||!x.r)return;const tag=x.r[0],k=cnz(tag);
+  const key=k+"|"+(bb?bb.map(v=>v.toFixed(1)).join(","):"");if(CAB.cur===key)return;CAB.cur=key;
+  sec.hidden=false;$("#cabtit").textContent="Caminho do cabo · "+tag;$("#cabbody").innerHTML='<p class="hint">Carregando as eletrocalhas…</p>';
+  try{await cabLoad()}catch(e){$("#cabbody").innerHTML='<p class="hint">Não consegui abrir os dados das eletrocalhas.</p>';return}
+  if(CAB.cur!==key)return;
+  const I=CAB.info,ins=I.i[k],mo=I.m[k];
+  if(!ins&&!mo){$("#cabbody").innerHTML=`<p class="hint">${esc(tag)} não está nas listas de IOs nem de partidas do Projeto Alpha (abas Força e Comando). Sem origem conhecida, não dá para traçar o cabo.</p>`;cabDraw(null);return}
+  const epu=ins?ins[1]:mo[1],E=I.e[epu],chain=[];
+  if(mo){const c=I.c[mo[2]]||[];chain.push([epu,"subestação"]);if(c[1])chain.push([c[1],"transformador"+(c[3]?" · "+c[3]:"")]);if(c[2])chain.push([c[2],"QGBT"]);chain.push([mo[2]||"?","CCM"]);chain.push([tag,"motor"+(mo[3]?" · "+String(mo[3]).replace(".",",")+" kW":"")+(mo[4]?" · "+mo[4]:"")])}
+  else{chain.push([epu||"?","subestação · CPU"]);chain.push([ins[2]||"?","remota"+(ins[4]?" · estação "+ins[4]:"")+(ins[5]?" · "+ins[5]:"")]);ins[3].forEach(c=>chain.push([c[0],"cabo · "+c[1]+(c[2]?" · "+String(Math.round(c[2]*10)/10).replace(".",",")+" m":"")]));chain.push([tag,"instrumento"+(ins[6]?" · "+ins[6]:"")])}
+  const chainH=`<div class="cabch">${chain.map((c,i)=>`${i?'<span class="arw">→</span>':""}<span class="n"><b>${esc(c[0])}</b><small>${esc(c[1])}</small></span>`).join("")}</div>`;
+  if(!E){$("#cabbody").innerHTML=chainH+`<div class="obs">A origem ${esc(epu||"(sem EPU)")} não tem posição na maquete; o trajeto não foi traçado.</div>`;cabDraw(null);return}
+  if(!bb){$("#cabbody").innerHTML=chainH+`<div class="obs">${esc(tag)} ainda não tem posição na maquete (ou a área ainda está carregando); o trajeto sai quando a peça aparecer.</div>`;cabDraw(null);CAB.cur=null;return}
+  const kind=mo?"M":"I",pref=mo?1:2,pen=mo?{1:1,2:2,3:4}:{1:1.2,2:1,3:4};
+  const dst=[(bb[0]+bb[3])/2,(bb[1]+bb[4])/2,(bb[2]+bb[5])/2];
+  const [a,da]=cabNear(E,pref),[b,db]=cabNear(dst,pref),r=cabRoute(a,b,pen);
+  if(!r){$("#cabbody").innerHTML=chainH+`<div class="obs">Não há eletrocalha contínua ligando ${esc(epu)} até ${esc(tag)} no modelo.</div>`;cabDraw(null);return}
+  const tot=r.L+da+db,cab=ins?Math.max(0,...ins[3].map(c=>c[2]||0)):0,f1=v=>String(Math.round(v)).replace(".",",");
+  const dif=cab?(tot-cab)/cab:0,big=cab&&Math.abs(tot-cab)>10&&Math.abs(dif)>.3;
+  const R={pts:cabPts(r.path),src:new THREE.Vector3(...E),dst:new THREE.Vector3(...dst)};
+  const parts=Object.entries(r.len).filter(([t,v])=>v>.5).map(([t,v])=>`${f1(v)} m em calha de ${CABT[t]}`).join(" · ");
+  $("#cabbody").innerHTML=chainH+`<div class="cabnum"><div><b>${f1(tot)} m</b><span>rota pela eletrocalha</span></div>${cab?`<div><b>${f1(cab)} m</b><span>lista de cabos</span></div><div class="${big?"bad":"ok"}"><b>${dif>0?"+":""}${Math.round(dif*100)}%</b><span>diferença</span></div>`:`<div><b>—</b><span>sem metragem na lista de cabos</span></div>`}</div>
+   ${big?`<div class="obs alert">Diferença grande entre a rota pela eletrocalha e a metragem da lista de cabos. Conferir a remota/EPU indicada para este TAG, a posição da peça na maquete ou a metragem da lista.</div>`:""}
+   ${(()=>{const pr=[...new Set(r.seq.filter(x=>/^Pipe rack/.test(x[0])).map(x=>x[0].replace("Pipe rack ","")))];return `<div class="cabpr"><b>Pipe racks no caminho:</b> ${pr.length?pr.map(p=>`<span>${esc(p)}</span>`).join(""):"nenhum (vai direto pelas calhas da área)"}</div><ol class="cabseq">${r.seq.map(x=>`<li${/^Pipe rack/.test(x[0])?` class="pr"`:""}><b>${esc(x[0])}</b> ${f1(x[1])} m</li>`).join("")}</ol>`})()}
+   <p class="hint">${parts}. Saída da ${esc(epu)} até a calha: ${f1(da)} m · descida da calha até o TAG: ${f1(db)} m${db>5?" (trecho sem calha modelada)":""}. O trajeto é o caminho mais curto pela rede de eletrocalhas, leitos, perfilados e eletrodutos do modelo; a lista de cabos não diz por qual calha o cabo passa.${ins?" A remota fica no painel da própria EPU (lista de IOs e mapa de redes).":""}</p>
+`;
+  const bx=[1e9,1e9,1e9,-1e9,-1e9,-1e9];[R.src,R.dst,...R.pts].forEach(p=>{bx[0]=Math.min(bx[0],p.x);bx[1]=Math.min(bx[1],p.y);bx[2]=Math.min(bx[2],p.z);bx[3]=Math.max(bx[3],p.x);bx[4]=Math.max(bx[4],p.y);bx[5]=Math.max(bx[5],p.z)});
+  cabDraw(R,bx,[[epu,R.src],[tag,R.dst]]);
+}
+function cabDraw(R,bx,labels){
+  const cv=$("#cabcv");if(!cv)return;
+  if(!CAB.mini){const rd=new THREE.WebGLRenderer({canvas:cv,antialias:true});rd.setPixelRatio(Math.min(2,devicePixelRatio));
+    const sc=new THREE.Scene();sc.background=new THREE.Color(0x0b2232);const cam=new THREE.PerspectiveCamera(40,1,.5,20000);cam.up.set(0,0,1);
+    const oc=new THREE.OrbitControls(cam,cv);oc.enableDamping=true;oc.screenSpacePanning=true;
+    const fit=()=>{const r=cv.parentElement.getBoundingClientRect();rd.setSize(r.width,r.height,false);cam.aspect=r.width/Math.max(1,r.height);cam.updateProjectionMatrix()};new ResizeObserver(fit).observe(cv.parentElement);fit();
+    CAB.mini={rd,sc,cam,oc,obj:null,lab:[]};
+    (function lp(){requestAnimationFrame(lp);const M=CAB.mini;if($("#cabsec").hidden)return;M.oc.update();M.rd.render(M.sc,M.cam);
+      const r=cv.getBoundingClientRect();for(const [el,p] of M.lab){const v=p.clone().project(M.cam);el.style.display=v.z<1?"":"none";el.style.left=((v.x+1)/2*r.width)+"px";el.style.top=((1-v.y)/2*r.height)+"px"}})();}
+  const M=CAB.mini;if(M.obj){M.sc.remove(M.obj);M.obj=null}$("#cablab").innerHTML="";M.lab=[];
+  $("#cabwrap").hidden=!R;if(!R)return;
+  const g=new THREE.Group(),{n,P,ty}=CAB.g,pad=25,pp=[],pc=[],C={1:[.95,.78,.25],2:[.35,.75,.95],3:[.9,.35,.35]};
+  for(let i=0;i<n;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];if(x<bx[0]-pad||x>bx[3]+pad||y<bx[1]-pad||y>bx[4]+pad)continue;pp.push(x,y,z);pc.push(...C[ty[i]])}
+  const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.Float32BufferAttribute(pp,3));pg.setAttribute("color",new THREE.Float32BufferAttribute(pc,3));
+  g.add(new THREE.Points(pg,new THREE.PointsMaterial({size:.35,vertexColors:true,transparent:true,opacity:.45})));
+  g.add(cabObjs(R,false));M.sc.add(g);M.obj=g;
+  for(const [t,p] of labels){const el=document.createElement("span");el.textContent=t;$("#cablab").appendChild(el);M.lab.push([el,p.clone().add(new THREE.Vector3(0,0,2))])}
+  const c=new THREE.Vector3((bx[0]+bx[3])/2,(bx[1]+bx[4])/2,(bx[2]+bx[5])/2),s=Math.max(bx[3]-bx[0],bx[4]-bx[1],20);
+  M.oc.target.copy(c);M.cam.position.set(c.x-s*.55,c.y-s*.95,c.z+s*.85);M.oc.update();
+}
+
+
 let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261208140519';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261214131956';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
