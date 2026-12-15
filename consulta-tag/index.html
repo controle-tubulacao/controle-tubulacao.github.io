@@ -117,6 +117,27 @@ ul.rast{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;fo
 .cableg{position:absolute;left:8px;top:6px;right:8px;font-size:11px;color:var(--onnavy2);display:flex;gap:10px;flex-wrap:wrap}
 .cableg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
 @media (max-width:900px){.cabsec{grid-template-columns:1fr}}
+.arv{position:sticky;top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:min(78vh,760px);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.arv>h2{margin:0;padding:10px 12px 8px;font-size:15px;border-bottom:1px solid var(--line)}
+.arv>h2 small{display:block;font-weight:400;font-size:11.5px;color:var(--mute)}
+.arvb{overflow:auto;padding:6px 4px 10px;font-size:13.5px}
+.arv details{margin:0}.arv summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;min-height:28px}
+.arv summary::-webkit-details-marker{display:none}
+.arv summary::before{content:"";width:0;height:0;border-left:5px solid var(--mute);border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .12s;flex:none}
+.arv details[open]>summary::before{transform:rotate(90deg)}
+.arv summary:hover,.arvt:hover{background:var(--infobg)}
+.arv summary .n{margin-left:auto;font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.arv .d1>summary{font-weight:700}.arv .d2{margin-left:12px}.arv .d3{margin-left:12px}
+.arv .d2>summary b{font-family:var(--mono);font-size:12px;color:var(--accent);min-width:22px}
+.arvl{margin:0 0 4px 30px;display:flex;flex-direction:column}
+.arvt{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:2px 6px;border-radius:5px;font:500 12.5px var(--mono);color:var(--fg)}
+.arvt:focus-visible{outline:2px solid var(--accent)}
+.arvt.on{background:var(--navy2);color:#fff}
+.arvt i{width:8px;height:8px;border-radius:50%;flex:none}
+.arvt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arv .vz{padding:4px 8px;color:var(--mute);font-size:12px}
+@media (min-width:1101px){.wrap{max-width:1760px;grid-template-columns:270px minmax(0,1fr) minmax(0,1.4fr)}.band .in{max-width:1760px;padding-left:calc(max(16px,env(safe-area-inset-left,0px)) + 292px)}.cabsec{grid-column:2/-1}}
+@media (max-width:1100px){.arv{grid-column:1/-1;position:static;max-height:46vh}}
 </style></head><body>
 <div class="band"><div class="in">
   <header class="brand"><span class="mk"></span><div>
@@ -130,6 +151,7 @@ ul.rast{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;fo
   </div>
 </div></div>
 <div class="wrap">
+  <nav class="arv" aria-label="Árvore por frente e área"><h2>Árvore<small>Frente › área › tipo › TAG</small></h2><div class="arvb" id="arvb"></div></nav>
   <div class="left">
     <div id="out"></div>
   </div>
@@ -1866,8 +1888,28 @@ function cabDraw(R,bx,labels){
 }
 
 
+
+/* ================= árvore: frente > área > tipo > TAG ================= */
+const ARV_FR=[["Utilidades",[["40","Tanque de Água Bruta (incluindo poços)"],["30","Osmose"],["36","Sala de Compressores"],["00","Tanque de Condensado"],["42","Tanque de Diesel"],["31","Torre de Resfriamento"],["32","Caldeira"],["24","Biomassa"],["41","ETE · Tratamento de Efluentes"]]],
+ ["Moinho",[["08","Moagem"]]],
+ ["Etanol",[["12","Cozimento e Liquefação"],["13","Fermentação"],["14","Destilaria e Evaporação"],["15","Tanques de Medição"],["16","Mash Milling"],["17","WDG e DDGS"],["18","Dorna Volante"],["20","Tanques de Armazenamento"],["21","Vinhaça e Xarope"],["22","Armazém DDGS e Sistema Pneumático"],["26","Plataforma de Carregamento"],["87","Químicos e Enzimas"]]]];
+const ARV_TP=[["Equipamentos",c=>/^(Equipamento|Bomba|Trocador de calor|Tanque|Vaso \/ tambor|Misturador \/ agitador)$/.test(c)],["Válvulas",c=>c==="Válvula"],["Acessórios de válvula",c=>c==="Acessório de válvula"],["Instrumentos",c=>/^Instrumento/.test(c)]];
+const ARV={};
+(function(){const seen=new Set();R.forEach(x=>{if(seen.has(x.k))return;let a=x.r[13]||"";if(!a){const m=String(x.r[0]).toUpperCase().match(/^[A-Z]+-?(\d{2})\d{3}(?!\d)/);a=m?m[1]:""}
+  if(!a)return;const ti=ARV_TP.findIndex(p=>p[1](x.r[2]||""));if(ti<0)return;const st=status(x.r);if(/^Ignorado/.test(st[0]))return;seen.add(x.k);
+  ((ARV[a]=ARV[a]||[[],[],[],[]])[ti]).push(x)});Object.values(ARV).forEach(L=>L.forEach(l=>l.sort((p,q)=>String(p.r[0]).localeCompare(String(q.r[0]),"pt",{numeric:true}))))})();
+function arvRender(){const n=a=>(ARV[a]||[[],[],[],[]]).reduce((s,l)=>s+l.length,0);
+  $("#arvb").innerHTML=ARV_FR.map(([fr,areas])=>`<details class="d1"><summary>${esc(fr)}<span class="n">${areas.reduce((s,[c])=>s+n(c),0)}</span></summary>`+
+   areas.map(([c,nm])=>`<details class="d2"><summary><b>${c}</b>${esc(nm)}<span class="n">${n(c)}</span></summary>`+
+    ARV_TP.map(([tp],ti)=>{const L=(ARV[c]||[])[ti]||[];return `<details class="d3" data-a="${c}" data-t="${ti}"><summary>${tp}<span class="n">${L.length}</span></summary><div class="arvl"></div></details>`}).join("")+`</details>`).join("")+`</details>`).join("");
+  $("#arvb").querySelectorAll("details.d3").forEach(d=>d.addEventListener("toggle",()=>{if(!d.open)return;const box=d.querySelector(".arvl");if(box.dataset.ok)return;box.dataset.ok=1;
+    const L=(ARV[d.dataset.a]||[])[+d.dataset.t]||[];
+    box.innerHTML=L.length?L.map((x,i)=>{const c=STC[status(x.r)[1]]||[138,154,163];return `<button class="arvt" data-i="${i}" title="${esc(status(x.r)[0])}"><i style="background:rgb(${c})"></i><span>${esc(x.r[0])}</span></button>`}).join(""):'<div class="vz">Nenhum nesta área.</div>';
+    box.querySelectorAll(".arvt").forEach(b=>b.onclick=()=>{document.querySelectorAll(".arvt.on").forEach(o=>o.classList.remove("on"));b.classList.add("on");$("#q").value=L[+b.dataset.i].r[0];run();if(innerWidth<=1100)$("#out").scrollIntoView({behavior:"smooth",block:"start"})})}))}
+arvRender();
+
 let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261214142950';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261215084547';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
