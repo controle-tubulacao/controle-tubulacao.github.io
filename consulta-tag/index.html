@@ -167,7 +167,7 @@ ul.rast{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;fo
   </section>
 <section class="cabsec" id="cabsec" hidden aria-label="Caminho do cabo"><h2 id="cabtit">Caminho do cabo</h2><div id="cabbody"></div>
   <div id="cabwrap" hidden><canvas id="cabcv" aria-label="Rota do cabo pela eletrocalha"></canvas><div id="cablab"></div>
-  <div class="cableg"><span><i style="background:#2fbf63"></i>subestação</span><span><i style="background:#ff7a00"></i>rota do cabo</span><span><i style="background:#e5483d"></i>TAG</span><span><i style="background:#f2c740"></i>calha de força</span><span><i style="background:#59bff2"></i>calha de instrumentação</span><span><i style="background:#e65a5a"></i>média tensão</span><span><i class="rk"></i>pipe rack (estrutura e tubos)</span></div></div>
+  <div class="cableg"><span><i style="background:#2fbf63"></i>subestação</span><span><i style="background:#ff7a00"></i>rota do cabo</span><span><i style="background:#e5483d"></i>TAG</span><span><i style="background:#f2c740"></i>calha de força</span><span><i style="background:#59bff2"></i>calha de instrumentação</span><span><i style="background:#e65a5a"></i>média tensão</span><span><i class="rk"></i>pipe rack (estrutura e tubos)</span><span><i style="background:#fff"></i>sem calha no modelo (trajeto estimado)</span></div></div>
 </section>
 </div>
 <script>/**
@@ -1831,7 +1831,9 @@ function cabObjs(R,big){
   const tube=pts=>{const cp=new THREE.CurvePath();for(let k=1;k<pts.length;k++)cp.add(new THREE.LineCurve3(pts[k-1],pts[k]));return new THREE.Mesh(new THREE.TubeGeometry(cp,Math.max(8,pts.length*6),r,8,false),new THREE.MeshBasicMaterial({color:0xff7a00}))};
   if(R.pts.length>1){g.add(tube(R.pts));const top=new THREE.Line(new THREE.BufferGeometry().setFromPoints(R.pts),new THREE.LineBasicMaterial({color:0xffb347,transparent:true,opacity:.55,depthTest:false}));top.renderOrder=1002;g.add(top)}
   const dash=(a,b)=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineDashedMaterial({color:0xffffff,dashSize:.6,gapSize:.4,depthTest:false}));l.computeLineDistances();l.renderOrder=1003;g.add(l)};
-  if(R.pts.length){dash(R.src,R.pts[0]);dash(R.pts[R.pts.length-1],R.dst)}
+  const est=pts=>{if(pts.length<2)return;const cp=new THREE.CurvePath();for(let k=1;k<pts.length;k++)if(pts[k].distanceTo(pts[k-1])>.01)cp.add(new THREE.LineCurve3(pts[k-1],pts[k]));if(!cp.curves.length)return;
+    const m=new THREE.Mesh(new THREE.TubeGeometry(cp,Math.max(8,pts.length*8),r*.8,8,false),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55,depthTest:false}));m.renderOrder=1003;g.add(m);for(let k=1;k<pts.length;k++)dash(pts[k-1],pts[k])};
+  if(R.pts.length){est(R.ea||[R.src,R.pts[0]]);est(R.eb||[R.pts[R.pts.length-1],R.dst])}
   const ball=(p,c,s)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(s,20,14),new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true,opacity:.9}));m.position.copy(p);m.renderOrder=1004;g.add(m)};
   ball(R.src,0x2fbf63,big?1.6:1.1);ball(R.dst,0xe5483d,big?1.0:.7);return g;
 }
@@ -1860,16 +1862,20 @@ async function cabShow(x,bb){
   if(!bb){$("#cabbody").innerHTML=chainH+`<div class="obs">${esc(tag)} ainda não tem posição na maquete (ou a área ainda está carregando); o trajeto sai quando a peça aparecer.</div>`;cabDraw(null);CAB.cur=null;return}
   const kind=mo?"M":"I",pref=mo?1:2,pen=mo?{1:1,2:2,3:4}:{1:1.2,2:1,3:4};
   const dst=[(bb[0]+bb[3])/2,(bb[1]+bb[4])/2,(bb[2]+bb[5])/2];
-  const [a,da]=cabNear(E,pref),[b,db]=cabNear(dst,pref),r=cabRoute(a,b,pen);
+  let [a,da]=cabNear(E,pref),[b,db]=cabNear(dst,pref);const r=cabRoute(a,b,pen);
   if(!r){$("#cabbody").innerHTML=chainH+`<div class="obs">Não há eletrocalha contínua ligando ${esc(epu)} até ${esc(tag)} no modelo.</div>`;cabDraw(null);return}
+  /* trecho sem calha no modelo: trajeto estimado em L (desce na vertical da calha e segue no nível do TAG, primeiro em X, depois em Y) */
+  const ort=(p,q)=>{const a=new THREE.Vector3(...p),b=new THREE.Vector3(...q),m1=new THREE.Vector3(a.x,a.y,b.z),m2=new THREE.Vector3(b.x,a.y,b.z);return {pts:[a,m1,m2,b],L:Math.abs(a.z-b.z)+Math.abs(a.x-b.x)+Math.abs(a.y-b.y)}};
+  const Pp=i=>[CAB.g.P[i*3],CAB.g.P[i*3+1],CAB.g.P[i*3+2]],oA=ort(Pp(a),E),oB=ort(Pp(b),dst);oA.pts.reverse();
+  da=da>1?oA.L:da;db=db>1?oB.L:db;
   const tot=r.L+da+db,cab=ins?Math.max(0,...ins[3].map(c=>c[2]||0)):0,f1=v=>String(Math.round(v)).replace(".",",");
   const dif=cab?(tot-cab)/cab:0,big=cab&&Math.abs(tot-cab)>10&&Math.abs(dif)>.3;
-  const R={pts:cabPts(r.path),src:new THREE.Vector3(...E),dst:new THREE.Vector3(...dst)};
+  const R={pts:cabPts(r.path),src:new THREE.Vector3(...E),dst:new THREE.Vector3(...dst),ea:da>1?oA.pts:null,eb:db>1?oB.pts:null};
   const parts=Object.entries(r.len).filter(([t,v])=>v>.5).map(([t,v])=>`${f1(v)} m em calha de ${CABT[t]}`).join(" · ");
-  $("#cabbody").innerHTML=chainH+`<div class="cabnum"><div><b>${f1(tot)} m</b><span>rota pela eletrocalha</span></div>${cab?`<div><b>${f1(cab)} m</b><span>lista de cabos</span></div><div class="${big?"bad":"ok"}"><b>${dif>0?"+":""}${Math.round(dif*100)}%</b><span>diferença</span></div>`:`<div><b>—</b><span>sem metragem na lista de cabos</span></div>`}</div>
+  $("#cabbody").innerHTML=chainH+`<div class="cabnum"><div><b>${f1(tot)} m</b><span>${(da>1||db>1)?`rota total: ${f1(r.L+(da>1?0:da)+(db>1?0:db))} m em calha + ${f1((da>1?da:0)+(db>1?db:0))} m estimados`:"rota pela eletrocalha"}</span></div>${cab?`<div><b>${f1(cab)} m</b><span>lista de cabos</span></div><div class="${big?"bad":"ok"}"><b>${dif>0?"+":""}${Math.round(dif*100)}%</b><span>diferença</span></div>`:`<div><b>—</b><span>sem metragem na lista de cabos</span></div>`}</div>
    ${big?`<div class="obs alert">Diferença grande entre a rota pela eletrocalha e a metragem da lista de cabos. Conferir a remota/EPU indicada para este TAG, a posição da peça na maquete ou a metragem da lista.</div>`:""}
    ${(()=>{const pr=[...new Set(r.seq.filter(x=>/^Pipe rack/.test(x[0])).map(x=>x[0].replace("Pipe rack ","")))];return `<div class="cabpr"><b>Pipe racks no caminho:</b> ${pr.length?pr.map(p=>`<span>${esc(p)}</span>`).join(""):"nenhum (vai direto pelas calhas da área)"}</div><ol class="cabseq">${r.seq.map(x=>`<li${/^Pipe rack/.test(x[0])?` class="pr"`:""}><b>${esc(x[0])}</b> ${f1(x[1])} m</li>`).join("")}</ol>`})()}
-   <p class="hint">${parts}. Saída da ${esc(epu)} até a calha: ${f1(da)} m · descida da calha até o TAG: ${f1(db)} m${db>5?" (trecho sem calha modelada)":""}. O trajeto é o caminho mais curto pela rede de eletrocalhas, leitos, perfilados e eletrodutos do modelo; a lista de cabos não diz por qual calha o cabo passa.${ins?" A remota fica no painel da própria EPU (lista de IOs e mapa de redes).":""}</p>
+   <p class="hint">${parts}. Saída da ${esc(epu)} até a calha: ${f1(da)} m${da>1?" (sem calha no modelo; trajeto estimado)":""} · da calha até o TAG: ${f1(db)} m${db>1?" (sem calha no modelo; trajeto estimado, em branco no 3D: desce na vertical e segue no nível do TAG)":""}. O trajeto é o caminho mais curto pela rede de eletrocalhas, leitos, perfilados e eletrodutos do modelo; a lista de cabos não diz por qual calha o cabo passa.${ins?" A remota fica no painel da própria EPU (lista de IOs e mapa de redes).":""}</p>
 `;
   const bx=[1e9,1e9,1e9,-1e9,-1e9,-1e9];[R.src,R.dst,...R.pts].forEach(p=>{bx[0]=Math.min(bx[0],p.x);bx[1]=Math.min(bx[1],p.y);bx[2]=Math.min(bx[2],p.z);bx[3]=Math.max(bx[3],p.x);bx[4]=Math.max(bx[4],p.y);bx[5]=Math.max(bx[5],p.z)});
   cabDraw(R,bx,[[epu,R.src],[tag,R.dst]]);
@@ -1888,8 +1894,10 @@ function cabDraw(R,bx,labels){
   $("#cabwrap").hidden=!R;if(!R)return;
   const g=new THREE.Group(),{n,P,ty}=CAB.g,pad=25,pp=[],pc=[],C={1:[.95,.78,.25],2:[.35,.75,.95],3:[.9,.35,.35]};
   for(let i=0;i<n;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];if(x<bx[0]-pad||x>bx[3]+pad||y<bx[1]-pad||y>bx[4]+pad)continue;pp.push(x,y,z);pc.push(...C[ty[i]])}
-  const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.Float32BufferAttribute(pp,3));pg.setAttribute("color",new THREE.Float32BufferAttribute(pc,3));
-  {const pts=new THREE.Points(pg,new THREE.PointsMaterial({size:.35,vertexColors:true,transparent:true,opacity:.85,depthTest:false}));pts.renderOrder=10;g.add(pts)}
+  /* calhas do modelo elétrico como peças sólidas: um bloco por célula de 0,5 m, na cor do tipo */
+  {const nI=pp.length/3,im=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,.5,.5),new THREE.MeshLambertMaterial({color:0xffffff}),nI),mt=new THREE.Matrix4(),col=new THREE.Color();
+   for(let i=0;i<nI;i++){mt.makeTranslation(pp[i*3],pp[i*3+1],pp[i*3+2]);im.setMatrixAt(i,mt);im.setColorAt(i,col.setRGB(pc[i*3],pc[i*3+1],pc[i*3+2]))}
+   im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;g.add(im)}
   g.add(cabObjs(R,false));M.sc.add(g);M.obj=g;
   cabRack().then(K=>{if(!K||M.obj!==g)return;const m=cabRackMesh(K,bx,pad);if(m)g.add(m)});
   for(const [t,p] of labels){const el=document.createElement("span");el.textContent=t;$("#cablab").appendChild(el);M.lab.push([el,p.clone().add(new THREE.Vector3(0,0,2))])}
@@ -1922,4 +1930,4 @@ let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261215091331';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261215094421';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
