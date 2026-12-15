@@ -115,6 +115,7 @@ ul.rast{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;fo
 #cabcv{display:block;width:100%;height:100%;cursor:grab}
 #cablab span{position:absolute;transform:translate(-50%,-100%);background:rgba(8,31,46,.85);color:#fff;font:600 11px var(--mono);padding:2px 6px;border-radius:4px;pointer-events:none;white-space:nowrap}
 .cableg{position:absolute;left:8px;top:6px;right:8px;font-size:11px;color:var(--onnavy2);display:flex;gap:10px;flex-wrap:wrap}
+.cableg i.rk{background:#9aa6ae}
 .cableg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
 @media (max-width:900px){.cabsec{grid-template-columns:1fr}}
 .arv{position:sticky;top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:min(78vh,760px);display:flex;flex-direction:column;min-width:0;overflow:hidden}
@@ -166,7 +167,7 @@ ul.rast{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;fo
   </section>
 <section class="cabsec" id="cabsec" hidden aria-label="Caminho do cabo"><h2 id="cabtit">Caminho do cabo</h2><div id="cabbody"></div>
   <div id="cabwrap" hidden><canvas id="cabcv" aria-label="Rota do cabo pela eletrocalha"></canvas><div id="cablab"></div>
-  <div class="cableg"><span><i style="background:#2fbf63"></i>subestação</span><span><i style="background:#ff7a00"></i>rota do cabo</span><span><i style="background:#e5483d"></i>TAG</span><span><i style="background:#f2c740"></i>calha de força</span><span><i style="background:#59bff2"></i>calha de instrumentação</span><span><i style="background:#e65a5a"></i>média tensão</span></div></div>
+  <div class="cableg"><span><i style="background:#2fbf63"></i>subestação</span><span><i style="background:#ff7a00"></i>rota do cabo</span><span><i style="background:#e5483d"></i>TAG</span><span><i style="background:#f2c740"></i>calha de força</span><span><i style="background:#59bff2"></i>calha de instrumentação</span><span><i style="background:#e65a5a"></i>média tensão</span><span><i class="rk"></i>pipe rack (estrutura e tubos)</span></div></div>
 </section>
 </div>
 <script>/**
@@ -1834,6 +1835,13 @@ function cabObjs(R,big){
   const ball=(p,c,s)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(s,20,14),new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true,opacity:.9}));m.position.copy(p);m.renderOrder=1004;g.add(m)};
   ball(R.src,0x2fbf63,big?1.6:1.1);ball(R.dst,0xe5483d,big?1.0:.7);return g;
 }
+/* pipe rack em cinza (áreas 82 e 83 da maquete): carrega uma vez, recorta pela caixa da rota */
+function cabRack(){if(CAB.rk)return CAB.rk;return CAB.rk=GET.bin("cab/rack.bin").then(buf=>{const dv=new DataView(buf),nv=dv.getInt32(0,true),nt=dv.getInt32(4,true),ox=dv.getFloat32(8,true),oy=dv.getFloat32(12,true),oz=dv.getFloat32(16,true),s=dv.getFloat32(20,true);
+  let o=24;const q=new Int16Array(buf.slice(o,o+nv*6));o+=nv*6;o+=(4-o%4)%4;const T=new Uint32Array(buf.slice(o,o+nt*12));
+  const P=new Float32Array(nv*3);for(let i=0;i<nv;i++){P[i*3]=ox+q[i*3]*s;P[i*3+1]=oy+q[i*3+1]*s;P[i*3+2]=oz+q[i*3+2]*s}return {P,T,nt}}).catch(()=>null)}
+function cabRackMesh(K,bx,pad){const {P,T,nt}=K,ix=[];for(let t=0;t<nt;t++){const a=T[t*3]*3;const x=P[a],y=P[a+1];if(x<bx[0]-pad||x>bx[3]+pad||y<bx[1]-pad||y>bx[4]+pad)continue;ix.push(T[t*3],T[t*3+1],T[t*3+2])}
+  if(!ix.length)return null;const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setIndex(ix);g.computeVertexNormals();
+  return new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x9aa6ae,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}))}
 let cabMain=null;
 function cabHide(){const s=$("#cabsec");if(s)s.hidden=true;if(cabMain){SC.remove(cabMain);cabMain=null}CAB.cur=null}
 async function cabShow(x,bb){
@@ -1872,6 +1880,7 @@ function cabDraw(R,bx,labels){
     const sc=new THREE.Scene();sc.background=new THREE.Color(0x0b2232);const cam=new THREE.PerspectiveCamera(40,1,.5,20000);cam.up.set(0,0,1);
     const oc=new THREE.OrbitControls(cam,cv);oc.enableDamping=true;oc.screenSpacePanning=true;
     const fit=()=>{const r=cv.parentElement.getBoundingClientRect();rd.setSize(r.width,r.height,false);cam.aspect=r.width/Math.max(1,r.height);cam.updateProjectionMatrix()};new ResizeObserver(fit).observe(cv.parentElement);fit();
+    sc.add(new THREE.HemisphereLight(0xffffff,0x3a4a55,.85));const dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(-.5,-.8,1);sc.add(dl);
     CAB.mini={rd,sc,cam,oc,obj:null,lab:[]};
     (function lp(){requestAnimationFrame(lp);const M=CAB.mini;if($("#cabsec").hidden)return;M.oc.update();M.rd.render(M.sc,M.cam);
       const r=cv.getBoundingClientRect();for(const [el,p] of M.lab){const v=p.clone().project(M.cam);el.style.display=v.z<1?"":"none";el.style.left=((v.x+1)/2*r.width)+"px";el.style.top=((1-v.y)/2*r.height)+"px"}})();}
@@ -1880,8 +1889,9 @@ function cabDraw(R,bx,labels){
   const g=new THREE.Group(),{n,P,ty}=CAB.g,pad=25,pp=[],pc=[],C={1:[.95,.78,.25],2:[.35,.75,.95],3:[.9,.35,.35]};
   for(let i=0;i<n;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];if(x<bx[0]-pad||x>bx[3]+pad||y<bx[1]-pad||y>bx[4]+pad)continue;pp.push(x,y,z);pc.push(...C[ty[i]])}
   const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.Float32BufferAttribute(pp,3));pg.setAttribute("color",new THREE.Float32BufferAttribute(pc,3));
-  g.add(new THREE.Points(pg,new THREE.PointsMaterial({size:.35,vertexColors:true,transparent:true,opacity:.45})));
+  {const pts=new THREE.Points(pg,new THREE.PointsMaterial({size:.35,vertexColors:true,transparent:true,opacity:.85,depthTest:false}));pts.renderOrder=10;g.add(pts)}
   g.add(cabObjs(R,false));M.sc.add(g);M.obj=g;
+  cabRack().then(K=>{if(!K||M.obj!==g)return;const m=cabRackMesh(K,bx,pad);if(m)g.add(m)});
   for(const [t,p] of labels){const el=document.createElement("span");el.textContent=t;$("#cablab").appendChild(el);M.lab.push([el,p.clone().add(new THREE.Vector3(0,0,2))])}
   const c=new THREE.Vector3((bx[0]+bx[3])/2,(bx[1]+bx[4])/2,(bx[2]+bx[5])/2),s=Math.max(bx[3]-bx[0],bx[4]-bx[1],20);
   M.oc.target.copy(c);M.cam.position.set(c.x-s*.55,c.y-s*.95,c.z+s*.85);M.oc.update();
@@ -1912,4 +1922,4 @@ let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261215084547';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261215091331';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
