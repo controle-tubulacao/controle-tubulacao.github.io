@@ -167,7 +167,7 @@ ul.rast{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;fo
   </section>
 <section class="cabsec" id="cabsec" hidden aria-label="Caminho do cabo"><h2 id="cabtit">Caminho do cabo</h2><div id="cabbody"></div>
   <div id="cabwrap" hidden><canvas id="cabcv" aria-label="Rota do cabo pela eletrocalha"></canvas><div id="cablab"></div>
-  <div class="cableg"><span><i style="background:#2fbf63"></i>subestação</span><span><i style="background:#ff7a00"></i>rota do cabo</span><span><i style="background:#e5483d"></i>TAG</span><span><i style="background:#f2c740"></i>calha de força</span><span><i style="background:#59bff2"></i>calha de instrumentação</span><span><i style="background:#e65a5a"></i>média tensão</span><span><i class="rk"></i>pipe rack (estrutura e tubos)</span><span><i style="background:linear-gradient(90deg,rgba(242,199,64,.45),rgba(89,191,242,.45))"></i>calha só na planta BR05 (sem modelo 3D)</span><span><i style="background:#fff"></i>sem calha no modelo nem na planta (trajeto estimado)</span></div></div>
+  <div class="cableg"><span><i style="background:#2fbf63"></i>subestação</span><span><i style="background:#ff7a00"></i>rota do cabo</span><span><i style="background:#e5483d"></i>TAG</span><span><i style="background:#f2c740"></i>calha de força</span><span><i style="background:#59bff2"></i>calha de instrumentação</span><span><i style="background:#e65a5a"></i>média tensão</span><span><i class="rk"></i>pipe rack (estrutura e tubos)</span><span><i style="background:#fff"></i>trajeto estimado (sem calha no modelo nem na planta)</span></div></div>
 </section>
 </div>
 <script>/**
@@ -1827,8 +1827,9 @@ function cabRoute(a,b,pen){
 function cabPts(path){const {P}=CAB.g,o=[];for(const i of path){const v=new THREE.Vector3(P[i*3],P[i*3+1],P[i*3+2]);
   if(o.length>=2){const a=o[o.length-2],b=o[o.length-1],d1=b.clone().sub(a).normalize(),d2=v.clone().sub(b).normalize();if(d1.dot(d2)>.995){o[o.length-1]=v;continue}}o.push(v)}return o}
 function cabObjs(R,big){
-  const g=new THREE.Group(),r=big?.35:.22;
-  const tube=pts=>{const cp=new THREE.CurvePath();for(let k=1;k<pts.length;k++)cp.add(new THREE.LineCurve3(pts[k-1],pts[k]));return new THREE.Mesh(new THREE.TubeGeometry(cp,Math.max(8,pts.length*6),r,8,false),new THREE.MeshBasicMaterial({color:0xff7a00}))};
+  const g=new THREE.Group(),r=big?.35:.4;
+  /* no 3D do cabo a rota fica sempre por cima das calhas e do rack: é a linha que alimenta o TAG */
+  const tube=pts=>{const cp=new THREE.CurvePath();for(let k=1;k<pts.length;k++)cp.add(new THREE.LineCurve3(pts[k-1],pts[k]));const m=new THREE.Mesh(new THREE.TubeGeometry(cp,Math.max(8,pts.length*6),r,8,false),new THREE.MeshBasicMaterial(big?{color:0xff7a00}:{color:0xff7a00,depthTest:false}));if(!big)m.renderOrder=1001;return m};
   if(R.pts.length>1){g.add(tube(R.pts));const top=new THREE.Line(new THREE.BufferGeometry().setFromPoints(R.pts),new THREE.LineBasicMaterial({color:0xffb347,transparent:true,opacity:.55,depthTest:false}));top.renderOrder=1002;g.add(top)}
   const dash=(a,b)=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineDashedMaterial({color:0xffffff,dashSize:.6,gapSize:.4,depthTest:false}));l.computeLineDistances();l.renderOrder=1003;g.add(l)};
   const est=pts=>{if(pts.length<2)return;const cp=new THREE.CurvePath();for(let k=1;k<pts.length;k++)if(pts[k].distanceTo(pts[k-1])>.01)cp.add(new THREE.LineCurve3(pts[k-1],pts[k]));if(!cp.curves.length)return;
@@ -1884,7 +1885,7 @@ async function cabShow(x,bb){
    ${difE?`<div class="obs alert">A lista DE-PARA ${esc(dS[0][6])} dá origem na ${esc(epuD)}, e o Projeto Alpha na ${esc(epu)}. O trajeto foi traçado a partir da ${esc(epu)}; conferir qual vale.</div>`:""}
    ${big?`<div class="obs alert">Diferença grande entre a rota pela eletrocalha e a metragem da lista de cabos. Conferir a remota/EPU indicada para este TAG, a posição da peça na maquete ou a metragem da lista.</div>`:""}
    ${(()=>{const pr=[...new Set(r.seq.filter(x=>/^Pipe rack/.test(x[0])).map(x=>x[0].replace("Pipe rack ","")))];return `<div class="cabpr"><b>Pipe racks no caminho:</b> ${pr.length?pr.map(p=>`<span>${esc(p)}</span>`).join(""):"nenhum (vai direto pelas calhas da área)"}</div><ol class="cabseq">${r.seq.map(x=>`<li${/^Pipe rack/.test(x[0])?` class="pr"`:""}><b>${esc(x[0])}</b> ${f1(x[1])} m</li>`).join("")}</ol>`})()}
-   ${(()=>{const ds=r.seq.filter(x=>/desenho/.test(x[0]));if(!ds.length)return"";const m=ds.reduce((s,x)=>s+x[1],0),pl=[...new Set(ds.map(x=>(x[0].match(/D102-\d{5} R\d+/)||[""])[0]))].join(", ");return `<div class="obs">${f1(m)} m do trajeto passam por calha que existe só na planta ${esc(pl)} (pacote BR05) e ainda não está no modelo 3D: translúcida no 3D.</div>`})()}
+   ${(()=>{const ds=r.seq.filter(x=>/desenho/.test(x[0]));if(!ds.length)return"";const m=ds.reduce((s,x)=>s+x[1],0),pl=[...new Set(ds.map(x=>(x[0].match(/D102-\d{5} R\d+/)||[""])[0]))].join(", ");return `<div class="obs">${f1(m)} m do trajeto passam por calha que existe só na planta ${esc(pl)} (pacote BR05) e ainda não está no modelo 3D: é a ligação do pipe rack até o TAG, mostrada só pela linha da rota.</div>`})()}
    <p class="hint">${parts}. Saída da ${esc(epu)} até a calha: ${f1(da)} m${da>1?" (sem calha no modelo; trajeto estimado)":""} · da calha até o TAG: ${f1(db)} m${db>1?" (sem calha no modelo; trajeto estimado, em branco no 3D: desce na vertical e segue no nível do TAG)":""}. O trajeto é o caminho mais curto pela rede de eletrocalhas, leitos, perfilados e eletrodutos do modelo; a lista de cabos não diz por qual calha o cabo passa.${ins?" A remota fica no painel da própria EPU (lista de IOs e mapa de redes).":""}</p>
 `;
   const bx=[1e9,1e9,1e9,-1e9,-1e9,-1e9];[R.src,R.dst,...R.pts].forEach(p=>{bx[0]=Math.min(bx[0],p.x);bx[1]=Math.min(bx[1],p.y);bx[2]=Math.min(bx[2],p.z);bx[3]=Math.max(bx[3],p.x);bx[4]=Math.max(bx[4],p.y);bx[5]=Math.max(bx[5],p.z)});
@@ -1904,14 +1905,14 @@ function cabDraw(R,bx,labels){
   $("#cabwrap").hidden=!R;if(!R)return;
   const g=new THREE.Group(),{n,P,ty,lb,rot}=CAB.g,pad=25,pp=[],pc=[],qp=[],qc=[],C={1:[.95,.78,.25],2:[.35,.75,.95],3:[.9,.35,.35]};
   if(!CAB.desL)CAB.desL=new Set(rot.map((s,i)=>/desenho/i.test(s)?i:-1).filter(i=>i>=0));
-  for(let i=0;i<n;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];if(x<bx[0]-pad||x>bx[3]+pad||y<bx[1]-pad||y>bx[4]+pad)continue;if(CAB.desL.has(lb[i])){qp.push(x,y,z);qc.push(...C[ty[i]])}else{pp.push(x,y,z);pc.push(...C[ty[i]])}}
-  /* calhas do modelo elétrico como peças sólidas (um bloco por célula de 0,5 m, na cor do tipo);
-     calhas que só existem nas plantas do pacote BR05 (sem modelo 3D): mesma cor, translúcidas */
+  for(let i=0;i<n;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];if(x<bx[0]-pad||x>bx[3]+pad||y<bx[1]-pad||y>bx[4]+pad)continue;if(CAB.desL.has(lb[i]))continue;pp.push(x,y,z);pc.push(...C[ty[i]])}
+  /* calhas do modelo elétrico como peças sólidas (um bloco por célula de 0,5 m, na cor do tipo).
+     As calhas que só existem nas plantas BR05 não são desenhadas: servem só para a rota achar a
+     ligação pipe rack → TAG, que aparece na própria linha da rota. */
   const inst=(pp,pc,mat)=>{const nI=pp.length/3;if(!nI)return;const im=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,.5,.5),mat,nI),mt=new THREE.Matrix4(),col=new THREE.Color();
    for(let i=0;i<nI;i++){mt.makeTranslation(pp[i*3],pp[i*3+1],pp[i*3+2]);im.setMatrixAt(i,mt);im.setColorAt(i,col.setRGB(pc[i*3],pc[i*3+1],pc[i*3+2]))}
    im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;g.add(im)};
   inst(pp,pc,new THREE.MeshLambertMaterial({color:0xffffff}));
-  inst(qp,qc,new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.45,depthWrite:false}));
   g.add(cabObjs(R,false));M.sc.add(g);M.obj=g;
   cabRack().then(K=>{if(!K||M.obj!==g)return;const m=cabRackMesh(K,bx,pad);if(m)g.add(m)});
   for(const [t,p] of labels){const el=document.createElement("span");el.textContent=t;$("#cablab").appendChild(el);M.lab.push([el,p.clone().add(new THREE.Vector3(0,0,2))])}
@@ -1944,4 +1945,4 @@ let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261215124439';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261215152945';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
