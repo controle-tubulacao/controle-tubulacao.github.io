@@ -117,6 +117,8 @@ ul.rast{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;fo
 .cableg{position:absolute;left:8px;top:6px;right:8px;font-size:11px;color:var(--onnavy2);display:flex;gap:10px;flex-wrap:wrap}
 .cableg i.rk{background:#9aa6ae}
 .cableg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
+/* a maquete de cima rola junto com a página: presa (sticky) ela ficava por baixo do Caminho do cabo */
+.viewer{position:relative;top:auto}
 @media (max-width:900px){.cabsec{grid-template-columns:1fr}}
 .arv{position:sticky;top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:min(78vh,760px);display:flex;flex-direction:column;min-width:0;overflow:hidden}
 .arv>h2{margin:0;padding:10px 12px 8px;font-size:15px;border-bottom:1px solid var(--line)}
@@ -1945,4 +1947,4 @@ let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261215152945';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261215155521';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
