@@ -2619,4 +2619,26 @@ renderFilters();renderHome();renderOut();renderPunch();
   if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
 })();
 </script>
+<style id="etatabs-css">.fbox .kz{position:relative;width:220%}.fbox .kz img{width:100%}.fbox .kz i{position:absolute;border:3px solid var(--c);background:color-mix(in srgb,var(--c) 28%,transparent);border-radius:3px;pointer-events:none}</style>
+<script id="etatabs">
+(function(){
+ const ETAT=["e12"],LOADED={},V='12150940';
+ function apply(id,x){const a=AREA[id];if(!a)return;a.subs=x.subs;a.proc=x.proc;a.flux=x.flux;a.only3d=0;BLK[id]=x.blk;
+  const T=x.items,items=T.rows.map(v=>{const r={};T.cols.forEach((c,i)=>{if(v[i]!==0)r[c]=T.st[v[i]]});return r});
+  BYAREA[id]=[];for(const r of items){r.ar=id;ITEMS.push(r);BYAREA[id].push(r);ITEM[r.id]=r;if(r.k==='Tubulação')LINE3D[id+'|'+r.lk]=Math.max(LINE3D[id+'|'+r.lk]||0,r.m3||0)}}
+ const _open=openArea;
+ openArea=function(id,tab){if(ETAT.includes(id)&&!LOADED[id]){LOADED[id]=1;fetch('etatabs/'+id+'.json?v='+V).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(x=>apply(id,x)).catch(e=>{LOADED[id]=0;console.warn('etatabs',id,e)}).finally(()=>_open(id,tab));return}_open(id,tab)};
+ const _pfd=drawPFD;
+ drawPFD=function(id){const a=AREA[id];if(!a||!(a.tab==='eta'||a.tab==='moi'))return _pfd(id);
+  const pane=document.getElementById(a.tab==='eta'?'paneEta':'paneMoi'),src=pane&&pane.querySelector('#tb'+(a.tab==='eta'?'e':'m')+a.code);
+  const sec=src&&src.closest('.wrap');
+  if(!sec){$('#pb').innerHTML=`<div class="bd"><h4 class="ptitle">Fluxo de processo · ${esc(a.code)} ${esc(a.title)}</h4><p class="fnote">Figura da área não encontrada na aba ${a.tab==='eta'?'Etanol':'Moinhos'}.</p></div>`;return}
+  const c=sec.cloneNode(true),nid=src.id+'_m';
+  c.querySelectorAll('[id]').forEach(e=>{if(e.id===src.id)e.id=nid;else e.removeAttribute('id')});
+  c.querySelectorAll('[data-fw="'+src.id+'"]').forEach(e=>e.dataset.fw=nid);c.querySelectorAll('[data-tzoom="'+src.id+'"]').forEach(e=>e.dataset.tzoom=nid);c.querySelectorAll('[data-tz="'+src.id+'"]').forEach(e=>e.dataset.tz=nid);
+  const h=c.querySelector('h3');if(h)h.remove();
+  $('#pb').innerHTML=`<div class="bd"><h4 class="ptitle">Fluxo de processo · ${esc(a.code)} ${esc(a.title)}</h4><div class="bdleg"><span>Mesma figura da aba ${a.tab==='eta'?'Etanol':'Moinhos'}: rede de linhas tirada da maquete, ligada aos equipamentos. <b>Passe o mouse</b> numa linha para ver isométrico, status, válvulas e instrumentos; num equipamento, a descrição da EAP e as linhas que chegam nele.</span></div></div>`;
+  $('#pb').appendChild(c);requestAnimationFrame(mFit)};
+})();
+</script>
 </body></html>
