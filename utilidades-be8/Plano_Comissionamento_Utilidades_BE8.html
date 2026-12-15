@@ -2622,7 +2622,7 @@ renderFilters();renderHome();renderOut();renderPunch();
 <style id="etatabs-css">.fbox .kz{position:relative;width:220%}.fbox .kz img{width:100%}.fbox .kz i{position:absolute;border:3px solid var(--c);background:color-mix(in srgb,var(--c) 28%,transparent);border-radius:3px;pointer-events:none}</style>
 <script id="etatabs">
 (function(){
- const ETAT=["e12", "e13", "e14", "e15", "e16", "e17", "e18", "e20", "e21", "e22", "e26", "e87", "m08"],LOADED={},V='12150948';
+ const ETAT=["e12", "e13", "e14", "e15", "e16", "e17", "e18", "e20", "e21", "e22", "e26", "e87", "m08"],LOADED={},V='12151028';
  function apply(id,x){const a=AREA[id];if(!a)return;a.subs=x.subs;a.proc=x.proc;a.flux=x.flux;a.only3d=0;BLK[id]=x.blk;
   const T=x.items,items=T.rows.map(v=>{const r={};T.cols.forEach((c,i)=>{if(v[i]!==0)r[c]=T.st[v[i]]});return r});
   BYAREA[id]=[];for(const r of items){r.ar=id;ITEMS.push(r);BYAREA[id].push(r);ITEM[r.id]=r;if(r.k==='Tubulação')LINE3D[id+'|'+r.lk]=Math.max(LINE3D[id+'|'+r.lk]||0,r.m3||0)}}
@@ -2641,5 +2641,6 @@ renderFilters();renderHome();renderOut();renderPunch();
   requestAnimationFrame(mFit)};
 })();
 </script>
+
 
 </body></html>
