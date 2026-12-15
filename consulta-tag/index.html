@@ -1868,10 +1868,14 @@ async function cabShow(x,bb){
   const epuD=dS.length?epuOf(dS[0][3]):"",difE=epuD&&epu&&epuD!==epu;
   const chainH=`<div class="cabch">${chain.map((c,i)=>`${i?'<span class="arw">→</span>':""}<span class="n"><b>${esc(c[0])}</b><small>${esc(c[1])}</small></span>`).join("")}</div>`;
   if(!E){$("#cabbody").innerHTML=chainH+`<div class="obs">A origem ${esc(epu||"(sem EPU)")} não tem posição na maquete; o trajeto não foi traçado.</div>`;cabDraw(null);return}
-  if(!bb){$("#cabbody").innerHTML=chainH+`<div class="obs">${esc(tag)} ainda não tem posição na maquete (ou a área ainda está carregando); o trajeto sai quando a peça aparecer.</div>`;cabDraw(null);CAB.cur=null;return}
+  /* chegada amarrada pela planta BR05: rótulo "TAG ... H= xxxx mm" onde a calha/eletroduto desce para o TAG */
+  const AN=(I.p||{})[k]||[],ctr=bb?[(bb[0]+bb[3])/2,(bb[1]+bb[4])/2,(bb[2]+bb[5])/2]:null;
+  let anc=null,ancD=null;if(AN.length){anc=AN[0];if(ctr){ancD=Infinity;for(const q of AN){const d=Math.hypot(q[0]-ctr[0],q[1]-ctr[1]);if(d<ancD){ancD=d;anc=q}}}}
+  const ancLonge=anc&&ancD!=null&&ancD>15,usaA=anc&&!ancLonge;
+  if(!bb&&!anc){$("#cabbody").innerHTML=chainH+`<div class="obs">${esc(tag)} ainda não tem posição na maquete (ou a área ainda está carregando); o trajeto sai quando a peça aparecer.</div>`;cabDraw(null);CAB.cur=null;return}
   const kind=mo?"M":"I",pref=mo?1:2,pen=mo?{1:1,2:2,3:4}:{1:1.2,2:1,3:4};
-  const dst=[(bb[0]+bb[3])/2,(bb[1]+bb[4])/2,(bb[2]+bb[5])/2];
-  let [a,da]=cabNear(E,pref),[b,db]=cabNear(dst,pref);const r=cabRoute(a,b,pen);
+  const dst=ctr||[anc[0],anc[1],anc[2]];
+  let [a,da]=cabNear(E,pref),[b,db]=cabNear(usaA?[anc[0],anc[1],anc[2]]:dst,pref);if(usaA){const q=CAB.g.P;db=Math.sqrt((q[b*3]-dst[0])**2+(q[b*3+1]-dst[1])**2+(q[b*3+2]-dst[2])**2)}const r=cabRoute(a,b,pen);
   if(!r){$("#cabbody").innerHTML=chainH+`<div class="obs">Não há eletrocalha contínua ligando ${esc(epu)} até ${esc(tag)} no modelo.</div>`;cabDraw(null);return}
   /* trecho sem calha no modelo: trajeto estimado em L (desce na vertical da calha e segue no nível do TAG, primeiro em X, depois em Y) */
   const ort=(p,q)=>{const a=new THREE.Vector3(...p),b=new THREE.Vector3(...q),m1=new THREE.Vector3(a.x,a.y,b.z),m2=new THREE.Vector3(b.x,a.y,b.z);return {pts:[a,m1,m2,b],L:Math.abs(a.z-b.z)+Math.abs(a.x-b.x)+Math.abs(a.y-b.y)}};
@@ -1883,6 +1887,7 @@ async function cabShow(x,bb){
   const R={pts:cabPts(r.path),src:new THREE.Vector3(...E),dst:new THREE.Vector3(...dst),ea:da>1?oA.pts:null,eb:db>1?oB.pts:null};
   const parts=Object.entries(r.len).filter(([t,v])=>v>.5).map(([t,v])=>`${f1(v)} m em calha de ${CABT[t]}`).join(" · ");
   $("#cabbody").innerHTML=chainH+`<div class="cabnum"><div><b>${f1(tot)} m</b><span>${(da>1||db>1)?`rota total: ${f1(r.L+(da>1?0:da)+(db>1?0:db))} m em calha + ${f1((da>1?da:0)+(db>1?db:0))} m estimados`:"rota pela eletrocalha"}</span></div>${cab?`<div><b>${f1(cab)} m</b><span>${esc(cabSrc)}</span></div><div class="${big?"bad":"ok"}"><b>${dif>0?"+":""}${Math.round(dif*100)}%</b><span>diferença</span></div>`:`<div><b>—</b><span>sem metragem na lista de cabos</span></div>`}</div>
+   ${anc?(ancLonge?`<div class="obs alert">A planta ${esc(anc[3])} tem o rótulo ${esc(anc[4])} (H= ${anc[5]} mm) a ${f1(ancD)} m da peça na maquete. Não usei esse ponto; conferir se é o mesmo TAG (pode ser outra área com o mesmo número).</div>`:`<div class="obs">Chegada amarrada pela planta ${esc(anc[3])}: o cabo sai da calha onde a planta marca ${esc(anc[4])} (H= ${anc[5]} mm)${ctr?`, a ${f1(ancD)} m da peça na maquete`:`. ${esc(tag)} não está na maquete: a posição no 3D é a do rótulo da planta`}.</div>`):""}
    ${soD?`<div class="obs">${esc(tag)} não está no Projeto Alpha; a origem (${esc(epu)}) e a metragem vêm da lista DE-PARA ${esc(dS[0][6])} do pacote BR05.</div>`:""}
    ${difE?`<div class="obs alert">A lista DE-PARA ${esc(dS[0][6])} dá origem na ${esc(epuD)}, e o Projeto Alpha na ${esc(epu)}. O trajeto foi traçado a partir da ${esc(epu)}; conferir qual vale.</div>`:""}
    ${big?`<div class="obs alert">Diferença grande entre a rota pela eletrocalha e a metragem da lista de cabos. Conferir a remota/EPU indicada para este TAG, a posição da peça na maquete ou a metragem da lista.</div>`:""}
@@ -1957,4 +1962,4 @@ let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261215161611';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261215164859';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
