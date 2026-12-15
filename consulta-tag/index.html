@@ -169,7 +169,7 @@ ul.rast{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;fo
   </section>
 <section class="cabsec" id="cabsec" hidden aria-label="Caminho do cabo"><h2 id="cabtit">Caminho do cabo</h2><div id="cabbody"></div>
   <div id="cabwrap" hidden><canvas id="cabcv" aria-label="Rota do cabo pela eletrocalha"></canvas><div id="cablab"></div>
-  <div class="cableg"><span><i style="background:#2fbf63"></i>subestação</span><span><i style="background:#ff7a00"></i>rota do cabo</span><span><i style="background:#e5483d"></i>TAG</span><span><i style="background:#f2c740"></i>calha de força</span><span><i style="background:#59bff2"></i>calha de instrumentação</span><span><i style="background:#e65a5a"></i>média tensão</span><span><i class="rk"></i>pipe rack (estrutura e tubos)</span><span><i style="background:#fff"></i>trajeto estimado (sem calha no modelo nem na planta)</span></div></div>
+  <div class="cableg"><span><i style="background:#2fbf63"></i>subestação</span><span><i style="background:#ff7a00"></i>rota do cabo</span><span><i style="background:#e5483d"></i>TAG</span><span data-ty="1"><i style="background:#f2c740"></i>calha de força do caminho</span><span data-ty="2"><i style="background:#59bff2"></i>calha de instrumentação do caminho</span><span data-ty="3"><i style="background:#e65a5a"></i>calha de média tensão do caminho</span><span><i class="rk"></i>pipe rack (estrutura e tubos)</span><span><i style="background:#fff"></i>trajeto estimado (sem calha no modelo nem na planta)</span></div></div>
 </section>
 </div>
 <script>/**
@@ -1907,7 +1907,17 @@ function cabDraw(R,bx,labels){
   $("#cabwrap").hidden=!R;if(!R)return;
   const g=new THREE.Group(),{n,P,ty,lb,rot}=CAB.g,pad=25,pp=[],pc=[],qp=[],qc=[],C={1:[.95,.78,.25],2:[.35,.75,.95],3:[.9,.35,.35]};
   if(!CAB.desL)CAB.desL=new Set(rot.map((s,i)=>/desenho/i.test(s)?i:-1).filter(i=>i>=0));
-  for(let i=0;i<n;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];if(x<bx[0]-pad||x>bx[3]+pad||y<bx[1]-pad||y>bx[4]+pad)continue;if(CAB.desL.has(lb[i]))continue;pp.push(x,y,z);pc.push(...C[ty[i]])}
+  /* só as calhas por onde passa o cabo deste TAG: células a até 1 célula (0,5 m) da rota */
+  const X0=P[0],Y0=P[1],Z0=P[2],kk=(x,y,z)=>Math.floor((x-X0)*2+.5)+","+Math.floor((y-Y0)*2+.5)+","+Math.floor((z-Z0)*2+.5),on=new Set();
+  for(let k=1;k<R.pts.length;k++){const a=R.pts[k-1],b=R.pts[k],L=a.distanceTo(b),m=Math.max(1,Math.ceil(L/.2));
+    for(let s=0;s<=m;s++){const t=s/m,X=a.x+(b.x-a.x)*t,Y=a.y+(b.y-a.y)*t,Z=a.z+(b.z-a.z)*t;
+      for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++)on.add(kk(X+dx*.5,Y+dy*.5,Z+dz*.5))}}
+  /* tipos usados pela rota = tipos das células por onde a linha passa; calha vizinha de outro tipo fica fora */
+  const hit=new Set();for(let k=0;k<R.pts.length;k++){const a=R.pts[k];hit.add(kk(a.x,a.y,a.z))}
+  const sel=[],tys=new Set();
+  for(let i=0;i<n;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];if(x<bx[0]-pad||x>bx[3]+pad||y<bx[1]-pad||y>bx[4]+pad)continue;if(CAB.desL.has(lb[i]))continue;const q=kk(x,y,z);if(!on.has(q))continue;sel.push(i);if(hit.has(q))tys.add(ty[i])}
+  for(const i of sel){if(tys.size&&!tys.has(ty[i]))continue;pp.push(P[i*3],P[i*3+1],P[i*3+2]);pc.push(...C[ty[i]])}
+  document.querySelectorAll("#cabsec .cableg [data-ty]").forEach(e=>e.style.display=tys.has(+e.dataset.ty)?"":"none");
   /* calhas do modelo elétrico como peças sólidas (um bloco por célula de 0,5 m, na cor do tipo).
      As calhas que só existem nas plantas BR05 não são desenhadas: servem só para a rota achar a
      ligação pipe rack → TAG, que aparece na própria linha da rota. */
@@ -1947,4 +1957,4 @@ let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261215155521';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261215161611';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
