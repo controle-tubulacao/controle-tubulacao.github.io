@@ -2155,10 +2155,24 @@ function avLista(){return RESTR.filter(r=>r.tp==='a')}
 // O avanço é por pipe rack, como na planilha, nunca pela área inteira: a mesma linha passa pelo
 // pipe rack 8 e pelo CR02, e cada um tem o seu próprio apontamento. Sem isto, apontar no CR02
 // repintava o pipe rack 8 junto, e não dava para lançar um sem mexer no outro.
-function rackEm(x,y,z,lim){if(!RFOOT)return null;const st=racksAt(x,y);if(!st)return null;
-  let melhor=null,bd=(lim==null?1e18:lim);
-  st.forEach((f,g)=>{const d=z<f[0]?(f[0]-z)*1.6:(z>f[1]?z-f[1]:0);if(d<bd){bd=d;melhor=g}});
+// segunda tentativa: a caixa do proprio rack na maquete. A pegada so conhece as celulas
+// onde ha estrutura metalica mapeada; entre dois porticos ela nao sabe de nada, e foi assim
+// que o apontamento do CR02 ficou sem trecho e repintou o pipe rack 8, que esta 100%.
+let RBB=null;
+function rackBBs(){if(RBB)return RBB;RBB=new Map();
+  A.forEach(a=>{if(!a.g||!a.gb)return;a.g.forEach((n,k)=>{if(!isRack(n))return;const c=a.gb[k];if(!c)return;
+    const r=RBB.get(n);if(!r)RBB.set(n,[c[0].slice(),c[1].slice()]);
+    else for(let q=0;q<3;q++){if(c[0][q]<r[0][q])r[0][q]=c[0][q];if(c[1][q]>r[1][q])r[1][q]=c[1][q]}})});
+  return RBB}
+function rackPorCaixa(x,y,z){let melhor=null,bv=1e18;
+  rackBBs().forEach((c,g)=>{if(x<c[0][0]-1||x>c[1][0]+1||y<c[0][1]-1||y>c[1][1]+1||z<c[0][2]-1||z>c[1][2]+1)return;
+    const v=(c[1][0]-c[0][0])*(c[1][1]-c[0][1])*(c[1][2]-c[0][2]);if(v<bv){bv=v;melhor=g}});
   return melhor}
+function rackEm(x,y,z,lim){const st=RFOOT?racksAt(x,y):null;
+  if(st){let melhor=null,bd=(lim==null?1e18:lim);
+    st.forEach((f,g)=>{const d=z<f[0]?(f[0]-z)*1.6:(z>f[1]?z-f[1]:0);if(d<bd){bd=d;melhor=g}});
+    if(melhor)return melhor}
+  return rackPorCaixa(x,y,z)}
 // a pipe way nao e um grupo de rack na maquete, mas e um trecho no controle: resolvo
 // pelo corredor, e so para as linhas que estao mesmo naquela aba.
 function viaEm(x,y,k){if(!k)return null;
@@ -2169,7 +2183,13 @@ function rackDe(a,i){const g=a.g[a.grp[i]];if(isRack(g))return g;
   return viaEm(a.cx[i],a.cy[i],a.ln[i])||rackEm(a.cx[i],a.cy[i],a.cz[i],3)}
 // apontamento antigo não tem o rack gravado; descubro pelo ponto onde foi clicado
 function rackDoAp(r){if(r.rk)return r.rk;
-  if(!r.xyz)return null;const k=r.ln?LN.indexOf(r.ln):-1;
+  // o apontamento guarda a peca clicada (el): o trecho dela e o trecho do apontamento.
+  // E exato - melhor que descobrir pelo ponto, que depende de haver estrutura mapeada
+  // na celula. So vale se a peca ainda for da mesma linha: o indice muda se a maquete
+  // for refeita. Sem isso, o 80% do CR02 repintava o pipe rack 8, que esta 100%.
+  const k=r.ln?LN.indexOf(r.ln):-1,a=A.find(z=>z.c===r.ar);
+  if(a&&a.loaded&&r.el!=null&&r.el<a.n&&(r.esc==='peca'||k<1||a.ln[r.el]===k))return rackDe(a,r.el);
+  if(!r.xyz)return null;
   return viaEm(r.xyz[0],r.xyz[1],k>0?k:0)||rackEm(r.xyz[0],r.xyz[1],r.xyz[2],3)}
 function avAtuais(){const m=new Map();
   avLista().forEach(r=>{const k=r.ar+'|'+(r.rk||'')+'|'+(r.esc==='peca'?('#'+r.el):(r.ln||'?'));
