@@ -38,6 +38,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px
 .vbtn.on{background:var(--g1);border-color:var(--g1);color:#04121b}
 .vmsg{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(4,18,27,.86);color:#e6eef1;border-left:3px solid var(--g1);border-radius:6px;padding:9px 12px;font-size:13px;pointer-events:none}
 .vmsg[hidden]{display:none}
+.vgrp{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);box-sizing:border-box;display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:rgba(4,18,27,.86);color:#e6eef1;border-radius:8px;padding:6px 10px;font-size:13px}
+.vgrp[hidden]{display:none}
 .vload{position:absolute;inset:0;display:grid;place-items:center;color:#9fb6c3;font-size:13.5px;pointer-events:none}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;padding:8px 12px;font-size:11.5px;color:var(--onnavy2);border-top:1px solid rgba(255,255,255,.08)}
 .legend span{display:inline-flex;align-items:center;gap:5px}.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
@@ -1414,7 +1416,7 @@ function pickVQ(G){
 }
 let IDX=null,A=[],AC={},GI={},GN={},LI={},cur=null,want=null,nLoaded=0;
 const al=x=>(x+3)&~3;
-function vmsg(t){const m=$("#vmsg");m.hidden=!t;m.textContent=t||""}
+function vmsg(t){if(!t&&$("#vgrp"))$("#vgrp").hidden=true;const m=$("#vmsg");m.hidden=!t;m.textContent=t||""}
 function vload(t){const m=$("#vload");m.hidden=!t;m.textContent=t||""}
 function setLine(t,alert){const e=$("#m3line");if(e){e.textContent=t;e.className="m3tag"+(alert?" alert":"")}const v=$("#vmsg");if(v)v.classList.toggle("alert",!!alert)}
 // --- three ---
@@ -1540,6 +1542,20 @@ function pecasDe(x){
   const xt=tks(x.r[0]),pai=tb.filter(t=>{const q=tks(semArea(t[7]));return q.length>=2&&q.length<xt.length&&q.every((v,i)=>v===xt[i])});
   return pai.length?pai:tb;
 }
+/* grupos por TAG numerado quando nao ha peca com o TAG exato e elas estao a mais de 3 m uma da outra */
+const tagFilho=t=>semArea(String(t[7]).replace(/\s+-\s+.*$/,""));
+function gruposDe(x){
+  if(x.vq||!x.r)return null;const u=pecasDe(x);if(u.length<2||!u.every(t=>{const q=nz(tagFilho(t));return q!==x.k&&q.startsWith(x.k)}))return null;
+  const sp=Math.max(...[0,1,2].map(k=>Math.max(...u.map(t=>t[k+4]))-Math.min(...u.map(t=>t[k+1]))));if(sp<=3)return null;
+  const g={};u.forEach(t=>{const n=tagFilho(t);(g[n]=g[n]||[]).push(t)});
+  const l=Object.keys(g).sort((a,b)=>a.localeCompare(b,"pt",{numeric:true})).map(n=>({tag:n,use:g[n]}));return l.length>1?l:null;
+}
+function grupoBar(x,t){
+  let e=$("#vgrp");if(!e){e=document.createElement("div");e.id="vgrp";e.className="vgrp";$("#vmsg").parentElement.appendChild(e)}
+  const g=t&&t.gr;e.hidden=!g;if(!g){e.textContent="";return}
+  const i=x._gi||0;e.innerHTML=`<button type="button" class="vbtn" data-d="-1" aria-label="Peça anterior">‹ Anterior</button><span>Peça ${i+1} de ${g.length}: <b>${esc(g[i].tag)}</b></span><button type="button" class="vbtn" data-d="1" aria-label="Próxima peça">Próxima ›</button>`;
+  e.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(cur!==x)return;x._gi=(i+ +b.dataset.d+g.length)%g.length;clearHi();selKey=null;applyHL()});
+}
 function targets(x){
   // 1) peça exata pelo TAG do Navisworks
   const out={els:[],how:"",bb:null};
@@ -1553,7 +1569,7 @@ function targets(x){
   if(x.vq){boxEls(x.vq.map(i=>VQ[i]));out.how="vq";return out}
   const tb=TB[x.b]||[];
   if(tb.length){
-    boxEls(pecasDe(x));out.how="peça";return out;
+    const gr=gruposDe(x);if(gr){out.gr=gr;x._gtag=gr[x._gi||0].tag}boxEls(gr?gr[x._gi||0].use:pecasDe(x));out.how="peça";return out;
   }
   const pm=x.r[14];
   if(pm&&pm.near&&TB[pm.near]&&!GI[x.b]){const nl=TB[pm.near],np=pm.nearT?nl.filter(t=>nz(t[7]).startsWith(nz(pm.nearT))):[];boxEls(np.length?np:nl);out.how="pidnear";out.pm=pm;return out}
@@ -1636,10 +1652,10 @@ function applyHL(){
   else if(x.r[12]===3){msg=pidHas(x.r)?`${x.r[0]} consta só na Lista de Instrumentos Rev16; não localizado na maquete. O balão está marcado no fluxograma da ficha.`:`${x.r[0]} consta só na Lista de Instrumentos Rev16; não localizado na maquete nem nos fluxogramas.`;ln=msg}
   else if(pidHas(x.r)){msg=`${x.r[0]} não foi encontrado na maquete. O balão está marcado no fluxograma da ficha.`;ln=msg}
   else{msg=`${x.r[0]} não foi encontrado nem na maquete nem no fluxograma. Verificar com a engenharia.`;ln=msg}
-  vmsg(msg);setLine(ln,t.how==="area"&&!(pmx&&pmx.pg)&&x.r[12]!==3&&!pidHas(x.r));
+  grupoBar(x,t);vmsg(msg);setLine(ln,t.how==="area"&&!(pmx&&pmx.pg)&&x.r[12]!==3&&!pidHas(x.r));
 }
 async function focusTag(x){
-  endMulti();cur=x;selKey=null;
+  endMulti();cur=x;selKey=null;x._gi=0;x._gtag=null;
   if(!IDX){want=x;return}
   const need=resolveAreas(x);
   applyHL();
@@ -1655,7 +1671,7 @@ let MULTI=null;
 const mkI=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({transparent:true,opacity:.8}),4000);mkI.count=0;mkI.visible=false;mkI.renderOrder=3;SC.add(mkI);
 const ptsM=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({size:7,sizeAttenuation:false,vertexColors:true,depthTest:false,transparent:true,opacity:.95}));ptsM.renderOrder=1000;ptsM.visible=false;SC.add(ptsM);
 function endMulti(){if(!MULTI)return;clearHi();MULTI=null;mkI.visible=false;ptsM.visible=false;UHL.value=0;A.forEach(a=>{if(a.loaded){a.ct.set(a.col0);a.colT.needsUpdate=true}});Object.values(LISTS).forEach(L=>$(L.btn).classList.remove("on"));vmsg("")}
-function startList(key,cat){cabHide();
+function startList(key,cat){cabHide();grupoBar(null,null);
   const all=R.filter(LISTS[key].f),list=cat?all.filter(x=>x.r[2]===cat):all;
   cur=null;selKey=null;box.visible=false;mk.visible=false;fzOff();
   const bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];
@@ -1862,12 +1878,13 @@ function cabRackMesh(K,bx,pad){const {P,T,nt}=K,ix=[];for(let t=0;t<nt;t++){cons
 let cabMain=null;
 function cabHide(){const s=$("#cabsec");if(s)s.hidden=true;if(cabMain){SC.remove(cabMain);cabMain=null}CAB.cur=null}
 async function cabShow(x,bb){
-  const sec=$("#cabsec");if(!sec||!x||!x.r)return;const tag=x.r[0];let k=cnz(tag);
+  const sec=$("#cabsec");if(!sec||!x||!x.r)return;const tag=x._gtag||x.r[0];let k=cnz(tag);/* _gtag: peça numerada escolhida nos botões da maquete */
   const key=k+"|"+(bb?bb.map(v=>v.toFixed(1)).join(","):"");if(CAB.cur===key)return;CAB.cur=key;
   sec.hidden=false;$("#cabtit").textContent="Caminho do cabo · "+tag;$("#cabbody").innerHTML='<p class="hint">Carregando as eletrocalhas…</p>';
   try{await cabLoad()}catch(e){$("#cabbody").innerHTML='<p class="hint">Não consegui abrir os dados das eletrocalhas.</p>';return}
   if(CAB.cur!==key)return;
-  const I=CAB.info,tem=q=>I.i[q]||I.m[q]||(I.d||{})[q];
+  const I=CAB.info,tem=q=>I.i[q]||I.m[q]||(I.d||{})[q];let doPai=false;
+  if(x._gtag&&!tem(k)&&tem(cnz(x.r[0]))){k=cnz(x.r[0]);doPai=true}
   /* TAG que as listas separam em -1, -2 (LIT-401A): vale o que a planta marca a até 3 m da peça da maquete */
   let irm=[],alias=null;if(!tem(k)&&/\d[A-Z]$/.test(k)){irm=[1,2,3,4,5,6,7,8,9].map(n=>k+n).filter(tem);
     if(bb){const c=[(bb[0]+bb[3])/2,(bb[1]+bb[4])/2,(bb[2]+bb[5])/2];let bd=3;for(const q of irm)for(const p of (I.p||{})[q]||[]){const d=Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2]);if(d<bd){bd=d;alias=[q,p]}}}
@@ -1907,6 +1924,7 @@ async function cabShow(x,bb){
   const parts=Object.entries(r.len).filter(([t,v])=>v>.5).map(([t,v])=>`${f1(v)} m em calha de ${CABT[t]}`).join(" · ");
   $("#cabbody").innerHTML=chainH+`<div class="cabnum"><div><b>${f1(tot)} m</b><span>${(da>1||db>1)?`rota total: ${f1(r.L+(da>1?0:da)+(db>1?0:db))} m em calha + ${f1((da>1?da:0)+(db>1?db:0))} m estimados`:"rota pela eletrocalha"}</span></div>${cab?`<div><b>${f1(cab)} m</b><span>${esc(cabSrc)}</span></div><div class="${big?"bad":"ok"}"><b>${dif>0?"+":""}${Math.round(dif*100)}%</b><span>diferença</span></div>`:`<div><b>—</b><span>sem metragem na lista de cabos</span></div>`}</div>
    ${anc?(ancLonge?`<div class="obs alert">A planta ${esc(anc[3])} tem o rótulo ${esc(anc[4])} (H= ${anc[5]} mm) a ${f1(ancD)} m da peça na maquete. Não usei esse ponto; conferir se é o mesmo TAG (pode ser outra área com o mesmo número).</div>`:`<div class="obs">Chegada amarrada pela planta ${esc(anc[3])}: o cabo sai da calha onde a planta marca ${esc(anc[4])} (H= ${anc[5]} mm)${ctr?`, a ${f1(ancD)} m da peça na maquete`:`. ${esc(tag)} não está na maquete: a posição no 3D é a do rótulo da planta`}.</div>`):""}
+   ${doPai?`<div class="obs">As listas de cabos não têm ${esc(tag)}; origem e metragem são do ${esc(x.r[0])}, e a rota vai até a peça ${esc(tag)}.</div>`:""}
    ${alias?`<div class="obs">Este é o cabo do ${esc(nomI(k))}: as listas separam ${esc(tag)} em ${irm.map(q=>esc(nomI(q))).join(", ")}, e a planta ${esc(alias[1][3])} marca ${esc(alias[1][4])} junto desta peça.</div>`:""}
    ${soD?`<div class="obs">${esc(tag)} não está no Projeto Alpha; a origem (${esc(epu)}) e a metragem vêm da lista DE-PARA ${esc(dS[0][6])} do pacote BR05.</div>`:""}
    ${difE?`<div class="obs alert">A lista DE-PARA ${esc(dS[0][6])} dá origem na ${esc(epuD)}, e o Projeto Alpha na ${esc(epu)}. O trajeto foi traçado a partir da ${esc(epu)}; conferir qual vale.</div>`:""}
@@ -1982,4 +2000,4 @@ let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261216084621';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261216093532';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
