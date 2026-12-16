@@ -378,14 +378,14 @@ function compPorSub(el,sy){try{const tabs=[...el.querySelectorAll('h5')].map(h=>
   window.AV.escolhe('Punch list',secs.map(x=>x.t),sel=>window.AV.pdfSecs('Punch list · atividades devolvidas à montadora','Comissionamento das utilidades Cocamar · atividades reprovadas pela MSE ou pela Cocamar, com motivo e prazo',sel.map(i=>secs[i]),'Punch_list'))}
  function lista(){const P=window.AV.pendencias().sort((a,b)=>(a.st+a.sy+a.sb+a.tag).localeCompare(b.st+b.sy+b.sb+b.tag));
   const e=x=>String(x==null?'':x).replace(/[<>&"]/g,'');
-  const h='<div class="exbox"><div class="exhd"><b>Aprovações pendentes · '+P.length+'</b><button type="button" class="avbtn pri" data-x="punch">Imprimir punch list</button><button type="button" class="avbtn" data-x="fechar">Fechar</button></div><div style="overflow:auto;max-height:70vh;padding:8px 16px">'+
+  const h='<div class="exbox"><div class="exhd"><b>Aprovações pendentes · '+P.length+'</b><button type="button" class="avbtn" data-x="cfgfoto" title="Escolher a pasta do Google Drive (de qualquer e-mail) onde ficam as fotos">⚙ Pasta das fotos</button><button type="button" class="avbtn pri" data-x="punch">Imprimir punch list</button><button type="button" class="avbtn" data-x="fechar">Fechar</button></div><div style="overflow:auto;max-height:70vh;padding:8px 16px">'+
    ['mse','coc','punch'].map(st=>{const Q=P.filter(p=>p.st===st);if(!Q.length)return '';const pu=st==='punch';
     return '<h4 style="margin:12px 0 6px">'+L[st].replace(/^./,m=>m.toUpperCase())+' · '+Q.length+'</h4><table class="lbt"><thead><tr><th>Sistema / frente</th><th>Subsistema / ponto</th><th>Atividade</th><th>Desde</th>'+(pu?'<th>Devolvido por</th><th>Prazo</th><th>Motivo da reprovação</th><th>Foto</th>':'<th>Última reprovação</th>')+'<th></th></tr></thead><tbody>'+
     Q.map(p=>{const u=pu?p:(window.AV.ultRep(p.sy,p.sb,p.k)||{});return '<tr'+(pu&&p.venc?' style="background:#fde8e6"':'')+'><td>'+nomeSy(p.sy)+'</td><td>'+e(p.sb)+'</td><td><b>'+e(p.tag)+'</b></td><td>'+window.AV.dtN(p.d)+'</td>'+
      (pu?'<td>'+e(p.quem)+'</td><td>'+(p.prazo?window.AV.dtN(p.prazo)+(p.venc?' <b style="color:#b3261e">VENCIDO</b>':''):'—')+'</td><td>'+e(p.mot)+'</td><td>'+(p.foto?'<a href="'+e(p.foto)+'" target="_blank" rel="noopener">📷 ver</a>':'—')+'</td>':'<td>'+(u.mot?e(u.quem+': '+u.mot):'—')+'</td>')+
      '<td>'+(p.sy==='LB'?'':'<button type="button" class="avbtn" data-pgo="'+p.sy+'">Abrir</button>')+'</td></tr>'}).join('')+'</tbody></table>'}).join('')+'</div></div>';
   let o=document.getElementById('expov');if(!o){o=document.createElement('div');o.id='expov';document.body.appendChild(o)}
-  o.innerHTML=h;o.hidden=false;o.onclick=ev=>{if(ev.target.closest('[data-x="punch"]')){punchPDF();return}if(ev.target.closest('[data-x="fechar"]')||ev.target===o){o.hidden=true;o.innerHTML=''}const g=ev.target.closest('[data-pgo]');if(g){o.hidden=true;o.innerHTML='';const k=g.dataset.pgo;
+  o.innerHTML=h;o.hidden=false;o.onclick=ev=>{if(ev.target.closest('[data-x="cfgfoto"]')){window.AV.configFotos();return}if(ev.target.closest('[data-x="punch"]')){punchPDF();return}if(ev.target.closest('[data-x="fechar"]')||ev.target===o){o.hidden=true;o.innerHTML=''}const g=ev.target.closest('[data-pgo]');if(g){o.hidden=true;o.innerHTML='';const k=g.dataset.pgo;
    const b=document.querySelector('[data-open="'+k+'"]');if(b){b.click();setTimeout(()=>{const t=document.querySelector('[data-tabb="av"]');if(t)t.click()},300)}else{const d=document.querySelector('button[data-dk="'+k+'"][data-dt="av"]');if(d)d.click()}}}}
  window.__punchPDF=punchPDF;
  window.__pendRoda=roda;setInterval(roda,4000);let tmo=0;new MutationObserver(()=>{clearTimeout(tmo);tmo=setTimeout(roda,250)}).observe(document.body,{childList:true,subtree:true});document.addEventListener('change',()=>setTimeout(roda,300));document.addEventListener('click',()=>setTimeout(roda,300));setTimeout(roda,1500);
@@ -699,11 +699,19 @@ function aprHtml(sy,sb,k){var m=raw(sy,sb,k+'|A:M'),sv=raw(sy,sb,k+'|A:S'),cv=ra
   var rr=v>0&&raw(sy,sb,k+'|A:'+a[0]+'r');
   h+='<select class="aps '+(v>0?(rr?'res':'ok'):'')+'" data-aps="'+a[0]+'"'+at+' data-t="'+esc(T[i+1])+'" title="'+esc(a[1]+': '+T[i+1])+'"><option value="0"'+(!(v>0)?' selected':'')+'>'+a[1]+': pendente</option><option value="1"'+(v>0&&!rr?' selected':'')+'>'+a[1]+': aprovado'+(v>0&&!rr?' '+dtN(v):'')+'</option><option value="2"'+(rr?' selected':'')+'>'+a[1]+': aprovado com ressalva'+(rr?' '+dtN(v):'')+'</option><option value="-1">'+a[1]+': reprovar ('+a[2]+')</option></select>'});
  return h+'</span>'}
+/* pasta das fotos: escolhida no site (link de uma pasta do Google Drive de qualquer e-mail), vale para todos os aparelhos */
+function pastaFotos(){var x=D.sys.CFG&&D.sys.CFG.FOTOS;return (x&&x.o)||''}
+function configFotos(){var atual=pastaFotos();
+ fetch(RELAY_URL,{method:'POST',body:JSON.stringify({conta:1})}).then(function(r){return r.json()}).catch(function(){return {}}).then(function(j){var conta=(j&&j.conta)||'a conta da ponte';
+  var v=prompt('Onde gravar as fotos das pendências (banco de dados das fotos)\n\n1. No Google Drive do e-mail que vocês escolherem, crie uma pasta.\n2. Compartilhe essa pasta com '+conta+' como EDITOR.\n3. Cole aqui o link da pasta.\n\nDeixe em branco para usar a pasta padrão ("Cocamar - fotos punch list").\n\nPasta atual: '+(atual?'https://drive.google.com/drive/folders/'+atual:'padrão'),atual?'https://drive.google.com/drive/folders/'+atual:'');
+  if(v===null)return;v=v.trim();var id='';if(v){var m=v.match(/folders\/([\w-]{10,})/)||v.match(/[?&]id=([\w-]{10,})/)||v.match(/^([\w-]{20,})$/);if(!m){alert('Link de pasta não reconhecido. Copie o link da pasta no Google Drive (…/drive/folders/…).');return}id=m[1]}
+  D.sys.CFG=D.sys.CFG||{};D.sys.CFG.FOTOS=D.sys.CFG.FOTOS||{i:{},o:'',d:''};D.sys.CFG.FOTOS.o=id;D.sys.CFG.FOTOS.d=today();save();filaObs('CFG','FOTOS',id);
+  toast(id?'Pasta das fotos definida':'Usando a pasta padrão')})}
 /* foto da pendência: reduz no aparelho e grava no Google Drive pela ponte (Apps Script) */
 function fotoPendencia(cb){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.capture='environment';var feito=false;
  inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f){feito=true;cb('');return}var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var M=1280,w=im.width,h=im.height,r=Math.min(1,M/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*r);c.height=Math.round(h*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   var b64=c.toDataURL('image/jpeg',0.8).split(',')[1];toast('Enviando a foto...');
-  fetch(RELAY_URL,{method:'POST',body:JSON.stringify({foto:b64,nome:'pendencia_'+Date.now()+'.jpg',senha:ls(KSEN)||'',quem:ls(KNOME)||''})}).then(function(r){return r.json()}).then(function(j){feito=true;if(j&&j.ok&&j.url){toast('Foto anexada');cb(j.url)}else{alert('Não foi possível gravar a foto ('+((j&&j.erro)||'sem resposta')+'). A reprovação segue sem foto.');cb('')}})
+  fetch(RELAY_URL,{method:'POST',body:JSON.stringify({foto:b64,pasta:pastaFotos(),nome:'pendencia_'+Date.now()+'.jpg',senha:ls(KSEN)||'',quem:ls(KNOME)||''})}).then(function(r){return r.json()}).then(function(j){feito=true;if(j&&j.ok&&j.url){toast('Foto anexada');cb(j.url)}else{alert('Não foi possível gravar a foto ('+((j&&j.erro)||'sem resposta')+'). A reprovação segue sem foto.');cb('')}})
   .catch(function(){feito=true;alert('Sem conexão para enviar a foto. A reprovação segue sem foto.');cb('')})};im.src=fr.result};fr.readAsDataURL(f)};
  window.addEventListener('focus',function ff(){window.removeEventListener('focus',ff);setTimeout(function(){if(!feito&&!(inp.files&&inp.files.length)){feito=true;cb('')}},1500)});inp.click()}
 function aprRedesenha(el){var sp=el.closest('.avap');if(!sp)return;var t=document.createElement('span');t.innerHTML=aprHtml(el.dataset.sy,el.dataset.sb,el.dataset.k);sp.replaceWith(t.firstChild)}
@@ -878,7 +886,9 @@ function abrirSalvar(){var only=alvoPDF();
  var o=caixa('<div class="exbox exsm"><div class="exhd"><b>Salvar avanço</b><button type="button" class="avbtn" data-x="fechar">Fechar</button></div>'+
   '<p class="exp">Escolha o sistema e o formato. Depois o computador pergunta em qual pasta salvar.</p>'+selSis(only)+
   '<div class="exopt"><button type="button" class="exb" data-x="xlsx"><b>Excel</b><small>planilha .xlsx com resumo e detalhe por item</small></button>'+
-  '<button type="button" class="exb" data-x="pdf"><b>PDF</b><small>relatório pronto para imprimir</small></button></div><p class="exst" id="exst"></p></div>');
+  '<button type="button" class="exb" data-x="pdf"><b>PDF</b><small>relatório pronto para imprimir</small></button></div><p class="exst" id="exst"></p>'+
+  '<p class="exp" style="border-top:1px solid #e3e8ee;padding-top:10px"><button type="button" class="avbtn" data-x="cfgfoto">⚙ Pasta das fotos das pendências</button> escolha em qual Google Drive (e-mail) ficam as fotos da punch list</p></div>');
+ o.querySelector('[data-x="cfgfoto"]').onclick=function(){configFotos()};
  o.querySelector('[data-x="xlsx"]').onclick=function(){var v=sisEscolhido();if(v)exportar('xlsx',v)};
  o.querySelector('[data-x="pdf"]').onclick=function(){var v=sisEscolhido();if(v)exportar('pdf',v)}}
 function pedirPDF(only){if(only&&S()[only])return verPDF(only);
@@ -1059,7 +1069,7 @@ async function lbPDF(R){
   '<iframe class="expdf" title="PDF do limite de bateria" data-u="'+u+'" src="'+u+'"></iframe></div>';
  o.querySelector('[data-x="salvar"]').onclick=function(){guardar(b,R.nomeArq+'.pdf','Documento PDF','application/pdf','.pdf')}}
  catch(e){var w=o.querySelector('.exwait');if(w)w.textContent='Não foi possível gerar o PDF ('+e.message+'). Verifique a internet e tente de novo.'}}
-window.AV={hojeN:hojeN,ressalva:ressalva,ultRep:ultRep,pendencias:pendencias,dtN:dtN,aprHtml:aprHtml,aprTxt:aprTxt,lbPDF:lbPDF,escolhe:escolhe,pdfSecs:pdfSecs,imprimirEl:imprimirEl,sync:function(){try{enviar(true)}catch(e){}},stamp:function(){return stamp()},lbGet:function(sb,k){return raw('LB',sb,k)||0},lbSet:function(sb,k,v){setRaw('LB',sb,k,v)},panel:panel,board:openBoard,overall:overall,pctTags:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){m[it.tag]=pctItem(sy,it)})})});return m},estado:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){var p=pctItem(sy,it);m[it.tag]=p>=100?'ok':(p>0?'andamento':'nao')})})});return m}};
+window.AV={configFotos:configFotos,pastaFotos:pastaFotos,hojeN:hojeN,ressalva:ressalva,ultRep:ultRep,pendencias:pendencias,dtN:dtN,aprHtml:aprHtml,aprTxt:aprTxt,lbPDF:lbPDF,escolhe:escolhe,pdfSecs:pdfSecs,imprimirEl:imprimirEl,sync:function(){try{enviar(true)}catch(e){}},stamp:function(){return stamp()},lbGet:function(sb,k){return raw('LB',sb,k)||0},lbSet:function(sb,k,v){setRaw('LB',sb,k,v)},panel:panel,board:openBoard,overall:overall,pctTags:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){m[it.tag]=pctItem(sy,it)})})});return m},estado:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){var p=pctItem(sy,it);m[it.tag]=p>=100?'ok':(p>0?'andamento':'nao')})})});return m}};
 window.addEventListener('load',sum);setTimeout(sum,300);setTimeout(sum,1500);
 })();
 </script>
