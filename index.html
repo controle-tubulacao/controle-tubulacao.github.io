@@ -2148,20 +2148,39 @@ function pedePct(ini){return new Promise(res=>{
   $('pcCan').onclick=()=>fim(null);
   $('pcOv').hidden=false;setTimeout(()=>$('pcIn').select(),80)})}
 function avLista(){return RESTR.filter(r=>r.tp==='a')}
+// O avanço é por pipe rack, como na planilha, nunca pela área inteira: a mesma linha passa pelo
+// pipe rack 8 e pelo CR02, e cada um tem o seu próprio apontamento. Sem isto, apontar no CR02
+// repintava o pipe rack 8 junto, e não dava para lançar um sem mexer no outro.
+function rackEm(x,y,z,lim){if(!RFOOT)return null;const st=racksAt(x,y);if(!st)return null;
+  let melhor=null,bd=(lim==null?1e18:lim);
+  st.forEach((f,g)=>{const d=z<f[0]?(f[0]-z)*1.6:(z>f[1]?z-f[1]:0);if(d<bd){bd=d;melhor=g}});
+  return melhor}
+function rackDe(a,i){const g=a.g[a.grp[i]];if(isRack(g))return g;
+  return rackEm(a.cx[i],a.cy[i],a.cz[i],3)}
+// apontamento antigo não tem o rack gravado; descubro pelo ponto onde foi clicado
+function rackDoAp(r){if(r.rk)return r.rk;
+  return r.xyz?rackEm(r.xyz[0],r.xyz[1],r.xyz[2],3):null}
 function avAtuais(){const m=new Map();
-  avLista().forEach(r=>{const k=r.ar+'|'+(r.esc==='peca'?('#'+r.el):(r.ln||'?'));
+  avLista().forEach(r=>{const k=r.ar+'|'+(r.rk||'')+'|'+(r.esc==='peca'?('#'+r.el):(r.ln||'?'));
     const p=m.get(k);if(!p||(r.em||'')>(p.em||''))m.set(k,r)});
   return [...m.values()]}
 function avApply(){const to=CATS.indexOf('TUB');
-  avAtuais().forEach(r=>{if(!r.nv)return;const a=A.find(z=>z.c===r.ar);if(!a||!a.loaded||!a.ctl)return;
+  // os sem rack primeiro: um apontamento de rack escreve por cima do que valia para a área toda
+  avAtuais().slice().sort((u,v)=>(u.rk?1:0)-(v.rk?1:0)).forEach(r=>{if(!r.nv)return;
+    const a=A.find(z=>z.c===r.ar);if(!a||!a.loaded||!a.ctl)return;
     if(r.esc==='peca'){if(r.el!=null&&r.el<a.n&&a.ctl[r.el]!=null){a.ctl[r.el]=r.nv;if(a.ln[r.el])OVRLN.add(a.ln[r.el]+'|'+a.c)}return}
     const k=r.ln?LN.indexOf(r.ln):-1;if(k<1)return;
-    for(let i=0;i<a.n;i++)if(a.ln[i]===k&&a.cat[i]===to){a.ctl[i]=r.nv;OVRLN.add(k+'|'+a.c)}})}
+    const rk=rackDoAp(r);
+    for(let i=0;i<a.n;i++){if(a.ln[i]!==k||a.cat[i]!==to)continue;
+      if(rk&&rackDe(a,i)!==rk)continue;          // só o rack onde o avanço foi apontado
+      a.ctl[i]=r.nv;OVRLN.add(k+'|'+a.c)}})}
 function avRefresh(){try{if(CTL)applyCtl(CTL);else A.forEach(writeState)}catch(e){}}
-function avDe(a,i){const ln=a.ln[i]?LN[a.ln[i]]:null;
-  return avAtuais().find(r=>r.ar===a.c&&(r.esc==='peca'?r.el===i:(ln&&r.ln===ln)))||null}
+function avDe(a,i){const ln=a.ln[i]?LN[a.ln[i]]:null,rk=rackDe(a,i);
+  const cs=avAtuais().filter(r=>r.ar===a.c&&(r.esc==='peca'?r.el===i:(ln&&r.ln===ln)));
+  // o apontamento deste rack manda; só na falta dele vale um antigo, de área
+  return cs.find(r=>rackDoAp(r)===rk)||cs.find(r=>!rackDoAp(r))||null}
 function avPieceTxt(a,i){const r=avDe(a,i);const esc=$('avEsc')&&$('avEsc').checked;
-  const atual=r?r.nv:0;
+  const atual=r?r.nv:0;const rk=rackDe(a,i),ond=rk?('linha toda neste '+rk):'linha toda desta área';
   return `<div style="margin-top:6px;border-top:1px solid var(--line);padding-top:5px">
     <span class="k">Apontar avanço no campo:</span>
     <div class="avb">
@@ -2170,8 +2189,8 @@ function avPieceTxt(a,i){const r=avDe(a,i);const esc=$('avEsc')&&$('avEsc').chec
       <button type="button" data-nv="3" class="${atual===3?'on':''}" onclick="avSet(3)">Concluída</button>
       ${r&&r.nv?`<button type="button" data-nv="0" onclick="avSet(0)">voltar a seguir a planilha</button>`:''}
     </div>
-    <label class="ave"><input type="checkbox" id="avEsc" ${esc!==false?'checked':''}> aplicar na linha toda desta área</label>
-    ${r&&r.nv?`<div class="mt" style="font-size:10px;color:var(--mute);margin-top:4px">Hoje: <b>${NVN[r.nv]}${r.nv===2&&r.pc?` · ${r.pc}% montado`:''}</b> por ${r.quem} em ${new Date(r.em).toLocaleDateString('pt-BR')} · ${r.esc==='peca'?'só esta peça':'linha toda'}</div>`:''}
+    <label class="ave"><input type="checkbox" id="avEsc" ${esc!==false?'checked':''}> aplicar na ${ond}</label>
+    ${r&&r.nv?`<div class="mt" style="font-size:10px;color:var(--mute);margin-top:4px">Hoje: <b>${NVN[r.nv]}${r.nv===2&&r.pc?` · ${r.pc}% montado`:''}</b> por ${r.quem} em ${new Date(r.em).toLocaleDateString('pt-BR')} · ${r.esc==='peca'?'só esta peça':(rackDoAp(r)?('linha toda no '+rackDoAp(r)):'linha toda da área')}</div>`:''}
   </div>`}
 async function avSet(nv){if(!PICK0)return;const [a,i]=PICK0;
   const esc=($('avEsc')&&$('avEsc').checked)?'linha':'peca';
@@ -2182,7 +2201,7 @@ async function avSet(nv){if(!PICK0)return;const [a,i]=PICK0;
   const quem=await quemAgora();
   let n=0;RESTR.concat(RSFILA).forEach(r=>{const m=/^A-(\d+)$/.exec(r.id||'');if(m)n=Math.max(n,+m[1])});
   const r={id:'A-'+String(n+1).padStart(3,'0'),tp:'a',nm:`${ln||('peça '+i)} · ${NVN[nv]}${pc?' '+pc+'%':''}`,
-    esc:(ln?esc:'peca'),nv,pc,ar:a.c,sis:a.g[a.grp[i]],ln:ln,dis:CN[CATS[a.cat[i]]],el:i,
+    esc:(ln?esc:'peca'),nv,pc,ar:a.c,sis:a.g[a.grp[i]],rk:rackDe(a,i),ln:ln,dis:CN[CATS[a.cat[i]]],el:i,
     xyz:[+a.cx[i].toFixed(2),+a.cy[i].toFixed(2),+a.cz[i].toFixed(2)],
     st:'ab',quem:quem||'—',em:new Date().toISOString()};
   RESTR=RESTR.concat([r]);RSFILA=RSFILA.concat([r]);rsSaveLocal();
@@ -2196,7 +2215,7 @@ function drawAvan(){const at=avAtuais().filter(r=>r.nv);
   L.innerHTML=at.sort((u,v)=>(v.em||'').localeCompare(u.em||'')).map(r=>
     `<div class="ri" data-av="${r.id}"><div class="t"><span class="nm">${r.ln||('peça '+r.el)}</span>
       <span class="pz" style="background:${SW[r.nv]};color:#06110e">${NVN[r.nv]}${r.nv===2&&r.pc?' '+r.pc+'%':''}</span></div>
-     <div class="mt"><span class="id">${r.id}</span> · área ${r.ar} · ${r.sis} · ${r.esc==='peca'?'só uma peça':'linha toda'}<br>
+     <div class="mt"><span class="id">${r.id}</span> · área ${r.ar} · ${rackDoAp(r)||r.sis} · ${r.esc==='peca'?'só uma peça':'linha toda'}<br>
      por ${r.quem} em ${new Date(r.em).toLocaleDateString('pt-BR')}</div></div>`).join('');
   L.querySelectorAll('[data-av]').forEach(el=>el.onclick=()=>{const r=at.find(z=>z.id===el.dataset.av);if(r)rsFocus(r)})}
 window.avSet=avSet;
