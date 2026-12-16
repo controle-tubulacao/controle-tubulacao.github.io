@@ -2622,7 +2622,7 @@ renderFilters();renderHome();renderOut();renderPunch();
 <style id="etatabs-css">.fbox .kz{position:relative;width:220%}.fbox .kz img{width:100%}.fbox .kz i{position:absolute;border:3px solid var(--c);background:color-mix(in srgb,var(--c) 28%,transparent);border-radius:3px;pointer-events:none}</style>
 <script id="etatabs">
 (function(){
- const ETAT=["e12", "e13", "e14", "e15", "e16", "e17", "e18", "e20", "e21", "e22", "e26", "e87", "m08"],LOADED={},V='12161300';
+ const ETAT=["e12", "e13", "e14", "e15", "e16", "e17", "e18", "e20", "e21", "e22", "e26", "e87", "m08"],LOADED={},V='12161333';
  function apply(id,x){const a=AREA[id];if(!a)return;a.subs=x.subs;a.proc=x.proc;a.flux=x.flux;a.only3d=0;BLK[id]=x.blk;
   const T=x.items,items=T.rows.map(v=>{const r={};T.cols.forEach((c,i)=>{if(v[i]!==0)r[c]=T.st[v[i]]});return r});
   BYAREA[id]=[];for(const r of items){r.ar=id;ITEMS.push(r);BYAREA[id].push(r);ITEM[r.id]=r;if(r.k==='Tubulação')LINE3D[id+'|'+r.lk]=Math.max(LINE3D[id+'|'+r.lk]||0,r.m3||0)}}
@@ -2727,7 +2727,7 @@ renderFilters();renderHome();renderOut();renderPunch();
   BR=g;V3.sc.add(g)}
 
  // peças pequenas do Navisworks (válvulas, flanges, filtros, instrumentos < 30 cm) — o mesmo pacote da Consulta de TAG
- let SG=null,SGP=null,SGG=null;const SGURL='../consulta-tag/sg/';
+ let SG=null,SGP=null,SGG=null,DMOK=false;const SGURL='../consulta-tag/sg/';
  function loadSGP(){if(SGP)return SGP;return SGP=(async()=>{const H=await (await fetch(SGURL+'sg_index.json')).json();let txt='';for(const p of H.parts)txt+=(await (await fetch(SGURL+p)).text()).trim();
    const b=atob(txt),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);const buf=await gunzip(u);const al=x=>(x+3)&~3;let off=0;const ch=[];
    for(const [nv,ni,ox,oy,oz] of H.ch){const pos=new Float32Array(buf,off,nv*3);off=al(off+nv*12);const el=new Float32Array(buf,off,nv);off=al(off+nv*4);const ix=new Uint16Array(buf,off,ni);off=al(off+ni*2);ch.push({pos,el,ix,o:[ox,oy,oz]})}
@@ -2740,7 +2740,7 @@ renderFilters();renderHome();renderOut();renderPunch();
   const CS=3,G=new Map();zs.forEach(z=>(z.pb||[]).forEach(b=>{for(let x=Math.floor(b[0]/CS);x<=Math.floor(b[3]/CS);x++)for(let y=Math.floor(b[1]/CS);y<=Math.floor(b[4]/CS);y++)for(let w=Math.floor(b[2]/CS);w<=Math.floor(b[5]/CS);w++){const k=x+','+y+','+w;(G.get(k)||G.set(k,[]).get(k)).push([b,z])}}));
   const T=0.06,pick=new Map();
   S.items.forEach((it,i)=>{let z=null;for(const k of S.lk[i])if(L2Z[k]){z=L2Z[k];break}
-   if(!z){const b=it[5];const L=G.get(Math.floor((b[0]+b[3])/2/CS)+','+Math.floor((b[1]+b[4])/2/CS)+','+Math.floor((b[2]+b[5])/2/CS));
+   if(!z&&!DMOK){const b=it[5];const L=G.get(Math.floor((b[0]+b[3])/2/CS)+','+Math.floor((b[1]+b[4])/2/CS)+','+Math.floor((b[2]+b[5])/2/CS));
     if(L)for(const [p,zz] of L){if(b[0]-T<=p[3]&&p[0]-T<=b[3]&&b[1]-T<=p[4]&&p[1]-T<=b[4]&&b[2]-T<=p[5]&&p[2]-T<=b[5]){z=zz;break}}}
    if(z)pick.set(i,z)});
   if(!pick.size)return;const g=new THREE.Group(),mats={};
@@ -2781,9 +2781,18 @@ renderFilters();renderHome();renderOut();renderPunch();
    const A=await dmArea(c);if(!A)continue;const zOf=new Map(),EZ=new Map(),q=[];
    const zl=li=>{let z=zOf.get(li);if(z===undefined){z=null;for(const k of (DMLK[li]||[]))if(L2Z[k]){z=L2Z[k];break}zOf.set(li,z)}return z};
    for(let e=0;e<A.ln.length;e++){const li=A.ln[e];if(!li)continue;const z=zl(li);if(z){EZ.set(e,z);q.push([e,0])}}
-   while(q.length){const [e,d]=q.shift();if(d>=80)continue;const z=EZ.get(e);for(const f of A.nb(e)){if(EZ.has(f)||A.ln[f]||A.cat[f]!==3)continue;EZ.set(f,z);q.push([f,d+1])}}
-   // peças pequenas de outra numeração encostadas (válvula, flange, redução na troca de linha): um passo só
-   for(const [e,z] of [...EZ]){for(const f of A.nb(e)){if(!EZ.has(f)&&A.dg(f)<1.2)EZ.set(f,z)}}
+   // peças sem número: entram só quando fazem a ponte entre dois pedaços do mesmo subsistema (trecho da própria linha sem "Line Number")
+   const org=new Map(),par=new Map(),dep=new Map(),bq=[];
+   for(const [e] of EZ){org.set(e,e);dep.set(e,0);bq.push(e)}
+   const keepPath=(x,z)=>{while(x!==undefined&&!EZ.has(x)){EZ.set(x,z);x=par.get(x)}};
+   while(bq.length){const x=bq.shift();const zx=EZ.get(org.get(x))||EZ.get(x);if(dep.get(x)>=25)continue;
+    for(const f of A.nb(x)){
+     if(EZ.has(f)&&!par.has(f)&&org.has(f)&&org.get(f)!==org.get(x)&&EZ.get(f)===zx&&par.has(x)){keepPath(x,zx);continue}
+     if(A.ln[f]||A.cat[f]!==3||A.dg(f)>15)continue;
+     if(!org.has(f)){org.set(f,org.get(x));par.set(f,x);dep.set(f,dep.get(x)+1);bq.push(f)}
+     else if(org.get(f)!==org.get(x)&&(EZ.get(org.get(f))===zx)){keepPath(x,zx);keepPath(f,zx)}}}
+   // flange, junta, conexão pequena encostada (qualquer numeração): um passo
+   for(const [e,z] of [...EZ]){for(const f of A.nb(e)){if(!EZ.has(f)&&A.cat[f]===3&&A.dg(f)<0.8)EZ.set(f,z)}}
    for(const ch of A.ch){const by={};for(let t=0;t<ch.ix.length;t+=3){const e=ch.el[ch.ix[t]];const z=EZ.get(e);if(!z)continue;(by[z.c]=by[z.c]||{z,a:[]}).a.push(ch.ix[t],ch.ix[t+1],ch.ix[t+2])}
     for(const k in by){const {z,a}=by[k];const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(ch.pos,3));if(ch.nr)geo.setAttribute('normal',new THREE.BufferAttribute(ch.nr,3,true));geo.setIndex(new THREE.BufferAttribute(new Uint16Array(a),1));
      const m=new THREE.Mesh(geo,mats[z.c]||(mats[z.c]=new THREE.MeshLambertMaterial({color:new THREE.Color(z.col),side:THREE.DoubleSide})));if(!ch.nr)m.material=new THREE.MeshPhongMaterial({color:new THREE.Color(z.col),flatShading:true,shininess:0,side:THREE.DoubleSide});
@@ -2797,9 +2806,9 @@ renderFilters();renderHome();renderOut();renderPunch();
    if(!V3.cache[a]){try{$('#m3msg').hidden=false;$('#m3msg').textContent='Buscando o resto das linhas na área '+(AREA[a].code||a)+'…';const b64=await getData(a);const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);const buf=await gunzip(u);build(a,buf)}catch(e){console.warn('sub3d',a,e);continue}}
    const C=V3.cache[a];if(!M.cov[a])M.cov[a]=cover(C,M.zs);if(!(SZON&&ISO)||V3.cur!==id)return;
    filt(C,M.cov[a],id,true);if(!EXTRA.includes(a)){EXTRA.push(a);V3.sc.add(C.group)}paint(a)}
-  $('#m3msg').hidden=true;drawZones(id);zoneVis(id);if(SZON&&ISO&&V3.cur===id){const ok=await dmLines(id);if(ok&&SZON&&ISO&&V3.cur===id){for(const a of [id,...EXTRA]){const cv=M.cov[a];if(!cv)continue;cv.eqOnly=1;filt(V3.cache[a],cv,id,true);delete cv.eqOnly}}else bridges(id);sgParts(id)}fit(id)}
+  $('#m3msg').hidden=true;drawZones(id);zoneVis(id);if(SZON&&ISO&&V3.cur===id){const ok=await dmLines(id);DMOK=!!ok;if(ok&&SZON&&ISO&&V3.cur===id){for(const a of [id,...EXTRA]){const cv=M.cov[a];if(!cv)continue;cv.eqOnly=1;filt(V3.cache[a],cv,id,true);delete cv.eqOnly}}else bridges(id);sgParts(id)}fit(id)}
  function zoneVis(id){const C=V3.cache[id];if(C.zg)C.zg.visible=SZON;if(C.zs)for(const z of C.zs)for(const ob of z.obj)ob.visible=!ISO||sel(id,z)}
- function fit(id){const C=V3.cache[id];const fb=new THREE.Box3();for(const z of C.zs)if(z.cnt&&sel(id,z)){if(!z.box.isEmpty())fb.union(z.box);if(!z.lbox.isEmpty())fb.union(z.lbox)}if(!fb.isEmpty())frame(fb)}
+ function fit(id){const C=V3.cache[id];const fb=new THREE.Box3();for(const z of C.zs)if(z.cnt&&sel(id,z)){if(!z.box.isEmpty())fb.union(z.box);if(!DMG&&!z.lbox.isEmpty())fb.union(z.lbox)}if(DMG)fb.union(new THREE.Box3().setFromObject(DMG));if(!fb.isEmpty())frame(fb)}
  function iso(id){const C=V3.cache[id];if(!C)return;const on=SZON&&ISO&&C.own;
   for(const k in AREA){const A=AREA[k];if(on){if(A.xray0===undefined)A.xray0=A.xray||0;A.xray=0}else if(A.xray0!==undefined){A.xray=A.xray0;delete A.xray0}}
   filt(C,C.cov[id]||{o:[],EZ:[]},id,on);
@@ -2820,6 +2829,9 @@ renderFilters();renderHome();renderOut();renderPunch();
  const st=document.createElement('style');st.textContent='#b3sub[aria-pressed="true"]{background:#e67e22;color:#fff;border-color:#c0620f}.zsel{flex-basis:100%;margin-top:6px;padding-top:6px;border-top:1px solid #dde3e8}.zsel button{font:inherit;font-size:12px;padding:2px 8px;margin-left:4px;cursor:pointer}.zsel .zl{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}.zsel label{cursor:pointer;display:inline-flex;align-items:center;gap:5px}.zsel .ziso{margin-left:10px;font-weight:600;color:#c0620f}.zsel .znote{font-size:12px;color:#56687a;margin-top:4px}';document.head.appendChild(st);
 })();
 </script>
+
+
+
 
 
 
