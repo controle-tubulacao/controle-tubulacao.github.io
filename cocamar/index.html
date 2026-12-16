@@ -1126,7 +1126,12 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 <button id="qrfecha" style="background:#e07b00;color:#fff;border:0;padding:8px 16px;font-weight:700;cursor:pointer">Fechar</button></div></div></div>
 <style>.qrbtn{background:#fff;color:#10263f;border:0;padding:7px 12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .top .qrbtn{border:1px solid #cdd8e3;margin-left:12px}#amodal .ahead .qrbtn{margin-left:auto}#amodal .ahead .qrbtn+button{margin-left:6px}
-.mhead .qrbtn{margin-left:auto;margin-right:6px;border:1px solid #cdd8e3}</style>
+.mhead .qrbtn{margin-left:auto;margin-right:6px;border:1px solid #cdd8e3}
+.top .vtbtn{margin-left:auto;background:#e2232a;color:#fff;border:1px solid #e2232a}.top .vtbtn+.qrbtn{margin-left:8px}
+#vtov{position:fixed;inset:0;z-index:3100;background:rgba(8,18,30,.86);display:flex;align-items:center;justify-content:center;padding:12px}#vtov[hidden]{display:none}
+.vtbox{background:#fff;width:100%;max-width:1100px;display:flex;flex-direction:column}.vthd{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #dde3ea}.vthd b{margin-right:auto;color:#10263f}.vthd .vtt.on{background:#10263f;color:#fff;border-color:#10263f}.vthd{flex-wrap:wrap}
+.vthd a,.vthd button{border:1px solid #cdd8e3;background:#fff;color:#10263f;padding:7px 12px;font:600 13px system-ui;cursor:pointer;text-decoration:none}.vtbox video{width:100%;max-height:calc(100vh - 90px);background:#000}
+@media(max-width:700px){.top .vtbtn{font-size:12px;padding:6px 8px}}</style>
 <script>
 (function(){
 const $=q=>document.querySelector(q);
@@ -1141,6 +1146,10 @@ function mostra(){const x=urlAtual();$('#qrtit').textContent=x.n;$('#qrurl').tex
  $('#qrov').hidden=false;$('#qrcopy').onclick=()=>{try{navigator.clipboard.writeText(x.u);$('#qrcopy').textContent='Copiado'}catch(e){}}}
 function botao(onde,antes){if(!onde)return;const b=document.createElement('button');b.type='button';b.className='qrbtn';b.textContent='📱 QR celular';b.title='Gera um QR code para abrir esta tela no celular';b.onclick=e=>{e.stopPropagation();mostra()};
  antes?onde.insertBefore(b,antes):onde.appendChild(b)}
+(function(){const w=$('.top .wrap');if(!w)return;const v=document.createElement('button');v.type='button';v.className='qrbtn vtbtn';v.textContent='▶ Vídeos de treinamento do avanço';v.title='Como lançar o avanço, aprovação Montadora → MSE → Cocamar, reprovação e punch list';
+ v.onclick=e=>{e.stopPropagation();let o=document.getElementById('vtov');if(!o){o=document.createElement('div');o.id='vtov';o.innerHTML='<div class="vtbox"><div class="vthd"><b>Vídeos de treinamento</b><button type="button" class="vtt on" data-vs="videos/Tutorial_Aprovacao_PunchList_Cocamar.mp4">1 · Avanço completo: aprovação e punch list</button><button type="button" class="vtt" data-vs="videos/Tutorial_Avanco_Cocamar.mp4">2 · Visão geral do sistema e avanço</button><a class="vtdl" href="videos/Tutorial_Aprovacao_PunchList_Cocamar.mp4" download>Baixar</a><button type="button" data-vt="x">Fechar</button></div><video controls playsinline preload="metadata" src="videos/Tutorial_Aprovacao_PunchList_Cocamar.mp4"></video></div>';document.body.appendChild(o);
+  const fecha=()=>{o.hidden=true;const vv=o.querySelector('video');vv.pause()};o.addEventListener('click',ev=>{if(ev.target===o||ev.target.closest('[data-vt="x"]'))return fecha();const t=ev.target.closest('[data-vs]');if(t){o.querySelectorAll('.vtt').forEach(x=>x.classList.toggle('on',x===t));const vv=o.querySelector('video');vv.src=t.dataset.vs;o.querySelector('.vtdl').href=t.dataset.vs;vv.play().catch(()=>{})}})}
+  o.hidden=false;const vv=o.querySelector('video');vv.currentTime=0;vv.play().catch(()=>{})};w.appendChild(v)})();
 botao($('.top .wrap'));botao($('#amodal .ahead'),$('#amclose'));botao($('#modal .mhead'),$('#modal .mhead [data-close]'));
 $('#qrfecha').onclick=()=>{$('#qrov').hidden=true;$('#qrcopy').textContent='Copiar link'};
 $('#qrov').addEventListener('click',e=>{if(e.target.id==='qrov')$('#qrfecha').click()});
