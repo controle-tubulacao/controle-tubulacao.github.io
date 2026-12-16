@@ -2319,7 +2319,9 @@ const STN=['Não iniciada','Em andamento','Concluída'];
 const STC=['#f2d22e','#3b8ae0','#2fbf4a'];
 U.uSt.value=[STC[0],STC[1],STC[2],STC[2]].map(h=>{const c=new THREE.Color(h);return new THREE.Vector3(c.r,c.g,c.b)});
 const SPECRE=/^(\d?[A-Z]{1,2}\d[A-Za-z]?|\d[A-Z]\d[A-Z]?)$/;
-function ctlTag(s){s=String(s||'').trim().replace(/^[\d\s\/½¼¾.,]+("|”|'')?\s*-?\s*/,'');const t=s.split('/')[0].split('-'),out=[];
+// a maquete escreve o sufixo de area com underscore (HPS00001-15K1_H-32) e a planilha
+// com barra; sem tratar os dois igual a linha nunca casa e a peca fica cinza
+function ctlTag(s){s=String(s||'').trim().replace(/_([A-Za-z]{1,2})-(\d+)$/,'/$1-$2').replace(/^[\d\s\/½¼¾.,]+("|”|'')?\s*-?\s*/,'');const t=s.split('/')[0].split('-'),out=[];
   for(let k=0;k<t.length;k++){const x=t[k].trim();if(k>0&&SPECRE.test(x.split('_')[0]))break;out.push(x.split('_')[0])}
   return out.join('-').replace(/^-+|-+$/g,'')}
 function resolveTag(t){if(t[0]==='?')return -1;let k=LN.indexOf(t);if(k>0)return k;if(/^\d{4,6}$/.test(t)){const c=LN.map((x,i)=>[x,i]).filter(([x])=>x.endsWith('-'+t));if(c.length===1)return c[0][1]}
