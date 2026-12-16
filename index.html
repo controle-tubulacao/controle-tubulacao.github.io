@@ -1645,6 +1645,10 @@ function refinaLN(a){for(const R of LNREF){if(R.a!==a.c||R.k<1)continue;
     const w=LWH[nk]||(LWH[nk]={a:new Set(),r:new Set()});w.a.add(a.c);
     const g=a.g[a.grp[i]];if(isRack(g))w.r.add(g)}}}
 const isRack=g=>/^(PR|CR)\d|^PR /.test(g);
+// As duas pipe ways (etanol e caldeira) vem da maquete dentro de um grupo so
+// (PIPEWAYS_...), mas o controle e por trecho - sao duas abas. Estes conjuntos dizem a
+// que trecho cada linha pertence, para o campo apontar uma sem mexer na outra.
+const VIAE=new Set(),VIAC=new Set();
 function places(k){const w=LWH[k];return w?w.a.size+w.r.size:0}
 function whereTxt(k){const w=LWH[k];if(!w)return'';return `áreas ${[...w.a].sort().join(', ')}`+(w.r.size?` · racks ${[...w.r].sort().join(', ')}`:'')}
 function lineChip(k){const b=document.createElement('button');b.type='button';const p=places(k);b.textContent=LN[k]+(p>1?' ↔'+p:'');b.className=lineSet.has(k)?'on':'';
@@ -2155,11 +2159,18 @@ function rackEm(x,y,z,lim){if(!RFOOT)return null;const st=racksAt(x,y);if(!st)re
   let melhor=null,bd=(lim==null?1e18:lim);
   st.forEach((f,g)=>{const d=z<f[0]?(f[0]-z)*1.6:(z>f[1]?z-f[1]:0);if(d<bd){bd=d;melhor=g}});
   return melhor}
+// a pipe way nao e um grupo de rack na maquete, mas e um trecho no controle: resolvo
+// pelo corredor, e so para as linhas que estao mesmo naquela aba.
+function viaEm(x,y,k){if(!k)return null;
+  if(VIAE.has(k)&&inPWE(x,y))return 'PW Etanol';
+  if(VIAC.has(k)&&inPWC(x,y))return 'PW Caldeira';
+  return null}
 function rackDe(a,i){const g=a.g[a.grp[i]];if(isRack(g))return g;
-  return rackEm(a.cx[i],a.cy[i],a.cz[i],3)}
+  return viaEm(a.cx[i],a.cy[i],a.ln[i])||rackEm(a.cx[i],a.cy[i],a.cz[i],3)}
 // apontamento antigo não tem o rack gravado; descubro pelo ponto onde foi clicado
 function rackDoAp(r){if(r.rk)return r.rk;
-  return r.xyz?rackEm(r.xyz[0],r.xyz[1],r.xyz[2],3):null}
+  if(!r.xyz)return null;const k=r.ln?LN.indexOf(r.ln):-1;
+  return viaEm(r.xyz[0],r.xyz[1],k>0?k:0)||rackEm(r.xyz[0],r.xyz[1],r.xyz[2],3)}
 function avAtuais(){const m=new Map();
   avLista().forEach(r=>{const k=r.ar+'|'+(r.rk||'')+'|'+(r.esc==='peca'?('#'+r.el):(r.ln||'?'));
     const p=m.get(k);if(!p||(r.em||'')>(p.em||''))m.set(k,r)});
@@ -2367,10 +2378,10 @@ function paintSeg(els,rs,b0){if(!els.length)return;
   const zs=els.map(([a,i])=>a.cz[i]),z0=Math.min(...zs),z1=Math.max(...zs),e0=ev[0],e1=ev[ev.length-1];
   const parts=ev.map(()=>[]);els.forEach((e,j)=>{const zr=z1>z0?(zs[j]-z0)/(z1-z0):0;let best=0,bd=1e9;ev.forEach((v,q)=>{const d=Math.abs((v-e0)/(e1-e0)-zr);if(d<bd){bd=d;best=q}});parts[best].push(e)});
   ev.forEach((v,q)=>{if(!parts[q].length)return;let rr=rs.filter(r=>r[10]===v).concat(base);if(!rr.some(r=>r[6]!=null||r[7]!=null||r[8]!=null))rr=rs;const [f,l,s,cf]=aggR(rr,b0);paintRun(parts[q],f,l,s,cf)})}
-// PW Caldeira: trecho das linhas entre o pipe rack 5 e o pipe rack 12 (ao sul do PR06)
+// PW Etanol (DV1...DV7): trecho das linhas depois do pipe rack CR02, ate os tanques
 let PWE=null;function inPWE(x,y){if(!PWE){let r=null;A.forEach(a=>a.g.forEach((n,k)=>{if(n!=='CR02')return;const [mn,mx]=a.gb[k];if(!r)r=[mn.slice(),mx.slice()];else for(let q=0;q<3;q++){r[0][q]=Math.min(r[0][q],mn[q]);r[1][q]=Math.max(r[1][q],mx[q])}}));PWE=r||[[1e9,1e9],[1e9,1e9]]}
   return x>PWE[1][0]-1||(y>PWE[1][1]+1&&x>PWE[0][0])}
-// PW Etanol (DV1…DV7): trecho das linhas depois do pipe rack CR02, até os tanques
+// PW Caldeira: trecho das linhas entre o pipe rack 5 e o pipe rack 12 (ao sul do PR06)
 let PWC=null;function inPWC(x,y){if(!PWC){const bb=g=>{let r=null;A.forEach(a=>a.g.forEach((n,k)=>{if(n!==g)return;const [mn,mx]=a.gb[k];if(!r)r=[mn.slice(),mx.slice()];else{for(let q=0;q<3;q++){r[0][q]=Math.min(r[0][q],mn[q]);r[1][q]=Math.max(r[1][q],mx[q])}}}));return r};
   const p5=bb('PR05'),p12=bb('PR12'),p6=bb('PR06');if(!p5||!p12){PWC=[1,0,1,0];}else{const x0=Math.min(p5[1][0],p12[1][0]),x1=Math.max(p5[0][0],p12[0][0]);PWC=[Math.min(x0,x1),Math.max(x0,x1),Math.min(p5[0][1],p12[0][1])-3,p6?p6[0][1]:Math.max(p5[1][1],p12[1][1])]}}
   return x>=PWC[0]&&x<=PWC[1]&&y>=PWC[2]&&y<=PWC[3]}
@@ -2383,7 +2394,7 @@ function applySel(){const docs=Object.values(CSEL).map(id=>CTLS.find(z=>z.id===i
 const CTLOVR=[{ln:"DOL42010",a:"40",st:2},
                {g:"PR05",de:1,st:2}];   // pipe rack 5: o que esta amarelo na planilha ja comecou
 let OVRLN=new Set();
-function applyCtl(c){CTL=c;window.__lastCtl=c;window.__A=A;window.__LN=LN;window.__PWC=()=>PWC;ctlId=c?c.id:null;CTLLINES=new Set();A.forEach(a=>{if(a.loaded)a.ctl.fill(0)});const semLinha=new Set(),sem3d=new Set();
+function applyCtl(c){CTL=c;window.__lastCtl=c;window.__A=A;window.__LN=LN;window.__PWC=()=>PWC;window.__trecho=(a2,i2)=>rackDe(a2,i2);window.__trechoAp=r2=>rackDoAp(r2);ctlId=c?c.id:null;CTLLINES=new Set();VIAE.clear();VIAC.clear();A.forEach(a=>{if(a.loaded)a.ctl.fill(0)});const semLinha=new Set(),sem3d=new Set();
   const kg=[0,0,0,0],tab=new Map(),LNA=new Map();LNAGG=LNA;
   if(c){if(!RFOOT)buildFoot();const byL=new Map();
     c.rows.forEach(r=>{const w=r[5]||0,[f,l,s]=[r[6],r[7],r[8]];const pz=f!=null||l!=null||s!=null;
@@ -2406,6 +2417,7 @@ function applyCtl(c){CTL=c;window.__lastCtl=c;window.__A=A;window.__LN=LN;window
       const rackRows=new Map(),areaRows=new Map(),pwRows=[],pwcRows=[],pweRows=[];
       rs.forEach(r=>{const kd=kindOf(r[0]);if(kd==='R'){const rk=rackOfSheet(r[0]);if(!rackRows.has(rk))rackRows.set(rk,[]);rackRows.get(rk).push(r)}
         else if(kd==='W'&&/CALD/i.test(r[0]))pwcRows.push(r);else if(kd==='W'&&/ETAL|ETANOL/i.test(r[0]))pweRows.push(r);else if((kd==='A'||kd==='I')&&r[9]){if(!areaRows.has(r[9]))areaRows.set(r[9],[]);areaRows.get(r[9]).push(r)}else pwRows.push(r)});
+      if(pweRows.length)VIAE.add(k);if(pwcRows.length)VIAC.add(k);
       const segR=new Map(),segA=new Map(),segW=[],segC=[],segE=[];let segCt=null;
       els.forEach(e=>{const [a,i]=e;const g=a.g[a.grp[i]];const emRack=isRack(g);let rk=null;
         if(rackRows.size){if(rackRows.has(g))rk=g;
