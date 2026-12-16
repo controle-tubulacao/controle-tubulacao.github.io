@@ -350,7 +350,7 @@ function compPorSub(el,sy){try{const tabs=[...el.querySelectorAll('h5')].map(h=>
   return '<details class="avtp lbg" open><summary><b>'+sy+' · '+k+'</b><small>'+n+' itens</small></summary>'+Object.keys(S[k]).map(t=>'<h5>'+t+'</h5><div class="tw"><table>'+S[k][t].thead+'<tbody>'+S[k][t].rows.join('')+'</tbody></table></div>').join('')+'</details>'}).join('');
  tabs.forEach(o=>{o.h.remove();o.tw.remove()});el.querySelector('.comp').appendChild(box)}catch(e){console.error(e)}}
 </script>
-<style>.avap{display:flex;gap:4px;flex-wrap:wrap}.avit .avap{min-width:280px;justify-content:flex-end}@media(max-width:700px){.avit .avap{min-width:0;justify-content:flex-start}}.apb{font:600 11px/1 system-ui,sans-serif;padding:5px 7px;border:1px solid #c9d3dd;background:#fff;color:#5b6b7b;cursor:pointer;white-space:nowrap}.apb.on{background:#1d8a43;border-color:#1d8a43;color:#fff}.apb:hover{border-color:#10263f}</style><!--LIMITE-BATERIA-->
+<style>.avap{display:flex;gap:4px;flex-wrap:wrap}.avit .avap{grid-column:1/-1;justify-content:flex-end;margin-top:-2px}@media(max-width:700px){.avit .avap{min-width:0;justify-content:flex-start}}.apb{font:600 11px/1 system-ui,sans-serif;padding:5px 7px;border:1px solid #c9d3dd;background:#fff;color:#5b6b7b;cursor:pointer;white-space:nowrap}.apb.on{background:#1d8a43;border-color:#1d8a43;color:#fff}.aps{font:600 11px system-ui,sans-serif;padding:4px 3px;border:1px solid #c9d3dd;background:#fff;color:#10263f}.aps option{background:#fff;color:#10263f}.avit .avap select.aps,.avap select.aps{width:auto!important;flex:0 0 auto!important;height:26px!important;min-height:26px;line-height:1.2;margin:0;padding:2px 4px!important;font-size:12px!important}.aps.ok{background:#1d8a43;border-color:#1d8a43;color:#fff}.aps.rep{background:#c62828;border-color:#c62828;color:#fff}.apb:hover{border-color:#10263f}</style><!--LIMITE-BATERIA-->
 <section class="blk" id="correias"><div class="wrap"><h2>Correias transportadoras</h2><p class="sub">As três correias de farelo fora da área da Kepler (CTF-10 → CTF-11 → CTF-12, fluxograma Kepler 7900501932-G-FL-01): 3D da maquete, plano de montagem, avanço por componente (códigos Kepler) e ficha de comissionamento a frio e a quente do nosso banco de check lists. Onde a correia entra na Kepler é o nosso limite.</p>
 <div class="dgrid"><article class="dcard"><img src="cards/correia_C1.jpg" alt="Correia 1 destacada na maquete" loading="lazy"><div class="dci"><h3>Correia 1 · CTF-12 (GM-10)</h3><p class="dcn" id="ccn-C1">carregando…</p><div class="dpb"><span class="avb"><i id="ccb-C1" style="width:0%"></i></span><b id="ccp-C1">0%</b></div><div class="acts"><a class="primary" href="correias/index.html#C1/3d">3D</a><a class="primary" href="correias/index.html#C1">Avanço</a><a class="ghost" href="correias/index.html#C1/comp">Componentes</a><a class="ghost" href="correias/index.html#C1/com">Comissionamento</a></div></div></article><article class="dcard"><img src="cards/correia_C2.jpg" alt="Correia 2 destacada na maquete" loading="lazy"><div class="dci"><h3>Correia 2 · CTF-11 (GM-07)</h3><p class="dcn" id="ccn-C2">carregando…</p><div class="dpb"><span class="avb"><i id="ccb-C2" style="width:0%"></i></span><b id="ccp-C2">0%</b></div><div class="acts"><a class="primary" href="correias/index.html#C2/3d">3D</a><a class="primary" href="correias/index.html#C2">Avanço</a><a class="ghost" href="correias/index.html#C2/comp">Componentes</a><a class="ghost" href="correias/index.html#C2/com">Comissionamento</a></div></div></article><article class="dcard"><img src="cards/correia_C3.jpg" alt="Correia 3 destacada na maquete" loading="lazy"><div class="dci"><h3>Correia 3 · CTF-10 (GM-5)</h3><p class="dcn" id="ccn-C3">carregando…</p><div class="dpb"><span class="avb"><i id="ccb-C3" style="width:0%"></i></span><b id="ccp-C3">0%</b></div><div class="acts"><a class="primary" href="correias/index.html#C3/3d">3D</a><a class="primary" href="correias/index.html#C3">Avanço</a><a class="ghost" href="correias/index.html#C3/comp">Componentes</a><a class="ghost" href="correias/index.html#C3/com">Comissionamento</a></div></div></article></div>
 <style>#correias .acts a{text-decoration:none;display:inline-block}#correias .acts a.ghost{color:#13263b}</style>
@@ -629,16 +629,23 @@ function sysIds(){return Object.keys(S()).filter(function(k){return !S()[k].ext}
 function overall(){var l=[];sysIds().forEach(function(s){l.push(sysPct(s))});return avg(l)}
 function bar(p){return '<span class="avb"><i style="width:'+p+'%"></i></span>'}
 function badge(st){return '<span class="avs '+st[1]+'">'+st[0]+'</span>'}
-/* ===== aprovação de cada atividade: Montadora, MSE e Cocamar (grava a data no servidor do avanço) ===== */
+/* ===== aprovação de cada atividade =====
+   Montadora: check list (OK com data). Só depois do OK da montadora aparecem MSE e Cocamar,
+   cada um com Aprovado ou Reprovado (punch list). Grava no servidor: +AAAAMMDD aprovado/OK, -AAAAMMDD reprovado, 0 pendente. */
 var APR=[['M','Montadora'],['S','MSE'],['C','Cocamar']];
 function hojeN(){var d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
-function dtN(v){v=String(v);return v.length===8?v.slice(6,8)+'/'+v.slice(4,6)+'/'+v.slice(2,4):''}
-function aprHtml(sy,sb,k){return '<span class="avap">'+APR.map(function(a){var v=raw(sy,sb,k+'|A:'+a[0]);
- return '<button type="button" class="apb'+(v?' on':'')+'" data-apr="'+a[0]+'" data-sy="'+esc(sy)+'" data-sb="'+esc(sb)+'" data-k="'+esc(k)+'" title="Aprovação '+a[1]+(v?' em '+dtN(v):' pendente')+'">'+a[1]+(v?' ✓ '+dtN(v):'')+'</button>'}).join('')+'</span>'}
-function aprTxt(sy,sb,k){return APR.map(function(a){var v=raw(sy,sb,k+'|A:'+a[0]);return v?dtN(v):'—'})}
-document.addEventListener('click',function(e){var b=e.target.closest('.apb');if(!b)return;var a=APR.filter(function(x){return x[0]===b.dataset.apr})[0],key=b.dataset.k+'|A:'+a[0],v=raw(b.dataset.sy,b.dataset.sb,key);
- if(v){if(!confirm('Retirar a aprovação '+a[1]+' desta atividade?'))return;setRaw(b.dataset.sy,b.dataset.sb,key,0);b.classList.remove('on');b.textContent=a[1];b.title='Aprovação '+a[1]+' pendente'}
- else{var n=hojeN();setRaw(b.dataset.sy,b.dataset.sb,key,n);b.classList.add('on');b.textContent=a[1]+' ✓ '+dtN(n);b.title='Aprovação '+a[1]+' em '+dtN(n)}});
+function dtN(v){v=String(Math.abs(v));return v.length===8?v.slice(6,8)+'/'+v.slice(4,6)+'/'+v.slice(2,4):''}
+function aprTxt(sy,sb,k){var m=raw(sy,sb,k+'|A:M');return [m?'Check list OK '+dtN(m):'—'].concat(['S','C'].map(function(c){var v=raw(sy,sb,k+'|A:'+c);return !m||!v?'—':(v>0?'Aprovado '+dtN(v):'Reprovado (punch list) '+dtN(v))}))}
+function aprHtml(sy,sb,k){var m=raw(sy,sb,k+'|A:M'),at=' data-sy="'+esc(sy)+'" data-sb="'+esc(sb)+'" data-k="'+esc(k)+'"',T=aprTxt(sy,sb,k);
+ var h='<span class="avap"><button type="button" class="apb'+(m?' on':'')+'" data-apr="M"'+at+' data-t="'+T[0]+'" title="Check list da montadora">'+(m?'Check list ✓ '+dtN(m):'Check list montadora')+'</button>';
+ if(m)['S','C'].forEach(function(c,i){var v=raw(sy,sb,k+'|A:'+c),n=APR[i+1][1];
+  h+='<select class="aps '+(v>0?'ok':(v<0?'rep':''))+'" data-aps="'+c+'"'+at+' data-t="'+T[i+1]+'" title="'+n+': '+T[i+1]+'"><option value="0"'+(!v?' selected':'')+'>'+n+': pendente</option><option value="1"'+(v>0?' selected':'')+'>'+n+': aprovado'+(v>0?' '+dtN(v):'')+'</option><option value="-1"'+(v<0?' selected':'')+'>'+n+': reprovado (punch list)'+(v<0?' '+dtN(v):'')+'</option></select>'});
+ return h+'</span>'}
+function aprRedesenha(el){var sp=el.closest('.avap');if(!sp)return;var t=document.createElement('span');t.innerHTML=aprHtml(el.dataset.sy,el.dataset.sb,el.dataset.k);sp.replaceWith(t.firstChild)}
+document.addEventListener('click',function(e){var b=e.target.closest('.apb');if(!b)return;var key=b.dataset.k+'|A:M',v=raw(b.dataset.sy,b.dataset.sb,key);
+ if(v){if(!confirm('Retirar o OK do check list da montadora desta atividade? As avaliações da MSE e da Cocamar ficam ocultas até um novo OK.'))return;setRaw(b.dataset.sy,b.dataset.sb,key,0)}
+ else setRaw(b.dataset.sy,b.dataset.sb,key,hojeN());aprRedesenha(b)});
+document.addEventListener('change',function(e){var s=e.target.closest('.aps');if(!s)return;var o=+s.value;setRaw(s.dataset.sy,s.dataset.sb,s.dataset.k+'|A:'+s.dataset.aps,o?o*hojeN():0);aprRedesenha(s)});
 function selHtml(sy,it){var v=raw(sy,it.sb,it.key),h='<select data-av="i" data-sy="'+sy+'" data-sb="'+esc(it.sb)+'" data-k="'+esc(it.key)+'">';
  if(it.cnt){for(var n=0;n<=it.q;n++)h+='<option value="'+n+'"'+(n===v?' selected':'')+'>'+n+' de '+it.q+' instaladas</option>'}
  else ST[it.tp].forEach(function(s,i){h+='<option value="'+i+'"'+(i===v?' selected':'')+'>'+s[0]+'</option>'});return h+'</select>'}
@@ -741,7 +748,7 @@ async function gerarXLSX(R){
  var r1=[['Sistema','Nome','Marco','Itens','Realizado %','Previsto hoje %','Situação']].concat(R.res.map(function(r){return[r.sy,r.nome,r.marco,r.itens,r.real,r.prev==null?'':r.prev,r.sit]}));
  r1.unshift([R.titulo],['Comissionamento das utilidades Cocamar · emitido em '+new Date().toLocaleString('pt-BR')],['Avanço geral: '+R.geral+'%'],[]);
  var s1=X.utils.aoa_to_sheet(r1);s1['!cols']=[{wch:10},{wch:32},{wch:12},{wch:8},{wch:12},{wch:15},{wch:14}];X.utils.book_append_sheet(wb,s1,'Resumo');
- var r2=[['Sistema','Nome do sistema','Subsistema','Marco','Tipo','TAG / item','Descrição','Qtd','Etapa atual','Avanço %','Aprov. Montadora','Aprov. MSE','Aprov. Cocamar','Observações','Atualizado em']].concat(R.det.map(function(d){return[d.sy,d.nome,d.sb,d.marco,d.tipo,d.tag,d.desc,d.q,d.etapa,d.pct].concat(d.ap||['—','—','—'],[d.obs,d.d])}));
+ var r2=[['Sistema','Nome do sistema','Subsistema','Marco','Tipo','TAG / item','Descrição','Qtd','Etapa atual','Avanço %','Check list Montadora','MSE','Cocamar','Observações','Atualizado em']].concat(R.det.map(function(d){return[d.sy,d.nome,d.sb,d.marco,d.tipo,d.tag,d.desc,d.q,d.etapa,d.pct].concat(d.ap||['—','—','—'],[d.obs,d.d])}));
  var s2=X.utils.aoa_to_sheet(r2);s2['!cols']=[{wch:9},{wch:26},{wch:12},{wch:11},{wch:20},{wch:30},{wch:40},{wch:6},{wch:24},{wch:10},{wch:14},{wch:12},{wch:13},{wch:30},{wch:13}];s2['!autofilter']={ref:'A1:O'+r2.length};X.utils.book_append_sheet(wb,s2,'Detalhe por item');
  var buf=X.write(wb,{bookType:'xlsx',type:'array'});
  return new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
@@ -765,7 +772,7 @@ async function gerarPDF(R){
  R.ids.forEach(function(sy){var rows=R.det.filter(function(d){return d.sy===sy});if(!rows.length)return;
   if(y>H-30){doc.addPage();topo();y=28}
   doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(226,35,42);doc.text(sy+' · '+S()[sy].nome+' ('+sysPct(sy)+'%)',12,y);doc.setTextColor(19,38,59);
-  doc.autoTable({startY:y+2,margin:{left:12,right:12,top:24,bottom:12},head:[['Subsistema','Tipo','TAG / item','Descrição','Qtd','Etapa atual','%','Montadora','MSE','Cocamar']],
+  doc.autoTable({startY:y+2,margin:{left:12,right:12,top:24,bottom:12},head:[['Subsistema','Tipo','TAG / item','Descrição','Qtd','Etapa atual','%','Montadora (check list)','MSE','Cocamar']],
    body:rows.map(function(d){return[d.sb,d.tipo,d.tag,d.desc,d.q,d.etapa,d.pct+'%'].concat(d.ap||['—','—','—'])}),
    styles:{fontSize:7.5,cellPadding:1.2,overflow:'linebreak'},headStyles:{fillColor:[86,104,122]},alternateRowStyles:{fillColor:[246,248,250]},
    columnStyles:{0:{cellWidth:22},1:{cellWidth:28},2:{cellWidth:42},4:{cellWidth:10},5:{cellWidth:34},6:{cellWidth:12},7:{cellWidth:20},8:{cellWidth:16},9:{cellWidth:18}},didDrawPage:function(){topo()}});
@@ -902,9 +909,9 @@ function domSecs(el){var out=[];
  var subs=el.querySelectorAll('.avsub');
  if(subs.length){subs.forEach(function(sb){var av=sb.closest('.av'),sy=av?txt(av.querySelector('.ptitle')).replace('Avanço da montagem · ',''):'';
    var body=[];sb.querySelectorAll('.avit').forEach(function(it){var d=it.closest('details');var sel=it.querySelector('select'),op=sel&&sel.options[sel.selectedIndex];
-    var ap=[].slice.call(it.querySelectorAll('.apb')).map(function(x){return x.classList.contains('on')?(x.textContent.split('✓')[1]||'').trim():'—'});body.push([d?txt(d.querySelector('summary b')):'',txt(it.querySelector('.avtag b')),txt(it.querySelector('.avtag small')),op?op.text:'',txt(it.querySelector('.avip'))].concat(ap))});
+    var ap=['—','—','—'];[].slice.call(it.querySelectorAll('.avap [data-t]')).forEach(function(x,i){ap[i]=x.dataset.t});body.push([d?txt(d.querySelector('summary b')):'',txt(it.querySelector('.avtag b')),txt(it.querySelector('.avtag small')),op?op.text:'',txt(it.querySelector('.avip'))].concat(ap))});
    var ob=sb.querySelector('textarea.avobs');
-   out.push({t:(sy?sy+' · ':'')+txt(sb.querySelector('.avh b'))+' · '+txt(sb.querySelector('.avh .avpct')),head:['Tipo','TAG','Descrição','Etapa','%','Montadora','MSE','Cocamar'],body:body,obs:ob&&ob.value?ob.value:''})});return out}
+   out.push({t:(sy?sy+' · ':'')+txt(sb.querySelector('.avh b'))+' · '+txt(sb.querySelector('.avh .avpct')),head:['Tipo','TAG','Descrição','Etapa','%','Montadora (check list)','MSE','Cocamar'],body:body,obs:ob&&ob.value?ob.value:''})});return out}
  el.querySelectorAll('table').forEach(function(tb){if(tb.closest('[hidden]'))return;
   var head=[].slice.call(tb.querySelectorAll('thead th')).map(function(th){return txt(th)});
   var rows=[].slice.call(tb.querySelectorAll('tbody tr')),t=antes(tb,el)||'';var dd=tb.closest('details.lbg');if(dd){var sbn=txt(dd.querySelector('summary b'));if(sbn&&t!==sbn&&t.indexOf(sbn.split(' · ')[0]+' · ')!==0)t=sbn+(t?' · '+t:'')}
@@ -949,7 +956,7 @@ async function lbPDF(R){
  topo();doc.setTextColor(19,38,59);doc.setFontSize(17);doc.setFont('helvetica','bold');doc.text(R.titulo,12,29);
  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(R.sub,12,35);
   var MO=R.modo||'tudo',y=40;
- if(MO!=='comp'){var HD=MO==='av'?['Nº','Linha','Limite com','Etapa atual','%','Montadora','MSE','Cocamar']:(MO==='tab'?['Nº','Linha','Limite com','Limite (fluxograma)','Situação','Observação']:['Nº','Linha','Limite com','Limite (fluxograma)','Etapa atual','%','Situação','Observação']);
+ if(MO!=='comp'){var HD=MO==='av'?['Nº','Linha','Limite com','Etapa atual','%','Montadora (check list)','MSE','Cocamar']:(MO==='tab'?['Nº','Linha','Limite com','Limite (fluxograma)','Situação','Observação']:['Nº','Linha','Limite com','Limite (fluxograma)','Etapa atual','%','Situação','Observação']);
   doc.autoTable({startY:40,margin:{left:12,right:12,top:24,bottom:12},head:[HD],
   body:R.pts.map(function(p){return MO==='av'?[p.pos,p.linha,p.com,p.etapa,p.pct+'%'].concat(p.ap||[]):(MO==='tab'?[p.pos,p.linha,p.com,p.limite,p.status,p.obs]:[p.pos,p.linha,p.com,p.limite,p.etapa,p.pct+'%',p.status,p.obs])}),
   styles:{fontSize:8,cellPadding:1.4,overflow:'linebreak'},headStyles:{fillColor:[19,38,59]},alternateRowStyles:{fillColor:[243,246,249]},didDrawPage:function(){topo()}});y=doc.lastAutoTable.finalY+8}
