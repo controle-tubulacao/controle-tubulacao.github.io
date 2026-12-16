@@ -1444,6 +1444,7 @@ let mkT=0;const mkPulse=()=>{if(mk.visible){mkT+=0.06;mk.material.opacity=.35+.3
 // --- carga ---
 async function gun(buf){const u=new Uint8Array(buf);if(u[0]===0x1f&&u[1]===0x8b){return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()}return buf}
 async function getBuf(a){if(a.parts){const bs=await Promise.all(a.parts.map(async n=>new Uint8Array(await GET.bin(MD+"/"+n))));const r=new Uint8Array(bs.reduce((t,x)=>t+x.length,0));let o=0;bs.forEach(x=>{r.set(x,o);o+=x.length});return gun(r.buffer)}return gun(await GET.bin(MD+"/"+a.f))}
+function progA(falta){const N=A.filter(a=>a.c!=="SG").length;$("#vprog").textContent=nLoaded>=N?`· ${N} áreas carregadas`:falta?`· ${nLoaded} de ${N} áreas (${N-nLoaded} não abriu)`:`· carregando ${nLoaded} de ${N} áreas`}
 async function loadArea(a){
   if(a.loaded)return a;if(a.p)return a.p;
   return a.p=(async()=>{
@@ -1461,7 +1462,7 @@ async function loadArea(a){
       if(!F32)m.scale.set(sc[0],sc[1],sc[2]);m.position.set(ox,oy,oz);g.computeBoundingSphere();m.userData.a=a;SC.add(m);a.meshes.push(m);
       for(let v=0;v<nv;v++){const e=elU[v]*3,x=pos[v*3]*sx+ox,y=pos[v*3+1]*sy+oy,z=pos[v*3+2]*sz+oz;if(x<mn[e])mn[e]=x;if(x>mx[e])mx[e]=x;if(y<mn[e+1])mn[e+1]=y;if(y>mx[e+1])mx[e+1]=y;if(z<mn[e+2])mn[e+2]=z;if(z>mx[e+2])mx[e+2]=z}
     }
-    a.mn=mn;a.mx=mx;a.loaded=true;nLoaded++;$("#vprog").textContent=nLoaded<A.length?`· carregando ${nLoaded} de ${A.length} áreas`:`· ${A.length} áreas carregadas`;
+    a.mn=mn;a.mx=mx;a.loaded=true;nLoaded++;progA();
     if(cur||MULTI)applyHL();
     return a;
   })();
@@ -1479,6 +1480,8 @@ async function loadArea(a){
   loadSG();
   let i=0;const worker=async()=>{while(i<order.length){const a=AC[order[i++]];try{await loadArea(a)}catch(e){console.warn("área",a.c,e)}}};
   await Promise.all([worker(),worker()]);
+  for(const a of A.filter(a=>!a.loaded)){a.p=null;try{await loadArea(a)}catch(e){console.warn("área",a.c,e)}}
+  progA(true);
 })();
 // --- pecas pequenas (valvulas, instrumentos, acessorios) extraidas do Navisworks pela API: a maquete web tinha descartado < 30 cm ---
 let SGA=null;
@@ -1527,6 +1530,16 @@ function resolveAreas(x){
   if(!s.size&&x.r[15]&&x.r[15][0])(GN[normF(x.r[15][0])]||[]).forEach(([c])=>s.add(c));
   if(!s.size&&x.r[13]&&AC[x.r[13]])s.add(x.r[13]);return [...s].filter(c=>AC[c]);
 }
+/* pecas do TAG na maquete: 1) TAG exato (sem o sufixo de area); 2) comeca com o TAG; 3) TAG pai (LIT-401A-2 -> LIT-401A); 4) mesmo numero */
+const semArea=s=>{const q=String(s||"").toUpperCase().replace(/\s*-\s*\d{2,3}\??\s*$/,"");return /\d/.test(q)?q:String(s||"").toUpperCase()};
+const tks=s=>String(s||"").toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+function pecasDe(x){
+  const tb=TB[x.b]||[];if(tb.length<2)return tb;
+  const ex=tb.filter(t=>nz(t[7])===x.k||nz(semArea(t[7]))===x.k);if(ex.length)return ex;
+  const pr=tb.filter(t=>nz(t[7]).startsWith(x.k));if(pr.length)return pr;
+  const xt=tks(x.r[0]),pai=tb.filter(t=>{const q=tks(semArea(t[7]));return q.length>=2&&q.length<xt.length&&q.every((v,i)=>v===xt[i])});
+  return pai.length?pai:tb;
+}
 function targets(x){
   // 1) peça exata pelo TAG do Navisworks
   const out={els:[],how:"",bb:null};
@@ -1540,8 +1553,7 @@ function targets(x){
   if(x.vq){boxEls(x.vq.map(i=>VQ[i]));out.how="vq";return out}
   const tb=TB[x.b]||[];
   if(tb.length){
-    const pref=tb.filter(t=>nz(t[7]).startsWith(x.k)),use=pref.length?pref:tb;
-    boxEls(use);out.how="peça";return out;
+    boxEls(pecasDe(x));out.how="peça";return out;
   }
   const pm=x.r[14];
   if(pm&&pm.near&&TB[pm.near]&&!GI[x.b]){const nl=TB[pm.near],np=pm.nearT?nl.filter(t=>nz(t[7]).startsWith(nz(pm.nearT))):[];boxEls(np.length?np:nl);out.how="pidnear";out.pm=pm;return out}
@@ -1647,7 +1659,7 @@ function startList(key,cat){cabHide();
   const all=R.filter(LISTS[key].f),list=cat?all.filter(x=>x.r[2]===cat):all;
   cur=null;selKey=null;box.visible=false;mk.visible=false;fzOff();
   const bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];
-  list.forEach(x=>{x._bb=null;const tb=TB[x.b]||[],pref=tb.filter(t=>nz(t[7]).startsWith(x.k));x._use=pref.length?pref:tb;x._col=STC[status(x.r)[1]];
+  list.forEach(x=>{x._bb=null;x._use=pecasDe(x);x._col=STC[status(x.r)[1]];
     x._pos=x._use.length?"peça":GI[x.b]?"equip":"";
     x._use.forEach(t=>{for(let k=0;k<3;k++){bb[k]=Math.min(bb[k],t[k+1]);bb[k+3]=Math.max(bb[k+3],t[k+4])}})});
   MULTI={key,cat,all,list,done:{},els:[],hit:new Set(),sgHit:new Set(),sg:SGA?1:0};
@@ -1762,7 +1774,7 @@ async function hiFor(t,col,x){
       .sort((p,q)=>Math.hypot((p[1][0]+p[1][3])/2-cx,(p[1][1]+p[1][4])/2-cy)-Math.hypot((q[1][0]+q[1][3])/2-cx,(q[1][1]+q[1][4])/2-cy));
     let mb=0;const use=[];for(const q of tl){if(mb>30e6&&use.length)break;mb+=q[3];use.push(q)}
     const bx=t.boxes||[],kb=x.b,kk=x.k;
-    const isSel=it=>{const tg=it[0];if(tg&&(t.how==="equip"||t.how==="peça")&&(base(tg)===kb||nz(tg).startsWith(kk)))return true;const q=it[2];
+    const isSel=it=>{const tg=it[0];if(tg&&t.how==="equip"&&(base(tg)===kb||nz(tg).startsWith(kk)))return true;if(tg&&t.how==="peça"&&bx.some(b=>nz(b[7])===nz(tg)))return true;const q=it[2];
       for(const b of bx){if(Math.abs((q[0]+q[3])/2-(b[1]+b[4])/2)<.06&&Math.abs((q[1]+q[4])/2-(b[2]+b[5])/2)<.06&&Math.abs((q[2]+q[5])/2-(b[3]+b[6])/2)<.06&&Math.abs(Math.max(q[3]-q[0],q[4]-q[1],q[5]-q[2])-Math.max(b[4]-b[1],b[5]-b[2],b[6]-b[3]))<.15)return true}return false};
     const bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];
     for(const q of use){
@@ -1850,16 +1862,23 @@ function cabRackMesh(K,bx,pad){const {P,T,nt}=K,ix=[];for(let t=0;t<nt;t++){cons
 let cabMain=null;
 function cabHide(){const s=$("#cabsec");if(s)s.hidden=true;if(cabMain){SC.remove(cabMain);cabMain=null}CAB.cur=null}
 async function cabShow(x,bb){
-  const sec=$("#cabsec");if(!sec||!x||!x.r)return;const tag=x.r[0],k=cnz(tag);
+  const sec=$("#cabsec");if(!sec||!x||!x.r)return;const tag=x.r[0];let k=cnz(tag);
   const key=k+"|"+(bb?bb.map(v=>v.toFixed(1)).join(","):"");if(CAB.cur===key)return;CAB.cur=key;
   sec.hidden=false;$("#cabtit").textContent="Caminho do cabo · "+tag;$("#cabbody").innerHTML='<p class="hint">Carregando as eletrocalhas…</p>';
   try{await cabLoad()}catch(e){$("#cabbody").innerHTML='<p class="hint">Não consegui abrir os dados das eletrocalhas.</p>';return}
   if(CAB.cur!==key)return;
-  const I=CAB.info,DD=(I.d||{})[k]||[],dF=DD.filter(r=>r[0]=="F"),dI=DD.filter(r=>r[0]=="I"),epuOf=s=>((s||"").match(/EPU-\d{5}[A-Z]?/)||[""])[0];
+  const I=CAB.info,tem=q=>I.i[q]||I.m[q]||(I.d||{})[q];
+  /* TAG que as listas separam em -1, -2 (LIT-401A): vale o que a planta marca a até 3 m da peça da maquete */
+  let irm=[],alias=null;if(!tem(k)&&/\d[A-Z]$/.test(k)){irm=[1,2,3,4,5,6,7,8,9].map(n=>k+n).filter(tem);
+    if(bb){const c=[(bb[0]+bb[3])/2,(bb[1]+bb[4])/2,(bb[2]+bb[5])/2];let bd=3;for(const q of irm)for(const p of (I.p||{})[q]||[]){const d=Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2]);if(d<bd){bd=d;alias=[q,p]}}}
+    if(alias)k=alias[0]}
+  const nomI=q=>(I.i[q]||I.m[q]||[tag+"-"+q.slice(-1)])[0];
+  const DD=(I.d||{})[k]||[],dF=DD.filter(r=>r[0]=="F"),dI=DD.filter(r=>r[0]=="I"),epuOf=s=>((s||"").match(/EPU-\d{5}[A-Z]?/)||[""])[0];
   let ins=I.i[k],mo=I.m[k],soD=false;
   /* fora do Projeto Alpha mas na lista DE-PARA do pacote BR05: origem pela lista */
   if(!ins&&!mo&&dF.length&&epuOf(dF[0][3])){mo=[tag,epuOf(dF[0][3]),dF[0][4],null,"",""];soD=true}
   else if(!ins&&!mo&&dI.length&&epuOf(dI[0][3])){ins=[tag,epuOf(dI[0][3]),dI[0][4]||"",[],"","",""];soD=true}
+  if(!ins&&!mo&&irm.length){$("#cabbody").innerHTML=`<p class="hint">${esc(tag)} aparece nas listas de cabos separado em ${irm.map(q=>esc(nomI(q))).join(", ")}. Não dá para saber qual deles é esta peça; pesquise um deles para ver o cabo.</p>`;cabDraw(null);return}
   if(!ins&&!mo){$("#cabbody").innerHTML=`<p class="hint">${esc(tag)} não está nas listas de IOs nem de partidas do Projeto Alpha, nem nas listas DE-PARA do pacote BR05 com uma EPU de origem. Sem origem conhecida, não dá para traçar o cabo.</p>`;cabDraw(null);return}
   const dS=mo?dF:dI,m1=v=>String(Math.round(v*10)/10).replace(".",",");
   const epu=ins?ins[1]:mo[1],E=I.e[epu],chain=[];
@@ -1888,6 +1907,7 @@ async function cabShow(x,bb){
   const parts=Object.entries(r.len).filter(([t,v])=>v>.5).map(([t,v])=>`${f1(v)} m em calha de ${CABT[t]}`).join(" · ");
   $("#cabbody").innerHTML=chainH+`<div class="cabnum"><div><b>${f1(tot)} m</b><span>${(da>1||db>1)?`rota total: ${f1(r.L+(da>1?0:da)+(db>1?0:db))} m em calha + ${f1((da>1?da:0)+(db>1?db:0))} m estimados`:"rota pela eletrocalha"}</span></div>${cab?`<div><b>${f1(cab)} m</b><span>${esc(cabSrc)}</span></div><div class="${big?"bad":"ok"}"><b>${dif>0?"+":""}${Math.round(dif*100)}%</b><span>diferença</span></div>`:`<div><b>—</b><span>sem metragem na lista de cabos</span></div>`}</div>
    ${anc?(ancLonge?`<div class="obs alert">A planta ${esc(anc[3])} tem o rótulo ${esc(anc[4])} (H= ${anc[5]} mm) a ${f1(ancD)} m da peça na maquete. Não usei esse ponto; conferir se é o mesmo TAG (pode ser outra área com o mesmo número).</div>`:`<div class="obs">Chegada amarrada pela planta ${esc(anc[3])}: o cabo sai da calha onde a planta marca ${esc(anc[4])} (H= ${anc[5]} mm)${ctr?`, a ${f1(ancD)} m da peça na maquete`:`. ${esc(tag)} não está na maquete: a posição no 3D é a do rótulo da planta`}.</div>`):""}
+   ${alias?`<div class="obs">Este é o cabo do ${esc(nomI(k))}: as listas separam ${esc(tag)} em ${irm.map(q=>esc(nomI(q))).join(", ")}, e a planta ${esc(alias[1][3])} marca ${esc(alias[1][4])} junto desta peça.</div>`:""}
    ${soD?`<div class="obs">${esc(tag)} não está no Projeto Alpha; a origem (${esc(epu)}) e a metragem vêm da lista DE-PARA ${esc(dS[0][6])} do pacote BR05.</div>`:""}
    ${difE?`<div class="obs alert">A lista DE-PARA ${esc(dS[0][6])} dá origem na ${esc(epuD)}, e o Projeto Alpha na ${esc(epu)}. O trajeto foi traçado a partir da ${esc(epu)}; conferir qual vale.</div>`:""}
    ${big?`<div class="obs alert">Diferença grande entre a rota pela eletrocalha e a metragem da lista de cabos. Conferir a remota/EPU indicada para este TAG, a posição da peça na maquete ou a metragem da lista.</div>`:""}
@@ -1962,4 +1982,4 @@ let start="";try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
 $("#q").value=start||"P-10101";run();
 </script>
 
-<script>window.BE8_BUILD='20261215164859';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
+<script>window.BE8_BUILD='20261216084621';(function(){try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BE8_BUILD&&!sessionStorage.getItem('be8v'+v)){sessionStorage.setItem('be8v'+v,'1');location.replace('index.html?v='+v+location.hash)}}).catch(()=>{})}catch(e){}})();</script></body></html>
