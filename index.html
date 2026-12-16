@@ -2183,6 +2183,9 @@ function rackDe(a,i){const g=a.g[a.grp[i]];if(isRack(g))return g;
   return viaEm(a.cx[i],a.cy[i],a.ln[i])||rackEm(a.cx[i],a.cy[i],a.cz[i],3)}
 // apontamento antigo não tem o rack gravado; descubro pelo ponto onde foi clicado
 function rackDoAp(r){if(r.rk)return r.rk;
+  // o campo grava em sis o grupo da peca clicada: quando ja e um rack, e a resposta
+  // exata e nao depende do indice da peca, que muda se a maquete for refeita.
+  if(r.sis&&isRack(r.sis))return r.sis;
   // o apontamento guarda a peca clicada (el): o trecho dela e o trecho do apontamento.
   // E exato - melhor que descobrir pelo ponto, que depende de haver estrutura mapeada
   // na celula. So vale se a peca ainda for da mesma linha: o indice muda se a maquete
