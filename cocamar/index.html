@@ -350,10 +350,10 @@ function compPorSub(el,sy){try{const tabs=[...el.querySelectorAll('h5')].map(h=>
   return '<details class="avtp lbg" open><summary><b>'+sy+' · '+k+'</b><small>'+n+' itens</small></summary>'+Object.keys(S[k]).map(t=>'<h5>'+t+'</h5><div class="tw"><table>'+S[k][t].thead+'<tbody>'+S[k][t].rows.join('')+'</tbody></table></div>').join('')+'</details>'}).join('');
  tabs.forEach(o=>{o.h.remove();o.tw.remove()});el.querySelector('.comp').appendChild(box)}catch(e){console.error(e)}}
 </script>
-<style>.avap{display:flex;gap:4px;flex-wrap:wrap}.avit .avap{grid-column:1/-1;justify-content:flex-end;margin-top:-2px}@media(max-width:700px){.avit .avap{min-width:0;justify-content:flex-start}}.apb{font:600 11px/1 system-ui,sans-serif;padding:5px 7px;border:1px solid #c9d3dd;background:#fff;color:#5b6b7b;cursor:pointer;white-space:nowrap}.apb.on{background:#1d8a43;border-color:#1d8a43;color:#fff}.aps{font:600 11px system-ui,sans-serif;padding:4px 3px;border:1px solid #c9d3dd;background:#fff;color:#10263f}.aps option{background:#fff;color:#10263f}.avit .avap select.aps,.avap select.aps{width:auto!important;flex:0 0 auto!important;height:26px!important;min-height:26px;line-height:1.2;margin:0;padding:2px 4px!important;font-size:12px!important}.aps.ok{background:#1d8a43;border-color:#1d8a43;color:#fff}.aps.rep{background:#c62828;border-color:#c62828;color:#fff}.apb:hover{border-color:#10263f}</style><script>
+<style>.avap{display:flex;gap:4px;flex-wrap:wrap}.avit .avap{grid-column:1/-1;justify-content:flex-end;margin-top:-2px}@media(max-width:700px){.avit .avap{min-width:0;justify-content:flex-start}}.apb{font:600 11px/1 system-ui,sans-serif;padding:5px 7px;border:1px solid #c9d3dd;background:#fff;color:#5b6b7b;cursor:pointer;white-space:nowrap}.apb.on{background:#1d8a43;border-color:#1d8a43;color:#fff}.aps{font:600 11px system-ui,sans-serif;padding:4px 3px;border:1px solid #c9d3dd;background:#fff;color:#10263f}.aps option{background:#fff;color:#10263f}.avit .avap select.aps,.avap select.aps{width:auto!important;flex:0 0 auto!important;height:26px!important;min-height:26px;line-height:1.2;margin:0;padding:2px 4px!important;font-size:12px!important}.aps.ok{background:#1d8a43;border-color:#1d8a43;color:#fff}.aps.rep{background:#c62828;border-color:#c62828;color:#fff}.aprep{flex-basis:100%;text-align:right;color:#b3261e;font:600 12px/1.3 system-ui,sans-serif}.apb:hover{border-color:#10263f}</style><script>
 /* ===== alertas de aprovação nos cards e aviso geral ===== */
 (function(){
- const L={mse:'aguardando MSE',coc:'aguardando Cocamar',punch:'punch list'};
+ const L={mse:'aguardando MSE',coc:'aguardando Cocamar',punch:'devolvidos à montadora (punch list)'};
  const conta=P=>{const c={mse:0,coc:0,punch:0};P.forEach(p=>c[p.st]++);return c};
  const texto=c=>['mse','coc','punch'].filter(k=>c[k]).map(k=>c[k]+' '+L[k]).join(' · ');
  function badge(host,c,cls){let b=host.querySelector(':scope > .pdb');const t=texto(c);if(!t){if(b)b.remove();return}
@@ -373,8 +373,8 @@ function compPorSub(el,sy){try{const tabs=[...el.querySelectorAll('h5')].map(h=>
  function lista(){const P=window.AV.pendencias().sort((a,b)=>(a.st+a.sy+a.sb+a.tag).localeCompare(b.st+b.sy+b.sb+b.tag));
   const nome=sy=>sy==='LB'?'Limite de bateria':sy;
   const h='<div class="exbox"><div class="exhd"><b>Aprovações pendentes · '+P.length+'</b><button type="button" class="avbtn" data-x="fechar">Fechar</button></div><div style="overflow:auto;max-height:70vh;padding:8px 16px">'+
-   ['mse','coc','punch'].map(st=>{const Q=P.filter(p=>p.st===st);if(!Q.length)return '';return '<h4 style="margin:12px 0 6px">'+L[st].replace(/^./,m=>m.toUpperCase())+' · '+Q.length+'</h4><table class="lbt"><thead><tr><th>Sistema / frente</th><th>Subsistema / ponto</th><th>Atividade</th><th>Desde</th><th></th></tr></thead><tbody>'+
-    Q.map(p=>'<tr><td>'+nome(p.sy)+'</td><td>'+p.sb+'</td><td><b>'+p.tag.replace(/[<>&]/g,'')+'</b></td><td>'+window.AV.dtN(p.d)+'</td><td>'+(p.sy==='LB'?'':'<button type="button" class="avbtn" data-pgo="'+p.sy+'">Abrir</button>')+'</td></tr>').join('')+'</tbody></table>'}).join('')+'</div></div>';
+   ['mse','coc','punch'].map(st=>{const Q=P.filter(p=>p.st===st);if(!Q.length)return '';return '<h4 style="margin:12px 0 6px">'+L[st].replace(/^./,m=>m.toUpperCase())+' · '+Q.length+'</h4><table class="lbt"><thead><tr><th>Sistema / frente</th><th>Subsistema / ponto</th><th>Atividade</th><th>Desde</th><th>Motivo da reprovação</th><th></th></tr></thead><tbody>'+
+    Q.map(p=>'<tr><td>'+nome(p.sy)+'</td><td>'+p.sb+'</td><td><b>'+p.tag.replace(/[<>&]/g,'')+'</b></td><td>'+window.AV.dtN(p.d)+'</td><td>'+String((p.st==='punch'?p.mot:(window.AV.ultRep?((window.AV.ultRep(p.sy,p.sb,p.k)||{}).mot||''):''))||'').replace(/[<>&]/g,'')+'</td><td>'+(p.sy==='LB'?'':'<button type="button" class="avbtn" data-pgo="'+p.sy+'">Abrir</button>')+'</td></tr>').join('')+'</tbody></table>'}).join('')+'</div></div>';
   let o=document.getElementById('expov');if(!o){o=document.createElement('div');o.id='expov';document.body.appendChild(o)}
   o.innerHTML=h;o.hidden=false;o.onclick=e=>{if(e.target.closest('[data-x="fechar"]')||e.target===o){o.hidden=true;o.innerHTML=''}const g=e.target.closest('[data-pgo]');if(g){o.hidden=true;o.innerHTML='';const k=g.dataset.pgo;
    const b=document.querySelector('[data-open="'+k+'"]');if(b){b.click();setTimeout(()=>{const t=document.querySelector('[data-tabb="av"]');if(t)t.click()},300)}else{const d=document.querySelector('button[data-dk="'+k+'"][data-dt="av"]');if(d)d.click()}}}}
@@ -663,26 +663,45 @@ function overall(){var l=[];sysIds().forEach(function(s){l.push(sysPct(s))});ret
 function bar(p){return '<span class="avb"><i style="width:'+p+'%"></i></span>'}
 function badge(st){return '<span class="avs '+st[1]+'">'+st[0]+'</span>'}
 /* ===== aprovação de cada atividade =====
-   Montadora: check list (OK com data). Só depois do OK da montadora aparecem MSE e Cocamar,
-   cada um com Aprovado ou Reprovado (punch list). Grava no servidor: +AAAAMMDD aprovado/OK, -AAAAMMDD reprovado, 0 pendente. */
+   Montadora: check list (OK com data). Depois: MSE aprova ou reprova; com a MSE aprovando: Cocamar aprova ou reprova.
+   Reprovação pela MSE: volta para a montadora (check list e avanço da atividade voltam a 0) e grava o motivo.
+   Reprovação pela Cocamar: volta para a MSE (MSE volta a pendente) e grava o motivo.
+   Servidor: +AAAAMMDD aprovado/OK, 0 pendente; |A:R = AAAAMMDD*10+1 (MSE) ou +2 (Cocamar) = última reprovação; motivo no histórico do item. */
 var APR=[['M','Montadora'],['S','MSE'],['C','Cocamar']];
 function hojeN(){var d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
 function dtN(v){v=String(Math.abs(v));return v.length===8?v.slice(6,8)+'/'+v.slice(4,6)+'/'+v.slice(2,4):''}
-function aprTxt(sy,sb,k){var m=raw(sy,sb,k+'|A:M');return [m?'Check list OK '+dtN(m):'—'].concat(['S','C'].map(function(c){var v=raw(sy,sb,k+'|A:'+c);return !m||!v||(c==='C'&&!(raw(sy,sb,k+'|A:S')>0))?'—':(v>0?'Aprovado '+dtN(v):'Reprovado (punch list) '+dtN(v))}))}
-/* pendências de aprovação: o que a montadora já deu check list e ainda espera MSE, depois Cocamar, ou está em punch list */
-function pendencias(){var out=[];Object.keys(D.sys||{}).forEach(function(sy){var X=D.sys[sy];Object.keys(X).forEach(function(sb){var I=(X[sb]&&X[sb].i)||{};Object.keys(I).forEach(function(k){if(!/\|A:M$/.test(k)||!I[k])return;var b=k.slice(0,-4),Sv=I[b+'|A:S']||0,Cv=I[b+'|A:C']||0,st=!Sv?'mse':(Sv<0?'punch':(!Cv?'coc':(Cv<0?'punch':'')));
-  if(st)out.push({sy:sy,sb:sb,k:b,tag:b.indexOf('|')>=0?b.slice(b.indexOf('|')+1):b,st:st,d:Math.abs(st==='mse'?I[k]:(st==='coc'?Sv:(Sv<0?Sv:Cv)))})})})});return out}
-
-function aprHtml(sy,sb,k){var m=raw(sy,sb,k+'|A:M'),at=' data-sy="'+esc(sy)+'" data-sb="'+esc(sb)+'" data-k="'+esc(k)+'"',T=aprTxt(sy,sb,k);
- var h='<span class="avap"><button type="button" class="apb'+(m?' on':'')+'" data-apr="M"'+at+' data-t="'+T[0]+'" title="Check list da montadora">'+(m?'Check list ✓ '+dtN(m):'Check list montadora')+'</button>';
- var sv=raw(sy,sb,k+'|A:S');if(m)['S','C'].forEach(function(c,i){if(c==='C'&&!(sv>0))return;var v=raw(sy,sb,k+'|A:'+c),n=APR[i+1][1];
-  h+='<select class="aps '+(v>0?'ok':(v<0?'rep':''))+'" data-aps="'+c+'"'+at+' data-t="'+T[i+1]+'" title="'+n+': '+T[i+1]+'"><option value="0"'+(!v?' selected':'')+'>'+n+': pendente</option><option value="1"'+(v>0?' selected':'')+'>'+n+': aprovado'+(v>0?' '+dtN(v):'')+'</option><option value="-1"'+(v<0?' selected':'')+'>'+n+': reprovado (punch list)'+(v<0?' '+dtN(v):'')+'</option></select>'});
+function hsb(sb,k){return sb+'¦R¦'+k}
+function hist(sy,sb,k){var x=D.sys[sy]&&D.sys[sy][hsb(sb,k)];return (x&&x.o)||''}
+function histAdd(sy,sb,k,linha){var hb=hsb(sb,k),t=hist(sy,sb,k);t=(t?t+'\n':'')+linha;D.sys[sy]=D.sys[sy]||{};D.sys[sy][hb]=D.sys[sy][hb]||{i:{},o:'',d:''};D.sys[sy][hb].o=t;D.sys[sy][hb].d=today();save();filaObs(sy,hb,t)}
+function ultRep(sy,sb,k){var r=raw(sy,sb,k+'|A:R');if(!r)return null;var h=hist(sy,sb,k).split('\n').filter(Boolean);return {quem:r%10===2?'Cocamar':'MSE',d:Math.floor(r/10),mot:h.length?h[h.length-1].replace(/^[^:]*:\s*/,''):'',n:h.length}}
+function aprTxt(sy,sb,k){var m=raw(sy,sb,k+'|A:M'),sv=raw(sy,sb,k+'|A:S'),cv=raw(sy,sb,k+'|A:C'),u=ultRep(sy,sb,k);
+ var t=[m?'Check list OK '+dtN(m):'—',m&&sv>0?'Aprovado '+dtN(sv):'—',m&&sv>0&&cv>0?'Aprovado '+dtN(cv):'—'];
+ if(u&&!(cv>0))t[0]+=' (devolvido pela '+u.quem+' em '+dtN(u.d)+': '+u.mot+')';return t}
+function aprHtml(sy,sb,k){var m=raw(sy,sb,k+'|A:M'),sv=raw(sy,sb,k+'|A:S'),cv=raw(sy,sb,k+'|A:C'),at=' data-sy="'+esc(sy)+'" data-sb="'+esc(sb)+'" data-k="'+esc(k)+'"',T=aprTxt(sy,sb,k),u=ultRep(sy,sb,k);
+ var h='<span class="avap">';
+ if(u&&!(cv>0))h+='<span class="aprep" title="'+esc(hist(sy,sb,k))+'">↩ Devolvido pela '+u.quem+' em '+dtN(u.d)+': '+esc(u.mot)+(u.n>1?' · '+u.n+'ª reprovação':'')+'</span>';
+ h+='<button type="button" class="apb'+(m?' on':'')+'" data-apr="M"'+at+' data-t="'+esc(T[0])+'" title="Check list da montadora">'+(m?'Check list ✓ '+dtN(m):'Check list montadora')+'</button>';
+ if(m)[['S','MSE','volta para a montadora'],['C','Cocamar','volta para a MSE']].forEach(function(a,i){if(a[0]==='C'&&!(sv>0))return;var v=raw(sy,sb,k+'|A:'+a[0]);
+  h+='<select class="aps '+(v>0?'ok':'')+'" data-aps="'+a[0]+'"'+at+' data-t="'+esc(T[i+1])+'" title="'+a[1]+': '+T[i+1]+'"><option value="0"'+(!(v>0)?' selected':'')+'>'+a[1]+': pendente</option><option value="1"'+(v>0?' selected':'')+'>'+a[1]+': aprovado'+(v>0?' '+dtN(v):'')+'</option><option value="-1">'+a[1]+': reprovar ('+a[2]+')</option></select>'});
  return h+'</span>'}
 function aprRedesenha(el){var sp=el.closest('.avap');if(!sp)return;var t=document.createElement('span');t.innerHTML=aprHtml(el.dataset.sy,el.dataset.sb,el.dataset.k);sp.replaceWith(t.firstChild)}
 document.addEventListener('click',function(e){var b=e.target.closest('.apb');if(!b)return;var key=b.dataset.k+'|A:M',v=raw(b.dataset.sy,b.dataset.sb,key);
  if(v){if(!confirm('Retirar o OK do check list da montadora desta atividade? As avaliações da MSE e da Cocamar ficam ocultas até um novo OK.'))return;setRaw(b.dataset.sy,b.dataset.sb,key,0)}
  else setRaw(b.dataset.sy,b.dataset.sb,key,hojeN());aprRedesenha(b)});
-document.addEventListener('change',function(e){var s=e.target.closest('.aps');if(!s)return;var o=+s.value;setRaw(s.dataset.sy,s.dataset.sb,s.dataset.k+'|A:'+s.dataset.aps,o?o*hojeN():0);aprRedesenha(s)});
+document.addEventListener('change',function(e){var s=e.target.closest('.aps');if(!s)return;var sy=s.dataset.sy,sb=s.dataset.sb,k=s.dataset.k,c=s.dataset.aps,o=+s.value;
+ if(o>=0){setRaw(sy,sb,k+'|A:'+c,o?hojeN():0);if(c==='S'&&!o)setRaw(sy,sb,k+'|A:C',0);aprRedesenha(s);return}
+ var quem=c==='S'?'MSE':'Cocamar',volta=c==='S'?'a montadora: o check list e o avanço desta atividade voltam a 0%':'a MSE: a avaliação da MSE volta a pendente';
+ var mot=prompt('Reprovação pela '+quem+'.\nA atividade volta para '+volta+'.\n\nDescreva o motivo da reprovação (obrigatório):','');
+ if(mot===null||!mot.replace(/\s/g,'')){alert('Reprovação cancelada: o motivo é obrigatório.');aprRedesenha(s);return}
+ var n=hojeN();histAdd(sy,sb,k,dtN(n)+' '+quem+' reprovou: '+mot.trim().replace(/\n/g,' '));
+ setRaw(sy,sb,k+'|A:R',n*10+(c==='S'?1:2));setRaw(sy,sb,k+'|A:C',0);setRaw(sy,sb,k+'|A:S',0);
+ if(c==='S'){setRaw(sy,sb,k+'|A:M',0);setRaw(sy,sb,k,0);var it=s.closest('.avit'),sl=it&&it.querySelector('select:not(.aps)');if(sl){sl.value='0';sl.dispatchEvent(new Event('change',{bubbles:true}))}}
+ aprRedesenha(s)});
+/* pendências de aprovação: o que a montadora já deu check list e ainda espera MSE, depois Cocamar, ou está em punch list */
+function pendencias(){var out=[];Object.keys(D.sys||{}).forEach(function(sy){var X=D.sys[sy];Object.keys(X).forEach(function(sb){var I=(X[sb]&&X[sb].i)||{};Object.keys(I).forEach(function(k){if(!/\|A:M$/.test(k)||!I[k])return;var b=k.slice(0,-4),Sv=I[b+'|A:S']||0,Cv=I[b+'|A:C']||0,st=!(Sv>0)?'mse':(!(Cv>0)?'coc':'');
+  if(st)out.push({sy:sy,sb:sb,k:b,tag:b.indexOf('|')>=0?b.slice(b.indexOf('|')+1):b,st:st,d:st==='mse'?I[k]:Sv})});
+  Object.keys(I).forEach(function(k){if(!/\|A:R$/.test(k)||!I[k])return;var b=k.slice(0,-4);if(I[b+'|A:M'])return;out.push({sy:sy,sb:sb,k:b,tag:b.indexOf('|')>=0?b.slice(b.indexOf('|')+1):b,st:'punch',d:Math.floor(I[k]/10),mot:(ultRep(sy,sb,b)||{}).mot||''})})})});return out}
+
 function selHtml(sy,it){var v=raw(sy,it.sb,it.key),h='<select data-av="i" data-sy="'+sy+'" data-sb="'+esc(it.sb)+'" data-k="'+esc(it.key)+'">';
  if(it.cnt){for(var n=0;n<=it.q;n++)h+='<option value="'+n+'"'+(n===v?' selected':'')+'>'+n+' de '+it.q+' instaladas</option>'}
  else ST[it.tp].forEach(function(s,i){h+='<option value="'+i+'"'+(i===v?' selected':'')+'>'+s[0]+'</option>'});return h+'</select>'}
@@ -1009,7 +1028,7 @@ async function lbPDF(R){
   '<iframe class="expdf" title="PDF do limite de bateria" data-u="'+u+'" src="'+u+'"></iframe></div>';
  o.querySelector('[data-x="salvar"]').onclick=function(){guardar(b,R.nomeArq+'.pdf','Documento PDF','application/pdf','.pdf')}}
  catch(e){var w=o.querySelector('.exwait');if(w)w.textContent='Não foi possível gerar o PDF ('+e.message+'). Verifique a internet e tente de novo.'}}
-window.AV={pendencias:pendencias,dtN:dtN,aprHtml:aprHtml,aprTxt:aprTxt,lbPDF:lbPDF,escolhe:escolhe,pdfSecs:pdfSecs,imprimirEl:imprimirEl,sync:function(){try{enviar(true)}catch(e){}},stamp:function(){return stamp()},lbGet:function(sb,k){return raw('LB',sb,k)||0},lbSet:function(sb,k,v){setRaw('LB',sb,k,v)},panel:panel,board:openBoard,overall:overall,pctTags:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){m[it.tag]=pctItem(sy,it)})})});return m},estado:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){var p=pctItem(sy,it);m[it.tag]=p>=100?'ok':(p>0?'andamento':'nao')})})});return m}};
+window.AV={ultRep:ultRep,pendencias:pendencias,dtN:dtN,aprHtml:aprHtml,aprTxt:aprTxt,lbPDF:lbPDF,escolhe:escolhe,pdfSecs:pdfSecs,imprimirEl:imprimirEl,sync:function(){try{enviar(true)}catch(e){}},stamp:function(){return stamp()},lbGet:function(sb,k){return raw('LB',sb,k)||0},lbSet:function(sb,k,v){setRaw('LB',sb,k,v)},panel:panel,board:openBoard,overall:overall,pctTags:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){m[it.tag]=pctItem(sy,it)})})});return m},estado:function(sy){var o=items(sy),m={};Object.keys(o).forEach(function(sb){Object.keys(o[sb]).forEach(function(tp){o[sb][tp].forEach(function(it){var p=pctItem(sy,it);m[it.tag]=p>=100?'ok':(p>0?'andamento':'nao')})})});return m}};
 window.addEventListener('load',sum);setTimeout(sum,300);setTimeout(sum,1500);
 })();
 </script>
