@@ -2418,7 +2418,17 @@ function applySel(){const docs=Object.values(CSEL).map(id=>CTLS.find(z=>z.id===i
   if(!docs.length){applyCtl(null);return}applyCtl({id:'combo',nome:docs.map(d=>d.nome).join(' + '),rows:docs.flatMap(d=>d.rows)})}
 // ajustes manuais informados pelo campo: a planilha ainda nao reflete a situacao real.
 // st: 1=nao iniciada, 2=em andamento, 3=concluida. a=codigo da area (vazio = todas)
-const CTLOVR=[{ln:"DOL42010",a:"40",st:2},
+const CTLOVR=[
+// O header de vapor do PR01 e um tubo so com tres numeros de linha, ligados ponta a ponta
+// (medido no 3D em 18/12/2026): MPS00008 10" ate x=-170,5, MPS00002 16" de -170,5 a -155,1,
+// MPS00001 20" de -155,1 a -153,6. A reducao 16"->10" fica em x=-170,5.
+// A MPS00002 nao existe na planilha e a MPS00001 nao tem lancamento na aba PIPE RACK 1,
+// entao os dois trechos ficavam cinzas no meio de um header verde. Aqui so pinta, na mesma
+// cor da MPS00008 que eles continuam: peso e percentual saem das linhas da planilha.
+// A WRW40003 (6", agua) corre ao lado e NAO entra nisto.
+{ln:"MPS00002",a:"83",g:"PR01",st:3},
+{ln:"MPS00001",a:"83",g:"PR01",st:3},
+{ln:"DOL42010",a:"40",st:2},
                {g:"PR05",de:1,st:2}];   // pipe rack 5: o que esta amarelo na planilha ja comecou
 let OVRLN=new Set();
 function applyCtl(c){CTL=c;window.__lastCtl=c;window.__A=A;window.__LN=LN;window.__PWC=()=>PWC;window.__trecho=(a2,i2)=>rackDe(a2,i2);window.__trechoAp=r2=>rackDoAp(r2);ctlId=c?c.id:null;CTLLINES=new Set();VIAE.clear();VIAC.clear();A.forEach(a=>{if(a.loaded)a.ctl.fill(0)});const semLinha=new Set(),sem3d=new Set();
