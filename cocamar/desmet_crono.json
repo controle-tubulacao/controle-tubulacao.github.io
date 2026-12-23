@@ -1,0 +1,457 @@
+{
+"doc": "COCA6 Precomm & Comm schedule – COCAMAR Rev.000 (23/12/2026)",
+"titulo": "DESMET Extraction precommissioning / commissioning",
+"dias": 45,
+"nota": "A planilha da DESMET conta em dias corridos a partir do Dia 1 do pré-comissionamento da Extração; ela não traz data de calendário. A coluna \"Duração\" é a da planilha; os dias marcados são as células pintadas no gráfico dela.",
+"prereq": [
+{
+"en": "STEAM AVAILIBILITY",
+"pt": "Vapor disponível",
+"st": "OK",
+"sy": "VP",
+"tie": "T512",
+"pos": "1",
+"desc": "Vapor saturado seco para 46H",
+"linha": "12\"-VP-015-ET.04"
+},
+{
+"en": "COMPRESS AIR AVAILIBILITY",
+"pt": "Ar comprimido disponível",
+"st": "OK",
+"sy": "AC",
+"tie": "T513",
+"pos": "8",
+"desc": "Ar comprimido 6 barg",
+"linha": "3\"-AC-032-ET.86"
+},
+{
+"en": "CITY WATER AVAILIBILITY",
+"pt": "Água da rede disponível",
+"st": "OK",
+"sy": "AP",
+"tie": "T515",
+"pos": "10",
+"desc": "Água da rede para chuveiro de emergência",
+"linha": "1\"-AP-165-ET.10"
+}
+],
+"at": [
+{
+"en": "O/I TEST",
+"dur": 30,
+"dias": [
+1,
+2,
+3,
+4,
+5,
+6,
+7,
+8,
+9,
+10,
+11,
+12,
+13,
+14,
+15,
+16,
+17,
+18,
+19,
+20,
+21,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+29,
+30,
+31
+],
+"pt": "Teste O/I",
+"pid": [],
+"nos": []
+},
+{
+"en": "TEST WATER AND COOLING WATER SYSTEM +AFD",
+"dur": 3,
+"dias": [
+5,
+6,
+7
+],
+"pt": "Teste de água e do sistema de água de resfriamento + AFD",
+"pid": [
+"100408972 · Clean Cooling Water System"
+],
+"nos": []
+},
+{
+"en": "TEST COMPRESS AIR +AFD",
+"dur": 1,
+"dias": [
+1
+],
+"pt": "Teste de ar comprimido + AFD",
+"pid": [],
+"nos": [
+{
+"sy": "AC",
+"tie": "T513",
+"pos": "8",
+"desc": "Ar comprimido 6 barg",
+"linha": "3\"-AC-032-ET.86"
+}
+]
+},
+{
+"en": "TEST STEAM +AFD",
+"dur": 3,
+"dias": [
+2,
+3,
+4,
+5,
+6
+],
+"pt": "Teste de vapor + AFD",
+"pid": [],
+"nos": [
+{
+"sy": "VP",
+"tie": "T512",
+"pos": "1",
+"desc": "Vapor saturado seco para 46H",
+"linha": "12\"-VP-015-ET.04"
+}
+]
+},
+{
+"en": "TEST CONDENSATE +AFD",
+"dur": 3,
+"dias": [
+2,
+3,
+4,
+5,
+6
+],
+"pt": "Teste de condensado + AFD",
+"pid": [],
+"nos": [
+{
+"sy": "CD",
+"tie": "T514",
+"pos": "13",
+"desc": "Retorno de condensado à casa de caldeiras",
+"linha": "4\"-CD-182-ET.04"
+}
+]
+},
+{
+"en": "MECHANICAL TEST +AFD",
+"dur": 13,
+"dias": [
+2,
+3,
+4,
+5,
+6,
+7,
+8,
+9,
+10,
+11,
+12,
+13,
+14
+],
+"pt": "Teste mecânico + AFD",
+"pid": [],
+"nos": []
+},
+{
+"en": "EXTRACTOR WATER TEST +AFD",
+"dur": 2,
+"dias": [
+2,
+3,
+4
+],
+"pt": "Teste com água do extrator + AFD",
+"pid": [
+"100408950 · RE Extractor"
+],
+"nos": []
+},
+{
+"en": "WATER TEST ITEM 5 AND 4",
+"dur": 2,
+"dias": [
+3,
+4
+],
+"pt": "Teste com água dos itens 5 e 4",
+"pid": [],
+"nos": []
+},
+{
+"en": "TOASTER HOT TEST",
+"dur": 3,
+"dias": [
+5,
+6,
+7
+],
+"pt": "Teste a quente do tostador",
+"pid": [
+"100408954 · VRX Desolventising Toaster"
+],
+"nos": []
+},
+{
+"en": "PRESSURE TEST ATM CIRCUIT",
+"dur": 2,
+"dias": [
+5,
+6,
+7,
+8,
+9,
+10,
+11,
+12,
+13
+],
+"pt": "Teste de pressão do circuito ATM",
+"pid": [],
+"nos": []
+},
+{
+"en": "MINERAL OIL WATER TEST +AFD",
+"dur": 2,
+"dias": [
+9,
+10
+],
+"pt": "Teste com água do óleo mineral + AFD",
+"pid": [
+"100408960 · Mineral Oil System",
+"100408961 · Mineral Oil System - Stripping"
+],
+"nos": []
+},
+{
+"en": "VACUUM TEST IN DISTILLATION",
+"dur": 3,
+"dias": [
+20,
+21,
+22
+],
+"pt": "Teste de vácuo na destilação",
+"pid": [],
+"nos": []
+},
+{
+"en": "WATER TEST P1/EXTRACTOR/17 +AFD",
+"dur": 2,
+"dias": [
+2,
+3
+],
+"pt": "Teste com água P1 / extrator / 17 + AFD",
+"pid": [
+"100408950 · RE Extractor"
+],
+"nos": []
+},
+{
+"en": "WATER TEST DISTILLATION +AFD",
+"dur": 2,
+"dias": [
+5,
+6,
+17,
+18,
+19
+],
+"pt": "Teste com água da destilação + AFD",
+"pid": [],
+"nos": []
+},
+{
+"en": "WATER TEST 32/34+29+45 +AFD",
+"dur": 2,
+"dias": [
+2,
+3
+],
+"pt": "Teste com água 32/34 + 29 + 45 + AFD",
+"pid": [],
+"nos": []
+},
+{
+"en": "ABSORPTION OIL/DRYING/TEST",
+"dur": 3,
+"dias": [
+24,
+25,
+26
+],
+"pt": "Óleo de absorção / secagem / teste",
+"pid": [],
+"nos": []
+},
+{
+"en": "WWSG +AFD",
+"dur": 4,
+"dias": [
+14,
+15,
+16,
+22
+],
+"pt": "WWSG (geração de vapor com água residual) + AFD",
+"pid": [
+"100408970 · Waste Water Steam Generation"
+],
+"nos": []
+},
+{
+"en": "HOT TEST 70 VPX +AFD",
+"dur": 2,
+"dias": [
+20,
+21
+],
+"pt": "Teste a quente 70 VPX + AFD",
+"pid": [],
+"nos": []
+},
+{
+"en": "DEGUMMING WATER TEST +AFD",
+"dur": 2,
+"dias": [
+14,
+15,
+16,
+17,
+18
+],
+"pt": "Teste com água da degomagem + AFD",
+"pid": [
+"100408964 · Degumming Centrifugal Separator"
+],
+"nos": []
+},
+{
+"en": "EMPTY PLANT",
+"dur": 1,
+"dias": [
+30
+],
+"pt": "Esvaziar a planta",
+"pid": [],
+"nos": []
+},
+{
+"en": "EMPTY RUN FOR DRY TEST",
+"dur": 1,
+"dias": [
+31
+],
+"pt": "Rodar vazio para o teste a seco",
+"pid": [],
+"nos": []
+},
+{
+"en": "DRY TEST",
+"dur": 1,
+"dias": [
+32
+],
+"pt": "Teste a seco",
+"pid": [],
+"nos": []
+},
+{
+"en": "CLEANING",
+"dur": 2,
+"dias": [
+33,
+34
+],
+"pt": "Limpeza",
+"pid": [],
+"nos": []
+},
+{
+"en": "PLUG",
+"dur": 1,
+"dias": [
+35
+],
+"pt": "Tamponamento (plug)",
+"pid": [],
+"nos": []
+},
+{
+"en": "HEXANE FILLING",
+"dur": 2,
+"dias": [
+36,
+37
+],
+"pt": "Enchimento de hexano",
+"pid": [],
+"nos": []
+},
+{
+"en": "HEXANE TO THE PLANT +AFD",
+"dur": 1,
+"dias": [
+38
+],
+"pt": "Hexano para a planta + AFD",
+"pid": [],
+"nos": []
+},
+{
+"en": "TRAINING HEATING PLANT",
+"dur": 1,
+"dias": [
+39
+],
+"pt": "Treinamento de aquecimento da planta",
+"pid": [],
+"nos": []
+},
+{
+"en": "START THE PLANT",
+"dur": 1,
+"dias": [
+40
+],
+"pt": "Partida da planta",
+"pid": [],
+"nos": []
+},
+{
+"en": "START SEPARATOR",
+"dur": 3,
+"dias": [
+41,
+42,
+43
+],
+"pt": "Partida da separadora",
+"pid": [],
+"nos": []
+}
+]
+}
