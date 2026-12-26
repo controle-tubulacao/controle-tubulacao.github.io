@@ -73,8 +73,11 @@
 31
 ],
 "pt": "Teste O/I",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "geral",
+"base": "A atividade vale para a Extração inteira (a planilha não indica equipamento); não há lista separada de componentes."
+}
 },
 {
 "en": "TEST WATER AND COOLING WATER SYSTEM +AFD",
@@ -85,10 +88,14 @@
 7
 ],
 "pt": "Teste de água e do sistema de água de resfriamento + AFD",
-"pid": [
+"nos": [],
+"grp": {
+"tipo": "lista",
+"base": "P&ID 100408972 · Clean Cooling Water System (nome do P&ID)",
+"pids": [
 "100408972 · Clean Cooling Water System"
-],
-"nos": []
+]
+}
 },
 {
 "en": "TEST COMPRESS AIR +AFD",
@@ -97,7 +104,6 @@
 1
 ],
 "pt": "Teste de ar comprimido + AFD",
-"pid": [],
 "nos": [
 {
 "sy": "AC",
@@ -106,7 +112,17 @@
 "desc": "Ar comprimido 6 barg",
 "linha": "3\"-AC-032-ET.86"
 }
+],
+"grp": {
+"tipo": "lista",
+"base": "Serviço ACI = ar comprimido (ponto T513 da lista de interligação da DESMET)",
+"pids": [
+"100408949 · Cross Yard Feed Conveyor And Extractor Feed Hopper",
+"100408964 · Degumming Centrifugal Separator",
+"100408966 · Distribution Feed",
+"100408968 · Sump"
 ]
+}
 },
 {
 "en": "TEST STEAM +AFD",
@@ -119,7 +135,6 @@
 6
 ],
 "pt": "Teste de vapor + AFD",
-"pid": [],
 "nos": [
 {
 "sy": "VP",
@@ -128,7 +143,30 @@
 "desc": "Vapor saturado seco para 46H",
 "linha": "12\"-VP-015-ET.04"
 }
+],
+"grp": {
+"tipo": "lista",
+"base": "Serviço SAC = vapor (ponto T512 da lista de interligação da DESMET)",
+"pids": [
+"100408949 · Cross Yard Feed Conveyor And Extractor Feed Hopper",
+"100408950 · RE Extractor",
+"100408953 · Vapour Scrubber And Solvent Vapour Superheater",
+"100408954 · VRX Desolventising Toaster",
+"100408955 · Evaporation",
+"100408956 · Stripping And Drying",
+"100408957 · Condensation",
+"100408958 · Separator And Stripper",
+"100408959 · Solvent Heating",
+"100408960 · Mineral Oil System",
+"100408961 · Mineral Oil System - Stripping",
+"100408963 · Reactors",
+"100408965 · Wet Gums Tank",
+"100408966 · Distribution Feed",
+"100408967 · Distribution Return",
+"100408970 · Waste Water Steam Generation",
+"100408971 · Clean In Place"
 ]
+}
 },
 {
 "en": "TEST CONDENSATE +AFD",
@@ -141,7 +179,6 @@
 6
 ],
 "pt": "Teste de condensado + AFD",
-"pid": [],
 "nos": [
 {
 "sy": "CD",
@@ -150,7 +187,14 @@
 "desc": "Retorno de condensado à casa de caldeiras",
 "linha": "4\"-CD-182-ET.04"
 }
+],
+"grp": {
+"tipo": "lista",
+"base": "Serviço WDS no P&ID 100408967 Distribution Return = retorno de condensado (ponto T514)",
+"pids": [
+"100408967 · Distribution Return"
 ]
+}
 },
 {
 "en": "MECHANICAL TEST +AFD",
@@ -171,8 +215,11 @@
 14
 ],
 "pt": "Teste mecânico + AFD",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "geral",
+"base": "A atividade vale para a Extração inteira (a planilha não indica equipamento); não há lista separada de componentes."
+}
 },
 {
 "en": "EXTRACTOR WATER TEST +AFD",
@@ -183,10 +230,15 @@
 4
 ],
 "pt": "Teste com água do extrator + AFD",
-"pid": [
+"nos": [],
+"grp": {
+"tipo": "lista",
+"base": "Extrator 3RE (P&ID 100384263) e P&ID 100408950 RE Extractor",
+"pids": [
+"100384263",
 "100408950 · RE Extractor"
-],
-"nos": []
+]
+}
 },
 {
 "en": "WATER TEST ITEM 5 AND 4",
@@ -196,8 +248,15 @@
 4
 ],
 "pt": "Teste com água dos itens 5 e 4",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "lista",
+"base": "Equipamento 5 · Extracted Meal Conveyor",
+"falta": "Não existe equipamento \"4\" na lista da Extração (existe 4RE); entrou só o item 5.",
+"pids": [
+"100408953 · Vapour Scrubber And Solvent Vapour Superheater"
+]
+}
 },
 {
 "en": "TOASTER HOT TEST",
@@ -208,10 +267,14 @@
 7
 ],
 "pt": "Teste a quente do tostador",
-"pid": [
+"nos": [],
+"grp": {
+"tipo": "lista",
+"base": "P&ID 100408954 · VRX Desolventising Toaster (tostador 70VX)",
+"pids": [
 "100408954 · VRX Desolventising Toaster"
-],
-"nos": []
+]
+}
 },
 {
 "en": "PRESSURE TEST ATM CIRCUIT",
@@ -228,8 +291,11 @@
 13
 ],
 "pt": "Teste de pressão do circuito ATM",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "sem",
+"falta": "A planilha não diz quais equipamentos formam o \"circuito ATM\"."
+}
 },
 {
 "en": "MINERAL OIL WATER TEST +AFD",
@@ -239,11 +305,15 @@
 10
 ],
 "pt": "Teste com água do óleo mineral + AFD",
-"pid": [
+"nos": [],
+"grp": {
+"tipo": "lista",
+"base": "P&IDs 100408960 e 100408961 · Mineral Oil System",
+"pids": [
 "100408960 · Mineral Oil System",
 "100408961 · Mineral Oil System - Stripping"
-],
-"nos": []
+]
+}
 },
 {
 "en": "VACUUM TEST IN DISTILLATION",
@@ -254,8 +324,11 @@
 22
 ],
 "pt": "Teste de vácuo na destilação",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "sem",
+"falta": "Não há P&ID com o nome \"distillation\" na lista da Extração; falta a DESMET dizer quais P&IDs/equipamentos são a destilação."
+}
 },
 {
 "en": "WATER TEST P1/EXTRACTOR/17 +AFD",
@@ -265,10 +338,17 @@
 3
 ],
 "pt": "Teste com água P1 / extrator / 17 + AFD",
-"pid": [
-"100408950 · RE Extractor"
-],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "lista",
+"base": "Bomba P1 (Solvent Heating), extrator 3RE / RE Extractor e tanque 17 (Miscella Tank, Evaporation)",
+"pids": [
+"100384263",
+"100408950 · RE Extractor",
+"100408955 · Evaporation",
+"100408959 · Solvent Heating"
+]
+}
 },
 {
 "en": "WATER TEST DISTILLATION +AFD",
@@ -281,8 +361,11 @@
 19
 ],
 "pt": "Teste com água da destilação + AFD",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "sem",
+"falta": "Não há P&ID com o nome \"distillation\" na lista da Extração; falta a DESMET dizer quais P&IDs/equipamentos são a destilação."
+}
 },
 {
 "en": "WATER TEST 32/34+29+45 +AFD",
@@ -292,8 +375,15 @@
 3
 ],
 "pt": "Teste com água 32/34 + 29 + 45 + AFD",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "lista",
+"base": "Equipamentos 32/34 e 45 (Separator And Stripper) e 29 (Vapour Scrubber)",
+"pids": [
+"100408953 · Vapour Scrubber And Solvent Vapour Superheater",
+"100408958 · Separator And Stripper"
+]
+}
 },
 {
 "en": "ABSORPTION OIL/DRYING/TEST",
@@ -304,8 +394,11 @@
 26
 ],
 "pt": "Óleo de absorção / secagem / teste",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "sem",
+"falta": "A planilha não indica o equipamento do óleo de absorção."
+}
 },
 {
 "en": "WWSG +AFD",
@@ -317,10 +410,14 @@
 22
 ],
 "pt": "WWSG (geração de vapor com água residual) + AFD",
-"pid": [
+"nos": [],
+"grp": {
+"tipo": "lista",
+"base": "P&ID 100408970 · Waste Water Steam Generation (WWSG)",
+"pids": [
 "100408970 · Waste Water Steam Generation"
-],
-"nos": []
+]
+}
 },
 {
 "en": "HOT TEST 70 VPX +AFD",
@@ -330,8 +427,11 @@
 21
 ],
 "pt": "Teste a quente 70 VPX + AFD",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "sem",
+"falta": "Não existe \"70VPX\" na lista de equipamentos da Extração (existe 70VX, o tostador); falta a DESMET confirmar."
+}
 },
 {
 "en": "DEGUMMING WATER TEST +AFD",
@@ -344,10 +444,14 @@
 18
 ],
 "pt": "Teste com água da degomagem + AFD",
-"pid": [
+"nos": [],
+"grp": {
+"tipo": "lista",
+"base": "P&ID 100408964 · Degumming Centrifugal Separator",
+"pids": [
 "100408964 · Degumming Centrifugal Separator"
-],
-"nos": []
+]
+}
 },
 {
 "en": "EMPTY PLANT",
@@ -356,8 +460,11 @@
 30
 ],
 "pt": "Esvaziar a planta",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "geral",
+"base": "A atividade vale para a Extração inteira (a planilha não indica equipamento); não há lista separada de componentes."
+}
 },
 {
 "en": "EMPTY RUN FOR DRY TEST",
@@ -366,8 +473,11 @@
 31
 ],
 "pt": "Rodar vazio para o teste a seco",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "geral",
+"base": "A atividade vale para a Extração inteira (a planilha não indica equipamento); não há lista separada de componentes."
+}
 },
 {
 "en": "DRY TEST",
@@ -376,8 +486,11 @@
 32
 ],
 "pt": "Teste a seco",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "geral",
+"base": "A atividade vale para a Extração inteira (a planilha não indica equipamento); não há lista separada de componentes."
+}
 },
 {
 "en": "CLEANING",
@@ -387,8 +500,11 @@
 34
 ],
 "pt": "Limpeza",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "geral",
+"base": "A atividade vale para a Extração inteira (a planilha não indica equipamento); não há lista separada de componentes."
+}
 },
 {
 "en": "PLUG",
@@ -397,8 +513,11 @@
 35
 ],
 "pt": "Tamponamento (plug)",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "geral",
+"base": "A atividade vale para a Extração inteira (a planilha não indica equipamento); não há lista separada de componentes."
+}
 },
 {
 "en": "HEXANE FILLING",
@@ -408,8 +527,11 @@
 37
 ],
 "pt": "Enchimento de hexano",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "sem",
+"falta": "A lista da Extração não usa a palavra \"hexane\"; falta a DESMET dizer quais tanques/linhas recebem o hexano."
+}
 },
 {
 "en": "HEXANE TO THE PLANT +AFD",
@@ -418,8 +540,11 @@
 38
 ],
 "pt": "Hexano para a planta + AFD",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "sem",
+"falta": "A lista da Extração não usa a palavra \"hexane\"; falta a DESMET dizer quais tanques/linhas recebem o hexano."
+}
 },
 {
 "en": "TRAINING HEATING PLANT",
@@ -428,8 +553,11 @@
 39
 ],
 "pt": "Treinamento de aquecimento da planta",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "geral",
+"base": "A atividade vale para a Extração inteira (a planilha não indica equipamento); não há lista separada de componentes."
+}
 },
 {
 "en": "START THE PLANT",
@@ -438,8 +566,11 @@
 40
 ],
 "pt": "Partida da planta",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "geral",
+"base": "A atividade vale para a Extração inteira (a planilha não indica equipamento); não há lista separada de componentes."
+}
 },
 {
 "en": "START SEPARATOR",
@@ -450,8 +581,11 @@
 43
 ],
 "pt": "Partida da separadora",
-"pid": [],
-"nos": []
+"nos": [],
+"grp": {
+"tipo": "sem",
+"falta": "Há vários separadores na Extração (60B, 18B, 32, 518/1, 518/2); a planilha não diz qual."
+}
 }
 ]
 }

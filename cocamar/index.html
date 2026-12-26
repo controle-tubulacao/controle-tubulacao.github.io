@@ -1080,62 +1080,84 @@ window.addEventListener('load',sum);setTimeout(sum,300);setTimeout(sum,1500);
 </script>
 <!--CRONO-DESMET-->
 <style>
-#pdsm{padding:14px 16px}.dsm h4{margin:0 0 4px;font-size:17px;color:#10263f}.dsm .dsub{margin:0 0 12px;color:#4a5b6e;font-size:13px}
+#pdsm{padding:14px 16px}
+.dsm h4{margin:0 0 4px;font-size:17px;color:#10263f}.dsm .dsub{margin:0 0 12px;color:#4a5b6e;font-size:13px}
 .dsm .dleg{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:#4a5b6e;margin:0 0 10px}.dsm .dleg i{display:inline-block;width:14px;height:10px;margin-right:5px;vertical-align:middle}
-.dsmwrap{overflow:auto;border:1px solid #dde3ea}
+.dsm .dvis{display:flex;gap:6px;margin:0 0 10px}.dsm .dvis button{padding:6px 12px;border:1px solid #cdd8e3;background:#fff;cursor:pointer;font-weight:600}.dsm .dvis button[aria-pressed=true]{background:#10263f;color:#fff;border-color:#10263f}
+.dsmwrap{overflow:auto;border:1px solid #dde3ea;max-height:calc(100vh - 330px)}
 table.dsmg{border-collapse:collapse;font-size:12px;min-width:100%}
-.dsmg th,.dsmg td{border-bottom:1px solid #e6ebf0;padding:4px 6px;text-align:left;vertical-align:middle;white-space:nowrap}
-.dsmg thead th{background:#f3f6f9;position:sticky;top:0;z-index:1;font-weight:600;color:#10263f}
+.dsmg th,.dsmg td{border-bottom:1px solid #e6ebf0;padding:4px 6px;text-align:left;vertical-align:middle}
+.dsmg thead th{background:#f3f6f9;position:sticky;top:0;z-index:1;font-weight:600;color:#10263f;white-space:nowrap}
 .dsmg th.dd,.dsmg td.dd{width:16px;min-width:16px;padding:0;text-align:center;border-left:1px solid #eef2f5;font-size:9.5px;color:#7a8896}
-.dsmg td.dd.on{background:#10263f}.dsmg tr.nos td.dd.on{background:#e2232a}
-.dsmg td.dd.pre{background:#1e7b3a}
-.dsmg .en{color:#7a8896;font-size:11px;display:block}
+.dsmg td.dd.on{background:#10263f}.dsmg tr.nos td.dd.on{background:#e2232a}.dsmg td.dd.pre{background:#1e7b3a}
+.dsmg .en{font-weight:700;color:#10263f;display:block;white-space:nowrap}.dsmg .pt{color:#10263f;display:block;white-space:nowrap}
+.dsmg .falta{display:block;color:#9a6a00;font-size:11px;max-width:340px;white-space:normal}
 .dsmg tr.gr td{background:#eef2f6;font-weight:700;color:#10263f}
+.dsmg td.sis{min-width:260px;max-width:420px}
 .dsmchip{border:0;background:#e2232a;color:#fff;font:700 11.5px system-ui;padding:3px 7px;margin:1px 3px 1px 0;cursor:pointer}
-.dsmpid{font-size:11.5px;color:#4a5b6e}
-.dsm .dsmbox{background:#f3f6f9;padding:10px 12px;margin:0 0 12px;font-size:13.5px;color:#10263f}
-.dsm .dsmbox p{margin:3px 0}
+.dsmpid{border:1px solid #9fb0c2;background:#fff;color:#10263f;font:600 11px system-ui;padding:2px 6px;margin:1px 3px 1px 0;cursor:pointer;white-space:nowrap}
+.dsmpid.all{background:#eef2f6;cursor:default}
+.dsm .dsmbox{background:#f3f6f9;padding:10px 12px;margin:0 0 12px;font-size:13.5px;color:#10263f}.dsm .dsmbox p{margin:3px 0}
 .dsm .dsmfull{margin-top:10px;border:1px solid #cdd8e3;background:#fff;padding:7px 12px;font-weight:600;cursor:pointer}
+.dsmg td.sn{white-space:nowrap}.dsmg td.dd[title]{cursor:help}
 </style>
 <script>
 (function(){
  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- let C=null;const P=fetch('desmet_crono.json').then(r=>r.json()).then(j=>{C=j;return j}).catch(()=>null);
- const NOME={VP:'Vapor',AC:'Ar comprimido',AP:'Água potável',CD:'Condensado'};
+ let C=null,V='at';const P=fetch('desmet_crono.json').then(r=>r.json()).then(j=>{C=j;return j}).catch(()=>null);
  const lc=x=>x.charAt(0).toLowerCase()+x.slice(1);
+ const NOMEPID={'100384263':'Reflex Extractor 3RE','100384264':'Chute 61/4RE','100384266':'Chute 61/5'};const curto=p=>{const m=String(p).split(' · ');return m[1]?m[0].slice(-3)+' · '+m[1]:m[0]+(NOMEPID[m[0]]?' · '+NOMEPID[m[0]]:'')};
  function faixa(a){if(!a.length)return '';const o=[];let i0=a[0],p=a[0];for(let i=1;i<=a.length;i++){if(a[i]===p+1){p=a[i];continue}o.push(i0===p?''+i0:i0+'–'+p);i0=p=a[i]}return o.join(', ')}
- function dd(dias,cls){let h='';for(let d=1;d<=C.dias;d++)h+='<td class="dd'+(dias.includes(d)?' '+(cls||'on'):'')+'"></td>';return h}
+ function dd(dias,cls,tit){let h='';for(let d=1;d<=C.dias;d++){const on=dias.includes(d);h+='<td class="dd'+(on?' '+(cls||'on'):'')+'"'+(on&&tit&&tit[d]?' title="Dia '+d+': '+esc(tit[d])+'"':'')+'></td>'}return h}
  function chips(nos){return nos.map(n=>'<button type="button" class="dsmchip" data-dsmopen="'+n.sy+'" title="'+esc(n.tie+' · posição '+n.pos+' do limite de bateria da Extração · '+n.linha)+'">'+n.sy+'</button>').join('')}
+ function pids(a){const g=a.grp||{};if(g.tipo==='geral')return '<span class="dsmpid all" title="'+esc(g.base)+'">Extração inteira</span>';
+  if(g.tipo==='lista')return g.pids.map(p=>'<button type="button" class="dsmpid" data-dsmpid="'+esc(p)+'" title="'+esc(g.base+' · abrir os componentes deste P&ID')+'">'+esc(curto(p))+'</button>').join('');return ''}
+ function nome(en,pt,falta){return '<span class="en">'+esc(en)+'</span><span class="pt">'+esc(pt)+'</span>'+(falta?'<span class="falta">Sistema não identificado: '+esc(falta)+'</span>':'')}
  function lig(n){return n.tie+' · posição '+n.pos+' · '+n.linha}
- function cab(){let h='<tr><th>Atividade</th><th>Duração</th><th>Dias</th><th>P&amp;ID DESMET</th><th>Nossos sistemas</th>';for(let d=1;d<=C.dias;d++)h+='<th class="dd">'+d+'</th>';return h+'</tr>'}
- async function frente(){await P;if(!C)return '<p>Não foi possível carregar o cronograma da DESMET.</p>';
-  let h='<div class="dsm"><h4>Cronograma de pré-comissionamento e comissionamento · Extração DESMET</h4><p class="dsub">'+esc(C.doc)+'. '+esc(C.nota)+'</p>'
-  +'<div class="dleg"><span><i style="background:#1e7b3a"></i>Utilidade que a DESMET pede disponível antes do Dia 1</span><span><i style="background:#e2232a"></i>Atividade ligada a um sistema nosso</span><span><i style="background:#10263f"></i>Atividade interna da DESMET</span></div>'
-  +'<div class="dsmwrap"><table class="dsmg"><thead>'+cab()+'</thead><tbody>'
+ function cab(c1){let h='<tr>'+c1;for(let d=1;d<=C.dias;d++)h+='<th class="dd">'+d+'</th>';return h+'</tr>'}
+ // sistemas x dias
+ function porSis(){const M=new Map();const add=(k,tipo,d,txt)=>{if(!M.has(k))M.set(k,{k,tipo,dias:new Set(),at:{},lst:[],pre:false});const o=M.get(k);if(d===null){o.pre=true;d=[]}d.forEach(x=>{o.dias.add(x);(o.at[x]=o.at[x]||[]).push(txt)});if(!o.lst.includes(txt))o.lst.push(txt)};
+  C.prereq.forEach(p=>add(p.sy,'nos',null,p.en+' / '+p.pt+' (antes do Dia 1)'));
+  C.at.forEach(a=>{const t=a.en+' / '+a.pt;a.nos.forEach(n=>add(n.sy,'nos',a.dias,t));const g=a.grp||{};if(g.tipo==='lista')g.pids.forEach(p=>add(p,'pid',a.dias,t));if(g.tipo==='geral')add('Extração inteira','all',a.dias,t)});
+  const L=[...M.values()];const ord=o=>o.tipo==='nos'?0:o.tipo==='pid'?1:2;L.sort((a,b)=>ord(a)-ord(b)||String(a.k).localeCompare(String(b.k)));return L}
+ function tabelaAt(){return '<div class="dsmwrap"><table class="dsmg"><thead>'+cab('<th>Atividade DESMET / tradução</th><th>Duração</th><th>Dias</th><th>Sistemas DESMET (P&amp;ID)</th><th>Nossos sistemas</th>')+'</thead><tbody>'
   +'<tr class="gr"><td colspan="'+(5+C.dias)+'">Disponibilidade das utilidades (antes do Dia 1)</td></tr>'
-  +C.prereq.map(p=>'<tr class="nos"><td><b>'+esc(p.pt)+'</b><span class="en">'+esc(p.en)+'</span></td><td>'+esc(p.st)+'</td><td>antes do 1</td><td class="dsmpid">'+esc(p.tie)+' · posição '+esc(p.pos)+'</td><td>'+chips([p])+'</td>'+dd([1],'pre')+'</tr>').join('')
+  +C.prereq.map(p=>'<tr class="nos"><td>'+nome(p.en,p.pt)+'</td><td>'+esc(p.st)+'</td><td class="sn">antes do 1</td><td class="sis"></td><td>'+chips([p])+'</td>'+dd([1],'pre')+'</tr>').join('')
   +'<tr class="gr"><td colspan="'+(5+C.dias)+'">Atividades</td></tr>'
-  +C.at.map(a=>'<tr'+(a.nos.length?' class="nos"':'')+'><td><b>'+esc(a.pt)+'</b><span class="en">'+esc(a.en)+'</span></td><td>'+a.dur+' d</td><td>'+faixa(a.dias)+'</td><td class="dsmpid">'+a.pid.map(esc).join('<br>')+'</td><td>'+chips(a.nos)+'</td>'+dd(a.dias)+'</tr>').join('')
-  +'</tbody></table></div></div>';return h}
+  +C.at.map(a=>'<tr'+(a.nos.length?' class="nos"':'')+'><td>'+nome(a.en,a.pt,a.grp&&a.grp.falta)+'</td><td class="sn">'+a.dur+' d</td><td class="sn">'+faixa(a.dias)+'</td><td class="sis">'+pids(a)+'</td><td>'+chips(a.nos)+'</td>'+dd(a.dias)+'</tr>').join('')
+  +'</tbody></table></div>'}
+ function tabelaSis(){const L=porSis();const lab=o=>o.tipo==='nos'?'<button type="button" class="dsmchip" data-dsmopen="'+o.k+'">'+o.k+'</button> nosso sistema':o.tipo==='pid'?'<button type="button" class="dsmpid" data-dsmpid="'+esc(o.k)+'">'+esc(curto(o.k))+'</button>':'<span class="dsmpid all">Extração inteira</span>';
+  const tit=o=>{const t={};Object.keys(o.at).forEach(d=>t[d]=o.at[d].join(' | '));return t};
+  return '<div class="dsmwrap"><table class="dsmg"><thead>'+cab('<th>Sistema</th><th>Dias</th><th>Atividades DESMET / tradução</th>')+'</thead><tbody>'
+  +L.map(o=>{const ds=[...o.dias].sort((a,b)=>a-b);return '<tr'+(o.tipo==='nos'?' class="nos"':'')+'><td class="sn">'+lab(o)+'</td><td class="sn">'+[o.pre?'antes do 1':'',faixa(ds)].filter(Boolean).join(' · ')+'</td><td style="min-width:300px;font-size:11.5px">'+o.lst.map(esc).join('<br>')+'</td>'+(o.pre&&!ds.length?dd([1],'pre'):dd(ds,null,tit(o)))+'</tr>'}).join('')+'</tbody></table></div>'}
+ async function frente(){await P;if(!C)return '<p>Não foi possível carregar o cronograma da DESMET.</p>';
+  return '<div class="dsm"><h4>Cronograma de pré-comissionamento e comissionamento · Extração DESMET</h4><p class="dsub">'+esc(C.doc)+'. '+esc(C.nota)+' Os sistemas DESMET são os P&amp;IDs da lista oficial da Extração (100408973 rev.002); clique num P&amp;ID para ver os componentes dele.</p>'
+  +'<div class="dvis"><button type="button" data-dsmv="at" aria-pressed="'+(V==='at')+'">Por atividade</button><button type="button" data-dsmv="sis" aria-pressed="'+(V==='sis')+'">Por sistema</button></div>'
+  +'<div class="dleg"><span><i style="background:#1e7b3a"></i>Utilidade que a DESMET pede disponível antes do Dia 1</span><span><i style="background:#e2232a"></i>Ligada a um sistema nosso</span><span><i style="background:#10263f"></i>Sistema DESMET</span></div>'
+  +(V==='sis'?tabelaSis():tabelaAt())+'</div>'}
  function doSis(sy){if(!C)return {pre:[],at:[]};return {pre:C.prereq.filter(p=>p.sy===sy),at:C.at.filter(a=>a.nos.some(n=>n.sy===sy))}}
  function sis(sy){if(!C)return '';const r=doSis(sy);if(!r.pre.length&&!r.at.length)return '';
   const n=(r.pre[0]||r.at[0].nos.find(x=>x.sy===sy));
-  let h='<div class="dsm"><h4>'+sy+' no cronograma de pré-comissionamento da Extração DESMET</h4><p class="dsub">'+esc(C.doc)+'. '+esc(C.nota)+'</p><div class="dsmbox">'
+  return '<div class="dsm"><h4>'+sy+' no cronograma de pré-comissionamento da Extração DESMET</h4><p class="dsub">'+esc(C.doc)+'. '+esc(C.nota)+'</p><div class="dsmbox">'
   +'<p><b>Ponto de interligação:</b> '+esc(n.tie)+', posição '+esc(n.pos)+' do limite de bateria da Extração ('+esc(n.desc)+'), linha '+esc(n.linha)+'.</p>'
-  +r.pre.map(p=>'<p><b>Antes do Dia 1:</b> '+esc(lc(p.pt))+', marcado como '+esc(p.st)+' na planilha da DESMET.</p>').join('')
-  +r.at.map(a=>'<p><b>Dia'+(a.dias.length>1?'s ':' ')+faixa(a.dias)+':</b> '+esc(lc(a.pt))+' ('+a.dur+' dia'+(a.dur>1?'s':'')+' na planilha).</p>').join('')
-  +'</div><div class="dsmwrap"><table class="dsmg"><thead>'+cab()+'</thead><tbody>'
-  +r.pre.map(p=>'<tr class="nos"><td><b>'+esc(p.pt)+'</b><span class="en">'+esc(p.en)+'</span></td><td>'+esc(p.st)+'</td><td>antes do 1</td><td class="dsmpid">'+esc(p.tie)+'</td><td>'+sy+'</td>'+dd([1],'pre')+'</tr>').join('')
-  +r.at.map(a=>'<tr class="nos"><td><b>'+esc(a.pt)+'</b><span class="en">'+esc(a.en)+'</span></td><td>'+a.dur+' d</td><td>'+faixa(a.dias)+'</td><td class="dsmpid">'+esc(a.nos.find(x=>x.sy===sy).tie)+'</td><td>'+sy+'</td>'+dd(a.dias)+'</tr>').join('')
-  +'</tbody></table></div><button type="button" class="dsmfull" data-dsmfull>Ver o cronograma completo da DESMET</button></div>';return h}
- function imprimir(sy){if(!C||!window.AV)return;const head=['Atividade (DESMET)','Atividade','Duração','Dias no cronograma','P&ID DESMET','Nossos sistemas · ponto de interligação'];
+  +r.pre.map(p=>'<p><b>Antes do Dia 1:</b> '+esc(p.en)+' / '+esc(lc(p.pt))+', marcado como '+esc(p.st)+' na planilha da DESMET.</p>').join('')
+  +r.at.map(a=>'<p><b>Dia'+(a.dias.length>1?'s ':' ')+faixa(a.dias)+':</b> '+esc(a.en)+' / '+esc(lc(a.pt))+' ('+a.dur+' dia'+(a.dur>1?'s':'')+' na planilha).</p>').join('')
+  +'</div><div class="dsmwrap"><table class="dsmg"><thead>'+cab('<th>Atividade DESMET / tradução</th><th>Duração</th><th>Dias</th><th>Sistemas DESMET (P&amp;ID)</th><th>Ponto</th>')+'</thead><tbody>'
+  +r.pre.map(p=>'<tr class="nos"><td>'+nome(p.en,p.pt)+'</td><td>'+esc(p.st)+'</td><td class="sn">antes do 1</td><td class="sis"></td><td>'+esc(p.tie)+'</td>'+dd([1],'pre')+'</tr>').join('')
+  +r.at.map(a=>'<tr class="nos"><td>'+nome(a.en,a.pt)+'</td><td class="sn">'+a.dur+' d</td><td class="sn">'+faixa(a.dias)+'</td><td class="sis">'+pids(a)+'</td><td>'+esc(a.nos.find(x=>x.sy===sy).tie)+'</td>'+dd(a.dias)+'</tr>').join('')
+  +'</tbody></table></div><button type="button" class="dsmfull" data-dsmfull>Ver o cronograma completo da DESMET</button></div>'}
+ function sisTxt(a){const g=a.grp||{};return g.tipo==='geral'?'Extração inteira':g.tipo==='lista'?g.pids.join(' / '):('não identificado: '+(g.falta||''))}
+ function imprimir(sy){if(!C||!window.AV)return;const head=['Atividade DESMET','Tradução','Duração','Dias','Sistemas DESMET (P&ID)','Nossos sistemas · ponto de interligação'];
   let pre=C.prereq,at=C.at;if(sy){const r=doSis(sy);pre=r.pre;at=r.at}
   const secs=[];
   if(pre.length)secs.push({t:'Disponibilidade das utilidades (antes do Dia 1)',head,body:pre.map(p=>[p.en,p.pt,p.st,'antes do Dia 1','',p.sy+' · '+lig(p)])});
-  if(at.length)secs.push({t:'Atividades de pré-comissionamento e comissionamento',head,body:at.map(a=>[a.en,a.pt,a.dur+' d',faixa(a.dias),a.pid.join(' / '),a.nos.map(n=>n.sy+' · '+lig(n)).join(' / ')])});
+  if(at.length)secs.push({t:'Atividades por tempo do cronograma',head,body:at.map(a=>[a.en,a.pt,a.dur+' d',faixa(a.dias),sisTxt(a),a.nos.map(n=>n.sy+' · '+lig(n)).join(' / ')])});
+  if(!sy){const L=porSis();secs.push({t:'Sistemas por dia',head:['Sistema','Dias','Atividades DESMET / tradução'],body:L.map(o=>[(o.tipo==='nos'?o.k+' (nosso sistema)':o.tipo==='pid'?curto(o.k):o.k),[o.pre?'antes do Dia 1':'',faixa([...o.dias].sort((a,b)=>a-b))].filter(Boolean).join(' · '),o.lst.join(' | ')])})}
   const tit=sy?('Sistema '+sy+' · Cronograma DESMET (Extração)'):'Extração DESMET · Cronograma de pré-comissionamento';
   window.AV.escolhe(tit,secs.map(x=>x.t+' ('+x.body.length+' itens)'),sel=>window.AV.pdfSecs(tit,C.doc+' · dias contados a partir do Dia 1 (sem data de calendário na planilha)',sel.map(i=>secs[i]),sy?('Sistema_'+sy+'_Cronograma_DESMET'):'Extracao_DESMET_Cronograma'))}
- document.addEventListener('click',e=>{
+ document.addEventListener('click',async e=>{
+  const v=e.target.closest('[data-dsmv]');if(v){V=v.dataset.dsmv;const B=document.getElementById('dmbody');if(B)B.innerHTML=await frente();return}
+  const pp=e.target.closest('[data-dsmpid]');if(pp){const pid=pp.dataset.dsmpid;const M=document.getElementById('modal');if(M&&!M.hidden){const x=M.querySelector('[data-close]');if(x)x.click()}const t=document.querySelector('button[data-dk="SEP"][data-dt="comp"]');if(t){t.click();let n=0;const f=()=>{const s=document.getElementById('dcs');if(s){s.value=pid;s.dispatchEvent(new Event('input'))}else if(n++<20)setTimeout(f,150)};setTimeout(f,150)}return}
   const c=e.target.closest('[data-dsmopen]');if(c){const dm=document.getElementById('dmodal');if(dm)dm.hidden=true;const sy=c.dataset.dsmopen;setTimeout(()=>{const b=document.querySelector('.g-label[data-open="'+sy+'"]')||document.querySelector('[data-open="'+sy+'"]');if(b){b.dataset.tab='dsm';b.click();delete b.dataset.tab}},30);return}
   if(e.target.closest('[data-dsmfull]')){const x=document.querySelector('#modal [data-close]');if(x)x.click();setTimeout(()=>{const b=document.querySelector('button[data-dk="SEP"][data-dt="crono"]');if(b)b.click()},30)}});
  window.DSM={tem:k=>k==='SEP',frente,sis,imprimir,pronto:P};
