@@ -2184,6 +2184,14 @@ function viaEm(x,y,k){if(!k)return null;
 function rackDe(a,i){const g=a.g[a.grp[i]];if(isRack(g))return g;
   return viaEm(a.cx[i],a.cy[i],a.ln[i])||rackEm(a.cx[i],a.cy[i],a.cz[i],3)}
 // apontamento antigo não tem o rack gravado; descubro pelo ponto onde foi clicado
+// Linha que nao tem NENHUMA aba de rack/pipe way no controle e isometrico de area:
+// a geometria nao pode puxar ela para um rack que passa por cima. Era isso que fazia
+// um apontamento no PIPE RACK 12 pintar junto os isometricos da caldeira
+// (PURGA1-MPS00001, DRENO1-MPS00001: so existem na aba UTILIDADES, area 32).
+// Linha com aba de rack (CR02, PR08, PipeRack 5, PW) continua como antes.
+function rackPeca(a,i){const g=a.g[a.grp[i]];if(isRack(g))return g;
+  const k=a.ln[i];if(k&&CTL&&LNRK.size&&!LNRK.has(k))return null;
+  return rackDe(a,i)}
 function rackDoAp(r){if(r.rk)return r.rk;
   // o campo grava em sis o grupo da peca clicada: quando ja e um rack, e a resposta
   // exata e nao depende do indice da peca, que muda se a maquete for refeita.
@@ -2193,7 +2201,7 @@ function rackDoAp(r){if(r.rk)return r.rk;
   // na celula. So vale se a peca ainda for da mesma linha: o indice muda se a maquete
   // for refeita. Sem isso, o 80% do CR02 repintava o pipe rack 8, que esta 100%.
   const k=r.ln?LN.indexOf(r.ln):-1,a=A.find(z=>z.c===r.ar);
-  if(a&&a.loaded&&r.el!=null&&r.el<a.n&&(r.esc==='peca'||k<1||a.ln[r.el]===k))return rackDe(a,r.el);
+  if(a&&a.loaded&&r.el!=null&&r.el<a.n&&(r.esc==='peca'||k<1||a.ln[r.el]===k))return rackPeca(a,r.el);
   if(!r.xyz)return null;
   return viaEm(r.xyz[0],r.xyz[1],k>0?k:0)||rackEm(r.xyz[0],r.xyz[1],r.xyz[2],3)}
 function avAtuais(){const m=new Map();
@@ -2208,15 +2216,15 @@ function avApply(){const to=CATS.indexOf('TUB');
     const k=r.ln?LN.indexOf(r.ln):-1;if(k<1)return;
     const rk=rackDoAp(r);
     for(let i=0;i<a.n;i++){if(a.ln[i]!==k||a.cat[i]!==to)continue;
-      if(rk&&rackDe(a,i)!==rk)continue;          // só o rack onde o avanço foi apontado
+      if(rk&&rackPeca(a,i)!==rk)continue;        // só o rack onde o avanço foi apontado
       a.ctl[i]=r.nv;OVRLN.add(k+'|'+a.c)}})}
 function avRefresh(){try{if(CTL)applyCtl(CTL);else A.forEach(writeState)}catch(e){}}
-function avDe(a,i){const ln=a.ln[i]?LN[a.ln[i]]:null,rk=rackDe(a,i);
+function avDe(a,i){const ln=a.ln[i]?LN[a.ln[i]]:null,rk=rackPeca(a,i);
   const cs=avAtuais().filter(r=>r.ar===a.c&&(r.esc==='peca'?r.el===i:(ln&&r.ln===ln)));
   // o apontamento deste rack manda; só na falta dele vale um antigo, de área
   return cs.find(r=>rackDoAp(r)===rk)||cs.find(r=>!rackDoAp(r))||null}
 function avPieceTxt(a,i){const r=avDe(a,i);const esc=$('avEsc')&&$('avEsc').checked;
-  const atual=r?r.nv:0;const rk=rackDe(a,i),ond=rk?('linha toda neste '+rk):'linha toda desta área';
+  const atual=r?r.nv:0;const rk=rackPeca(a,i),ond=rk?('linha toda neste '+rk):'linha toda desta área';
   return `<div style="margin-top:6px;border-top:1px solid var(--line);padding-top:5px">
     <span class="k">Apontar avanço no campo:</span>
     <div class="avb">
@@ -2237,7 +2245,7 @@ async function avSet(nv){if(!PICK0)return;const [a,i]=PICK0;
   const quem=await quemAgora();
   let n=0;RESTR.concat(RSFILA).forEach(r=>{const m=/^A-(\d+)$/.exec(r.id||'');if(m)n=Math.max(n,+m[1])});
   const r={id:'A-'+String(n+1).padStart(3,'0'),tp:'a',nm:`${ln||('peça '+i)} · ${NVN[nv]}${pc?' '+pc+'%':''}`,
-    esc:(ln?esc:'peca'),nv,pc,ar:a.c,sis:a.g[a.grp[i]],rk:rackDe(a,i),ln:ln,dis:CN[CATS[a.cat[i]]],el:i,
+    esc:(ln?esc:'peca'),nv,pc,ar:a.c,sis:a.g[a.grp[i]],rk:rackPeca(a,i),ln:ln,dis:CN[CATS[a.cat[i]]],el:i,
     xyz:[+a.cx[i].toFixed(2),+a.cy[i].toFixed(2),+a.cz[i].toFixed(2)],
     st:'ab',quem:quem||'—',em:new Date().toISOString()};
   RESTR=RESTR.concat([r]);RSFILA=RSFILA.concat([r]);rsSaveLocal();
@@ -2313,7 +2321,7 @@ function pickInitial(){if(!LOADED)return;if(!PROGS.length&&window.__PROG0&&windo
 }catch(e){$('dbmsg').textContent='Registro compartilhado indisponível; importações valem só nesta sessão.'}})();
 // ---------- controle de tubulação (fabricação / lançamento / solda) ----------
 // Documento em "controles": linhas [planilha, tag da linha, eixo1, eixo2, metragem(mm), peso(kg), fabricado, lançado, soldado] (frações 0..1)
-var CSEL={},CTL=null,CTLS=[],ctlId=null,ccoll=null,CTLLINES=new Set(),LNAGG=null;
+var CSEL={},CTL=null,CTLS=[],ctlId=null,ccoll=null,CTLLINES=new Set(),LNAGG=null,LNRK=new Set();
 if(window.__M){try{const st=window.__SEED||JSON.parse(sessionStorage.getItem('mob4d')||'{}');if(Array.isArray(st.ctls))CTLS=st.ctls.filter(c=>Array.isArray(c.rows));window.__QV0=window.__QV0||st.qv||null}catch(e){}if(window.__CTL0)CTLS=window.__CTL0}
 const STN=['Não iniciada','Em andamento','Concluída'];
 const STC=['#f2d22e','#3b8ae0','#2fbf4a'];
@@ -2466,13 +2474,13 @@ const CTLOVR=[
 {ln:"WEF41012",de:0,st:1},
 {ln:"WEF41018",de:0,st:1}];   // pipe rack 5: o que esta amarelo na planilha ja comecou
 let OVRLN=new Set();
-function applyCtl(c){CTL=c;window.__lastCtl=c;window.__A=A;window.__LN=LN;window.__PWC=()=>PWC;window.__trecho=(a2,i2)=>rackDe(a2,i2);window.__trechoAp=r2=>rackDoAp(r2);ctlId=c?c.id:null;CTLLINES=new Set();VIAE.clear();VIAC.clear();A.forEach(a=>{if(a.loaded)a.ctl.fill(0)});const semLinha=new Set(),sem3d=new Set();
+function applyCtl(c){CTL=c;window.__lastCtl=c;window.__A=A;window.__LN=LN;window.__PWC=()=>PWC;window.__trecho=(a2,i2)=>rackDe(a2,i2);window.__trechoPeca=(a2,i2)=>rackPeca(a2,i2);window.__LNRK=()=>LNRK;window.__trechoAp=r2=>rackDoAp(r2);ctlId=c?c.id:null;CTLLINES=new Set();LNRK=new Set();VIAE.clear();VIAC.clear();A.forEach(a=>{if(a.loaded)a.ctl.fill(0)});const semLinha=new Set(),sem3d=new Set();
   const kg=[0,0,0,0],tab=new Map(),LNA=new Map();LNAGG=LNA;
   if(c){if(!RFOOT)buildFoot();const byL=new Map();
     c.rows.forEach(r=>{const w=r[5]||0,[f,l,s]=[r[6],r[7],r[8]];const pz=f!=null||l!=null||s!=null;
       kg[lineState(pz&&f==null?0:f,pz?(l!=null?l:0):l,pz?(s!=null?s:0):s,r[11]!=null&&w?r[11]/w:null)-1]+=w;
       const tk=r[0]+(kindOf(r[0])!=='R'&&r[9]?' · '+r[9]:'');const T=tab.get(tk)||tab.set(tk,[0,0,0,0,0]).get(tk);T[0]+=w;T[1]+=w*(f||0);T[2]+=w*(l||0);T[3]+=w*(s||0);T[4]+=(r[11]!=null?r[11]:w*(.3*(f||0)+.3*(l||0)+.4*(s||0)));
-      const k=resolveTag(r[1]);if(k<0){semLinha.add(r[1].replace(/^\?/,''));return}if(!byL.has(k))byL.set(k,[]);byL.get(k).push(r);if(r[5]){const la=LNA.get(k)||LNA.set(k,[0,0]).get(k);la[0]+=r[5];la[1]+=(r[11]!=null?r[11]:r[5]*(.3*(f||0)+.3*(l||0)+.4*(s||0)))}});
+      const k=resolveTag(r[1]);if(k<0){semLinha.add(r[1].replace(/^\?/,''));return}if(!byL.has(k))byL.set(k,[]);byL.get(k).push(r);{const kd=kindOf(r[0]);if(kd==='R'||kd==='W')LNRK.add(k)}if(r[5]){const la=LNA.get(k)||LNA.set(k,[0,0]).get(k);la[0]+=r[5];la[1]+=(r[11]!=null?r[11]:r[5]*(.3*(f||0)+.3*(l||0)+.4*(s||0)))}});
     // drenos/purgas sem medição herdam a linha-mãe (DRENO1-00015 -> MPS00015)
     const LNC=new Map();A.forEach(a2=>{if(!a2.loaded)return;for(let i=0;i<a2.n;i++){const q=a2.ln[i];if(!q)continue;let c0=LNC.get(q);if(!c0)LNC.set(q,c0=[0,0,0]);c0[0]+=a2.cx[i];c0[1]+=a2.cy[i];c0[2]++}});
     const ctr=q=>{const c0=LNC.get(q);return c0?[c0[0]/c0[2],c0[1]/c0[2]]:null};
