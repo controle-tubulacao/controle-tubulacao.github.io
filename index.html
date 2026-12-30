@@ -2446,7 +2446,25 @@ const CTLOVR=[
                {g:"PR05",de:1,st:2},
 // Esta entra DEPOIS da regra acima de proposito: aquela converte todo amarelo do PR05
 // em azul, e desfaria o amarelo pedido para a LPC00014 se viesse antes.
-{ln:"LPC00014",a:"83",g:"PR05",de:0,st:1}];   // pipe rack 5: o que esta amarelo na planilha ja comecou
+{ln:"LPC00014",a:"83",g:"PR05",de:0,st:1},
+// Area 32 (caldeira): linhas lancadas na planilha com avanco ZERO, pedido de ARQUIMEDES
+// em 30/12/2026 para ficarem amarelas enquanto ele acerta o avanco. Estas entram depois
+// da regra {g:"PR05",de:1,st:2} de proposito, senao o amarelo delas viraria azul no PR05.
+// de:0 garante que so peca sem cor muda. So pintura: nao cria avanco nenhum, e o peso e
+// o percentual continuam saindo das linhas da planilha.
+// WEF41010 (18,15 kg) fica de fora: nao tem peca no modelo.
+{ln:"DRENO2-HPS00001-15K1_H-32",de:0,st:1},
+{ln:"WEF41014",de:0,st:1},
+{ln:"WEF41011",de:0,st:1},
+{ln:"MPC00013",de:0,st:1},
+{ln:"WEF41017",de:0,st:1},
+{ln:"PURGA2-HPS00001-15K1_H-32",de:0,st:1},
+{ln:"MPS00007",de:0,st:1},
+{ln:"B32001",de:0,st:1},
+{ln:"CTW31035",de:0,st:1},
+{ln:"WEF41019",de:0,st:1},
+{ln:"WEF41012",de:0,st:1},
+{ln:"WEF41018",de:0,st:1}];   // pipe rack 5: o que esta amarelo na planilha ja comecou
 let OVRLN=new Set();
 function applyCtl(c){CTL=c;window.__lastCtl=c;window.__A=A;window.__LN=LN;window.__PWC=()=>PWC;window.__trecho=(a2,i2)=>rackDe(a2,i2);window.__trechoAp=r2=>rackDoAp(r2);ctlId=c?c.id:null;CTLLINES=new Set();VIAE.clear();VIAC.clear();A.forEach(a=>{if(a.loaded)a.ctl.fill(0)});const semLinha=new Set(),sem3d=new Set();
   const kg=[0,0,0,0],tab=new Map(),LNA=new Map();LNAGG=LNA;
