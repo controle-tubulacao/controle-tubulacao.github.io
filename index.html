@@ -2501,7 +2501,11 @@ function applyCtl(c){CTL=c;window.__lastCtl=c;window.__A=A;window.__LN=LN;window
       const segR=new Map(),segA=new Map(),segW=[],segC=[],segE=[];let segCt=null;
       els.forEach(e=>{const [a,i]=e;const g=a.g[a.grp[i]];const emRack=isRack(g);let rk=null;
         if(rackRows.size){if(rackRows.has(g))rk=g;
-          else if(!emRack){const st=racksAt(a.cx[i],a.cy[i]);if(st)rk=rackPorAltura(st,a.cz[i],x=>rackRows.has(x))}}
+          // Geometria so puxa a peca para um rack quando a linha NAO tem documento na area
+          // da propria peca. Tendo, o documento da area manda. Sao linhas diferentes com a
+          // mesma tag: WEF41011 tem 60% na ETAPA PR12 e zero na UTILIDADES/32 e /41; sem isso
+          // as pecas da caldeira que passam por baixo do PR12 herdavam os 60% do rack.
+          else if(!emRack&&!areaRows.has(a.c)){const st=racksAt(a.cx[i],a.cy[i]);if(st)rk=rackPorAltura(st,a.cz[i],x=>rackRows.has(x))}}
         if(rk){if(!segR.has(rk))segR.set(rk,[]);segR.get(rk).push(e);return}
         // peça dentro de um pipe rack cuja linha não tem lançamento naquele rack: fica sem cor.
         // O avanço é por rack - não pode vir da área nem de um rack vizinho.
