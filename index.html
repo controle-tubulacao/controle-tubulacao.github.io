@@ -2217,6 +2217,9 @@ function avApply(){const to=CATS.indexOf('TUB');
     const rk=rackDoAp(r);
     for(let i=0;i<a.n;i++){if(a.ln[i]!==k||a.cat[i]!==to)continue;
       if(rk&&rackPeca(a,i)!==rk)continue;        // só o rack onde o avanço foi apontado
+      // e o inverso: apontamento feito na area nao entra num trecho de rack quando a linha
+      // tem documento proprio naquele rack - sao dois isometricos, cada um com seu avanco
+      if(!rk&&LNRK.has(k)&&rackPeca(a,i))continue;
       a.ctl[i]=r.nv;OVRLN.add(k+'|'+a.c)}})}
 function avRefresh(){try{if(CTL)applyCtl(CTL);else A.forEach(writeState)}catch(e){}}
 function avDe(a,i){const ln=a.ln[i]?LN[a.ln[i]]:null,rk=rackPeca(a,i);
@@ -2521,11 +2524,6 @@ function applyCtl(c){CTL=c;window.__lastCtl=c;window.__A=A;window.__LN=LN;window
             if(d2<bd){bd=d2;best=ac}});
           if(best){if(!segA.has(best))segA.set(best,[]);segA.get(best).push(e);return}}
         if(pwRows.length&&!isRack(g))segW.push(e)});
-      if(['PURGA1-MPS00001','DRENO1-MPS00001','WEF41011','WEF41014','MPS00001'].indexOf(LN[k])>=0){
-        (window.__DBG=window.__DBG||{})[LN[k]]={rows:rs.map(r=>[r[0],r[9],r[5],r[6],r[7],r[8],r[11]]),
-          rack:[...rackRows.keys()],area:[...areaRows.keys()],
-          segR:[...segR].map(([x,e])=>[x,e.length]),segA:[...segA].map(([x,e])=>[x,e.length]),
-          segC:segC.length,segE:segE.length,segW:segW.length,els:els.length};}
       segR.forEach((ee,rk)=>paintSeg(ee,rackRows.get(rk)));segA.forEach((ee,ac)=>paintSeg(ee,areaRows.get(ac),true));if(segW.length)paintSeg(segW,pwRows);if(segC.length)paintSeg(segC,pwcRows);if(segE.length)paintSeg(segE,pweRows);
       // continuidade: trecho sem linha na planilha da sua área/rack herda o do trecho pintado mais próximo da mesma linha (sem tubo "pela metade")
       const un=els.filter(([a,i])=>!a.ctl[i]),pt=els.filter(([a,i])=>a.ctl[i]);
